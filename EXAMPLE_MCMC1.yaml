@@ -248,7 +248,7 @@ sampler:
     blocking:
       - [1,
           [
-            As_1e9, ns, H0, omegab, omegam, mnu
+            As_1e9, ns, H0, omegab, omegam
           ]
         ]
       - [6,

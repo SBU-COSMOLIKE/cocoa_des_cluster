@@ -375,9 +375,9 @@ def mcmc_sampler(n, emul):
   Starts from the sampler block of des_y3/EXAMPLE_EMUL2_MCMC2.yaml (from
   "sampler:" to "output:"), replaces its covmat (the proposal covariance
   file of des_y3) with null, and replaces its blocking list with three
-  blocks of this project's sampled parameters: cosmology (mnu added
-  under CAMB), the nuisance parameters (sources, lenses, point masses
-  for n = 2, clusters), and the shear calibrations. Each block carries
+  blocks of this project's sampled parameters: cosmology, the nuisance
+  parameters (sources, lenses, point masses for n = 2, clusters), and
+  the shear calibrations. Both routes fix mnu. Each block carries
   its oversampling factor (cobaya's manual blocking: how much more often
   the sampler proposes steps in that block than in the slowest one):
   (1, 6, 50) under CAMB, whose run takes about six times the cosmolike
@@ -402,7 +402,7 @@ def mcmc_sampler(n, emul):
   # next dashed comment line after it (index b); a; b on one line are two
   # statements
   a = s.index("    blocking:"); b = s.index("    # ---------------------------------------------------------------------\n", a)
-  cosmo = ["As_1e9", "ns", "H0", "omegab", "omegam"] + ([] if emul else ["mnu"])
+  cosmo = ["As_1e9", "ns", "H0", "omegab", "omegam"]
   speeds = (1, 2, 25) if emul else (1, 6, 50)
   note = ("    # speeds are estimates (measure_speeds is off): with the emulated\n"
           "    # Boltzmann inputs a cosmology step costs one full cosmolike refill, a\n"

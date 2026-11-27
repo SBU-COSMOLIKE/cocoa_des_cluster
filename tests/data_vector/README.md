@@ -744,12 +744,13 @@ $`w_0,w_0+w_a`$ has the same ellipse area. Gaussian priors are included,
 and prior bounds limit the stencil positions.
 
 **Mechanism.** Compute all data-vector derivatives at the ordinary
-settings of each live Evaluate example. At higher accuracy, recompute only
-the derivatives expected to contribute most to the numerical noise in the
-forecast. Use their measured noise to estimate the fractional change in
-FoM at each refinement. The step is 2.5% for nonzero parameter values,
-shortened at prior boundaries. For a zero-centered parameter it uses the
-specified absolute step or one tenth of its proposal width.
+settings of each live Evaluate example, with non-Limber early exit disabled
+throughout the baseline and both refinements. At higher accuracy, recompute
+only the derivatives expected to contribute most to the numerical noise.
+Use their measured noise to estimate the fractional change in FoM at each
+refinement. The step is 2.5% for nonzero parameter values, shortened at prior
+boundaries. For a zero-centered parameter it uses the specified absolute
+step or one tenth of its proposal width.
 
 **Why one full Fisher calculation is enough for this estimate.** Numerical
 noise in a data-vector derivative can look like extra information and
@@ -793,8 +794,7 @@ checks convergence; it does not establish the absolute FoM accuracy.
 
 The [4×2pt+N](../../EXAMPLE_EVALUATE1.yaml) and
 [6×2pt+N](../../EXAMPLE_EVALUATE2.yaml) runs use CAMB Takahashi with
-one massive neutrino of 0.06 eV. All settings keep CAMB `kmax: 10`
-and the default non-Limber tolerances.
+one massive neutrino of 0.06 eV. All settings keep CAMB `kmax: 10`.
 
 | Setting | Default | Higher | Highest |
 | --- | ---: | ---: | ---: |
@@ -804,20 +804,8 @@ and the default non-Limber tolerances.
 | CAMB `k_per_logint` | 12 | 50 | 75 |
 
 The check requires an estimated FoM change below 1% from the higher to
-the highest setting; the first column shows the response to the first
-refinement. The entries are estimated FoM changes between successive
-settings.
-
-| Likelihood | Default → higher | Higher → highest |
-| --- | ---: | ---: |
-| 4×2pt+N | −6.5% | +8.9×10⁻³% |
-| 6×2pt+N | −5.5% | +8.4×10⁻³% |
-
-The baseline differentiates 30 parameters for 4×2pt+N and 42 for
-6×2pt+N. The higher settings reevaluate `w`, `w0pwa`, `H0`,
-`omegam` and `As_1e9` for 4×2pt+N, and the first four for
-6×2pt+N. Both runs meet the 1% check. Their initial refinements move
-the estimated FoM by more than 1%.
+the highest setting. The 4×2pt+N and 6×2pt+N screens await recalculation
+with early exit disabled.
 
 Run from `cocoa/Cocoa` in bash after [activating Cocoa](#run_tests).
 
