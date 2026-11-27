@@ -646,8 +646,9 @@ Run from `cocoa/Cocoa` in bash after [activating Cocoa](#run_tests).
 the same saved cosmologies and nuisance values. Score the prediction
 differences using the benchmark mask and covariance.
 
-The command uses emulated distances and spectra for the EMUL2 candidate.
-The saved figures and results below used CAMB distances for both routes.
+CAMB supplies the reference distances and matter power. EMUL2 supplies
+its own distances, matter power, sound horizon and σ₈. Both routes use
+the H₀ values in the saved point tables.
 
 The synthetic DES Y6-like 4×2pt+N mask retains 889 rows. Cluster abundances use
 the linear cold-matter spectrum. For CPL, the candidate rescales Eisenstein–Hu
@@ -680,54 +681,20 @@ The plot shows 50 broad draws as open symbols and 25 focused draws as filled
 symbols. Solid and dashed curves enclose 68% and 95% of the saved bounded,
 nuisance-marginalized Fisher distribution.
 
+All 75 comparisons gave finite distances.
+
 ![DES Cluster - 4×2pt+N](figures/emulator_precision_w0wa.png)
-
-Counts use the strict thresholds 0.2, 0.5, 1 and 4 in that order.
-
-| Case | Broad below threshold (50) | Focused below threshold (25) | Nonfinite broad/focused |
-| --- | --- | --- | --- |
-| 4×2pt+N | 25/32/38/43 | 23/24/24/24 | 0/0 |
-
-Both samples contain large finite errors. The broad maximum is $E=90310.44$
-at broad draw 41 ($w_0=-1.665$, $w_a=1.023$, $\Omega_m=0.446$). The focused
-maximum is $E=122.72$ at focused draw 14 ($w_0=-1.284$, $w_a=0.844$,
-$\Omega_m=0.309$). The count rows contribute 97.9% and 91.3% to
-the respective sums $\sum_j \delta d_j(C^{-1}\delta d)_j$ with the
-full joint precision, including cross-probe terms. Both draws lie within the
-common observed coordinate extrema of the two scalers.
-
-For these two draws, an isolated check replayed the CAMB prediction and
-replaced its linear cold spectrum by CAMB total power times the candidate's
-cold-to-total power ratio. The exact CAMB replay matched the saved vectors
-bit for bit. The cold-only distances were small compared with the full
-candidate distances.
-
-| Draw | Cold-only Δχ² | Full Δχ² |
-| --- | ---: | ---: |
-| Broad 41 | 2.7×10⁻³ | 90310.44 |
-| Focused 14 | 1.3×10⁻⁵ | 122.72 |
-
-The full distance includes the covariance cross term between the cold-only
-change and the remaining prediction change. It was $-24.7510$ for broad draw
-41 and $+0.01281$ for focused draw 14. The isolated check covers these two
-cosmologies. [Saved isolation results](../../chains/hybrid_emulator_tests/ordinary_accuracy_2x4_20261125-w0pwa_m0p4-w0wa/cold_isolation/isolation.tsv)
 
 <!-- end hybrid-emulator figure -->
 
-The [frozen CPL inputs](../fisher_reference/w0wa/) record both tables, numerical
-settings, mask, priors and ordinary CAMB Fisher geometry. The local run keeps
-[broad results](../../chains/hybrid_emulator_tests/ordinary_accuracy_2x4_20261125-w0pwa_m0p4-w0wa/summary.txt) and [focused results](../../chains/hybrid_emulator_tests/ordinary_accuracy_2x4_20261125-w0pwa_m0p4-w0wa/local/summary.txt),
-including the input settings and both model vectors.
+The [saved CPL inputs](../fisher_reference/w0wa/) record both tables, numerical
+settings, mask, priors and ordinary CAMB Fisher geometry.
+
+### Running the comparison
 
 E5 treats large prediction errors as advisory. Missing CAMB predictions or
 absence of any valid candidate comparison fail the test. Run from activated
 Cocoa.
-
-```bash
-python -m pytest projects/des_cluster/tests/data_vector/test_emul2.py -k e5
-```
-
-For MPI, run from the main `Cocoa/` directory with the environment activated.
 
 **Step :one:** Set four OpenMP threads and one BLAS thread per rank.
 
@@ -743,9 +710,13 @@ For MPI, run from the main `Cocoa/` directory with the environment activated.
         OMP_PROC_BIND=disabled OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
         OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 
-**Step :two:** Run the comparison with two MPI ranks.
+**Step :two:** Choose a comparison command.
 
-- Linux
+- Pytest
+
+      python -m pytest projects/des_cluster/tests/data_vector/test_emul2.py -k e5
+
+- Linux MPI
 
       "${CONDA_PREFIX}"/bin/mpirun -n 2 --oversubscribe \
         --mca pml ob1 --mca btl vader,tcp,self \
@@ -753,7 +724,7 @@ For MPI, run from the main `Cocoa/` directory with the environment activated.
         python -m mpi4py \
         projects/des_cluster/tests/compare_emulator_camb.py --mpi --advisory
 
-- macOS (arm)
+- macOS (arm) MPI
 
       mpirun -n 2 --bind-to none python -m mpi4py \
         projects/des_cluster/tests/compare_emulator_camb.py --mpi --advisory
