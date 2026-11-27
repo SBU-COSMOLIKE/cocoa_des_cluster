@@ -112,6 +112,15 @@ PYBIND11_MODULE(cosmolike_des_cluster_interface, m)
       py::arg("field") = 0
     );
 
+  // accuracy_boost multiplies the sizes of the interpolation tables.
+  // integration_accuracy is the global integration level, an integer in
+  // [-126, 126] whose magnitude selects the fixed-order quadrature rules.
+  // Each integration_accuracy_<xy> multiplies the radial integration
+  // nodes of one angular spectrum C_xy only (ss cosmic shear, gs
+  // galaxy-galaxy lensing, gg galaxy clustering, gk/ks/kk the CMB-lensing
+  // crosses, cg/cc/cs the cluster spectra); integration_accuracy_n does
+  // the same for the cluster counts. Every multiplier defaults to 1 and
+  // must be finite and positive; the core stops the process otherwise.
   m.def("init_accuracy_boost",
       &cosmolike_interface::init_accuracy_boost,
       "Init accuracy and sampling Boost (may slow down Cosmolike a lot)",

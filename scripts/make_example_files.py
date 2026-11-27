@@ -104,8 +104,18 @@ emul_cosmo = d_params[:d_params.index("  # -------------------------------------
 # EMUL2 theory block (the emulators of distances, r_drag and P(k)) without
 # the commented fastpt note that follows it in the donor
 emul_theory = d_theory[:d_theory.index("#  NOTE: under TATT")]
-# Cluster halos need linear cold power. Keep generated examples within
-# the validated LCDM domain of the explicit transfer-ratio approximation.
+# Cluster halos need linear cold power (cold dark matter + baryons). On
+# the EMUL2 route it comes from the emulator's Eisenstein-Hu transfer
+# ratio, tested in flat LCDM only, so the generated EMUL2 examples fix
+# w = w0 + wa = -1 and switch that option on.
+# re.sub replaces each "  w:" (then "  w0pwa:") entry, from its name to
+# the next top-level parameter, by a fixed value. (?m) lets ^ match at
+# every line start, re.S lets . match newlines, .*? stops at the first
+# possible place, and the lookahead (?=^  \w) stops before the next
+# two-space-indented name without consuming it. Example with the des_y3
+# donor, where wa follows w:
+#     "  w:\n    prior:\n      min: ...\n    latex: w_{0,\mathrm{DE}}\n  wa:\n"
+#  -> "  w:\n    value: -1.0\n  wa:\n"
 for parameter in ("w", "w0pwa"):
   emul_cosmo = re.sub(
       r"(?m)^  " + parameter + r":\n.*?(?=^  \w)",
@@ -113,6 +123,9 @@ for parameter in ("w", "w0pwa"):
       emul_cosmo,
       flags=re.S,
   )
+# add the cold-power option, its one massive species and the fixed
+# neutrino mass to the emulmps extra_args, just above the use_syren line
+# of the donor
 emul_theory = emul_theory.replace(
     "      use_syren: False",
     "      cold_power: eisenstein_hu\n"
@@ -148,9 +161,10 @@ def evaluate_override(samp, emul):
   """Adapt the evaluate sampler block of an example to the EMUL2 version.
 
   The EMUL2 params block fixes mnu at 0.06 eV, the value the emulators
-  are trained at, so the override point drops its mnu line and the
-  comment line above it (the one that converts Omega_nu h^2 = 0.00083 to
-  mnu). Without emulators the block is returned unchanged.
+  are trained at, and fixes w and w0pwa at -1 (flat LCDM). The override
+  point therefore drops its mnu, w and w0pwa lines and the comment line
+  that converts Omega_nu h^2 = 0.00083 to mnu. Without emulators the
+  block is returned unchanged.
 
   Arguments:
     samp = the sampler section of an EXAMPLE_EVALUATE yaml (from split).
@@ -167,7 +181,8 @@ def evaluate_override(samp, emul):
   # splitlines(keepends=True) keeps each line's newline, so "".join puts
   # the kept lines back together unchanged
   for line in samp.splitlines(keepends=True):
-    # re.match tests the start of the line: indentation, then "mnu:"
+    # re.match tests the start of the line: indentation, then "mnu:",
+    # "w:" or "w0pwa:" (the | separates the alternatives)
     if "Omega_nu h^2 = 0.00083" in line or re.match(r"\s+(mnu|w|w0pwa):", line):
       continue
     out.append(line)

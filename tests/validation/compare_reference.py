@@ -1559,8 +1559,11 @@ def run_validation(args, cfg, R, path, workdir):
 
     Raises:
       RuntimeError after recording results if a required comparison or
-      thread/return-to-point invariant fails. Historical diagnostics with
-      deliberately different physical assumptions remain advisory.
+      thread/return-to-point invariant fails. Required are the matched,
+      nuisance and production tables (a row with status "MISS" is outside
+      its target) and the Boolean determinism checks. The diagnostic table
+      and the Lighthouse comparison use different physics on purpose and
+      remain advisory.
     """
     from reference_cluster import FIDUCIAL
     print(f"[validation] reference (matched) {path}")
@@ -1622,10 +1625,13 @@ def run_validation(args, cfg, R, path, workdir):
     if args.json:
         with open(args.json, "w") as f:
             json.dump(out, f, indent=1, default=float)
-    # Preserve every diagnostic above before enforcing the numerical targets.
-    # Historical truncated-source and Lighthouse comparisons intentionally
-    # use different physics, so only matched inputs, matched nuisances and
-    # production inputs belong to this acceptance decision.
+    # The JSON record above is written before the numerical targets are
+    # enforced, so a failed run can still be diagnosed. The truncated-source
+    # diagnostic and the Lighthouse comparison (the original CosmoLike
+    # cluster code) use different physics on purpose, so only matched
+    # inputs, matched nuisances and production inputs belong to this
+    # acceptance decision. A table skipped on the command line is absent
+    # from out and is not checked.
     failures = []
     for label in ("matched", "nuisance", "production"):
         if label in out:
@@ -1633,8 +1639,10 @@ def run_validation(args, cfg, R, path, workdir):
                       if row["status"] == "MISS"]
             if missed:
                 failures.append(label + ": " + ", ".join(missed))
-    # The last entry is a diagnostic floating-point distance; the other
-    # entries are the required Boolean thread and return-to-point checks.
+    # max_abs_diff_omp1_omp8 is a floating-point distance, printed as
+    # information; every other entry is a required Boolean check: one and
+    # eight OpenMP threads agree, a detour to another point changes the
+    # vector, and the return to the starting point restores it.
     for label, passed in out.get("determinism", {}).items():
         if label != "max_abs_diff_omp1_omp8" and not passed:
             failures.append("determinism: " + label)

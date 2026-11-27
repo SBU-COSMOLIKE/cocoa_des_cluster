@@ -1,13 +1,40 @@
 """Measure radial quadrature and CAMB convergence in the live DES Cluster examples.
 
-The 4×2pt+N and 6×2pt+N masks both retain galaxy clustering. Each
-comparison keeps the cosmology, nuisance parameters, data and precision
-matched. E is the squared prediction difference weighted by the full
-masked precision. The signed change in chi-squared against the supplied
-data is reported separately. The combined comparison uses the higher
-CAMB controls and native orders together and checks the total accuracy
-target E < 0.2. The one-control comparisons report numerical distances
-and check matched inputs, finite scores and independent probe controls.
+The checks build the live EXAMPLE_EVALUATE1.yaml (4×2pt+N) and
+EXAMPLE_EVALUATE2.yaml (6×2pt+N) likelihoods, not the frozen snapshot.
+Both masks retain galaxy clustering. Every comparison evaluates two
+predictions at the same parameter point, with the same mask, data and
+precision matrix C^-1 (the inverse covariance of the retained rows), and
+reports
+
+    E = (d_ordinary - d_refined)^T C^-1 (d_ordinary - d_refined),
+
+the numerical error of the ordinary settings in chi-squared units. The
+refined prediction is the reference, so E would be zero for converged
+settings. The signed change of chi-squared against the supplied data
+is printed next to it as information only: away from the best fit it
+measures the slope of the chi-squared, not the numerics.
+
+Native integration. integration_accuracy is CosmoLike's global
+integration level: a higher level selects more integration nodes (the
+points where an integrand is evaluated). On top of it each probe has a
+multiplier, integration_accuracy_xy, that scales the radial nodes of
+that probe's angular spectrum alone; integration_accuracy_n does the
+same for the cluster counts. Both examples run level 1 with every
+multiplier at 1. test_native_* doubles one multiplier at a time and
+requires that only that probe's block of the data vector changes. It
+then reports E against level 3 with twice the count nodes, and requires
+that restoring the ordinary settings restores the ordinary vector bit
+for bit.
+
+CAMB. test_camb_* refines one CAMB setting at a time (k_per_logint,
+AccuracyBoost, kmax, neutrino_q_boost) and then all of them together
+with the higher native integration ("joint"). Only that combined
+comparison is asserted, E < 0.2, the accuracy target of the likelihoods;
+the single-setting distances say which setting carries the error. A
+failure means the ordinary settings of the examples do not meet the
+target at these points; the printed per-setting lines show which
+setting to raise.
 
 Run from activated Cocoa with pytest -s. Each test owns a child process.
 """
@@ -18,6 +45,10 @@ from pathlib import Path
 import sys
 import unittest
 
+# Thread counts are read when the native libraries load, so they are set
+# before NumPy and the interface are imported: four OpenMP threads unless
+# COCOA_TEST_OMP_THREADS says otherwise, one BLAS thread, and no MPI in
+# Cobaya.
 os.environ["OMP_NUM_THREADS"] = os.environ.get("COCOA_TEST_OMP_THREADS", "4")
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
 os.environ["MKL_NUM_THREADS"] = "1"
@@ -31,11 +62,24 @@ root = project.parents[1]
 sys.path.insert(0, str(project / "tests"))
 import cocoa_test_utils as u
 
+# The seven blocks of the joint data vector, in the native order:
+# cosmic shear, galaxy-galaxy lensing, galaxy clustering, cluster x
+# galaxy, cluster counts, cluster clustering, cluster lensing. Each
+# label is also the suffix of that block's integration_accuracy_<label>.
 probes = ("ss", "gs", "gg", "cg", "n", "cc", "cs")
 
 
 def _configuration(example):
-    """Read the live likelihood and its evaluation fiducial."""
+    """Read the live likelihood and its evaluation fiducial.
+
+    Arguments:
+      example = 1 (4×2pt+N) or 2 (6×2pt+N), the number of the
+                EXAMPLE_EVALUATE yaml.
+
+    Returns:
+      (info, center): the Cobaya input without its sampler and output
+      blocks, and the evaluate override point {parameter: value}.
+    """
     from cobaya.yaml import yaml_load_file
 
     info = yaml_load_file(str(project / f"EXAMPLE_EVALUATE{example}.yaml"))
@@ -46,7 +90,21 @@ def _configuration(example):
 
 
 def _points(model, center):
-    """Use the fiducial and move sampled parameters on either side of it."""
+    """Use the fiducial and move sampled parameters on either side of it.
+
+    Three points: the fiducial, and two points where every sampled
+    parameter moves by 1.5% of its value (0.001 when the value is zero)
+    and H0 moves by 8 km/s/Mpc, down for "lower H0" and up for "higher
+    H0". With the fiducial H0 = 69 the points sit at H0 = 61, 69, 77.
+
+    Arguments:
+      model  = the Cobaya model, which names the sampled parameters.
+      center = the evaluate override point of the yaml.
+
+    Returns:
+      {label: {parameter: value}} with labels "fiducial", "lower H0" and
+      "higher H0".
+    """
     names = model.parameterization.sampled_params()
     fiducial = {name: center[name] for name in names}
     points = {"fiducial": fiducial}
@@ -61,7 +119,20 @@ def _points(model, center):
 
 
 def _survey(ci):
-    """Read the joint mask, data and metric in the native block order."""
+    """Read the joint mask, data and metric in the native block order.
+
+    Arguments:
+      ci = the compiled interface, after the likelihood initialized it.
+
+    Returns:
+      (mask, data, precision, blocks): the Boolean mask of the full
+      vector, the retained data, the inverse covariance of the retained
+      rows, and {probe: (start, stop)} index ranges of each block in the
+      full vector (np.r_[0, cumsum(sizes)] gives the block edges).
+
+    Raises:
+      AssertionError when the example masks out all of galaxy clustering.
+    """
     mask = np.array(ci.get_mask_cluster(), dtype=bool)
     sizes = ci.compute_data_vector_cluster_sizes()
     edges = np.r_[0, np.cumsum(sizes)]
@@ -77,7 +148,16 @@ def _survey(ci):
 
 
 def _prediction(model, ci, point, mask, data, precision):
-    """Verify the native vector reproduces the likelihood at this point."""
+    """Verify the native vector reproduces the likelihood at this point.
+
+    The likelihood's chi-squared, -2 log L, must equal the chi-squared
+    recomputed here from the native vector, so the vector compared below
+    is the one the likelihood used.
+
+    Returns:
+      (vector, score): a copy of the full-length native vector and its
+      chi-squared against the data.
+    """
     result = model.logposterior(point, cached=False)
     assert np.isfinite(result.logpost), point
     vector = np.array(ci.compute_data_vector_cluster_masked(), copy=True)
@@ -89,7 +169,18 @@ def _prediction(model, ci, point, mask, data, precision):
 
 
 def _report(label, baseline, refined, mask, precision):
-    """Report the prediction distance and baseline-minus-refined fit change."""
+    """Report the prediction distance and baseline-minus-refined fit change.
+
+    Arguments:
+      label    = the printed description of the comparison.
+      baseline = (vector, chi2) at the ordinary settings.
+      refined  = (vector, chi2) at the refined settings.
+      mask, precision = the retained rows and their inverse covariance.
+
+    Returns:
+      E, the distance between the two retained vectors; it must be
+      finite and nonnegative.
+    """
     delta = (baseline[0] - refined[0])[mask]
     distance = delta @ precision @ delta
     change = baseline[1] - refined[1]
@@ -99,7 +190,12 @@ def _report(label, baseline, refined, mask, precision):
 
 
 def _native_settings(like):
-    """Read the likelihood's production boost, level and projection factors."""
+    """Read the likelihood's production boost, level and projection factors.
+
+    Returns:
+      the keyword arguments of ci.init_accuracy_boost at the settings the
+      likelihood uses; a multiplier the yaml does not set reads as 1.
+    """
     settings = {
         "accuracy_boost": like.accuracyboost,
         "integration_accuracy": like.integration_accuracy,
@@ -111,7 +207,19 @@ def _native_settings(like):
 
 
 def _check_native(example):
-    """Compare orders at fixed CAMB tables and check the changed block."""
+    """Compare orders at fixed CAMB tables and check the changed block.
+
+    At each point the likelihood evaluates once; the CAMB tables then
+    stay fixed while ci.init_accuracy_boost changes the native settings
+    and the data vector is recomputed. Asserted: doubling one probe's
+    multiplier changes that block and leaves every other entry bitwise
+    equal, and the ordinary settings return the ordinary vector bit for
+    bit. Reported: E for each doubled multiplier and for level 3 with
+    integration_accuracy_n = 2.
+
+    Arguments:
+      example = 1 (4×2pt+N) or 2 (6×2pt+N).
+    """
     from cobaya.model import get_model
     import cosmolike_des_cluster_interface as ci
 
@@ -125,6 +233,8 @@ def _check_native(example):
         for label, point in _points(model, center).items():
             baseline = _prediction(model, ci, point, mask, data, precision)
             for probe, (start, stop) in blocks.items():
+                # a block the mask removes entirely is absent from this
+                # likelihood (4×2pt+N has no cosmic shear, for example)
                 if not mask[start:stop].any():
                     continue
                 key = f"integration_accuracy_{probe}"
@@ -151,12 +261,33 @@ def _check_native(example):
 
 
 def _check_camb(example):
-    """Check CAMB spacing, transfer accuracy and coverage at ordinary native orders."""
+    """Check CAMB spacing, transfer accuracy and coverage at ordinary native orders.
+
+    Each trial builds a new model with some CAMB settings raised:
+    k_per_logint (wavenumber samples per logarithmic interval),
+    AccuracyBoost (CAMB's overall accuracy), kmax (the largest wavenumber,
+    in 1/Mpc; the likelihood's kmax_boltzmann is raised with it) and
+    neutrino_q_boost (the sampling of the massive-neutrino momentum
+    distribution). After every evaluation the settings CAMB actually used
+    are read back and compared with the request, so a silently ignored
+    setting cannot pass as converged. The mask, data and precision must
+    be identical across trials.
+
+    Asserted: the "joint" trial, all CAMB settings raised and the native
+    integration refined as in _check_native, gives E < 0.2 against the
+    ordinary prediction at every point. Reported: E of every single-setting
+    trial against the ordinary prediction and against the joint one.
+
+    Arguments:
+      example = 1 (4×2pt+N) or 2 (6×2pt+N).
+    """
     from cobaya.model import get_model
     import cosmolike_des_cluster_interface as ci
 
     config, center = _configuration(example)
     like_name, = config["likelihood"]
+    # {trial: (CAMB extra_args overrides, likelihood kmax_boltzmann or
+    # None to keep the yaml value)}
     trials = {
         "ordinary": ({}, None),
         "spacing": ({"k_per_logint": 25}, None),
@@ -203,6 +334,10 @@ def _check_camb(example):
                     assert boost == requested["AccuracyBoost"]
                     assert q_boost == requested.get("Accuracy.neutrino_q_boost", 1.)
                     assert params.Transfer.k_per_logint == requested["k_per_logint"]
+                    # The kmax CAMB uses is the largest of the request, the
+                    # likelihood's own request kmax_boltzmann x accuracyboost
+                    # and, with nonlinear lensing on, CAMB's lensing kmax of
+                    # 5 x AccuracyBoost x NonlinSourceBoost.
                     effective_kmax = max(requested["kmax"], like.kmax_boltzmann * like.accuracyboost)
                     if params.NonLinear in ("NonLinear_lens", "NonLinear_both") and params.DoLensing:
                         effective_kmax = max(effective_kmax, 5. * boost * params.Accuracy.NonlinSourceBoost)
@@ -235,7 +370,11 @@ def _check_camb(example):
 
 
 class TestProjectionAccuracy(unittest.TestCase):
-    """Exercise the ordinary radial resolutions on both joint masks."""
+    """Exercise the ordinary radial resolutions on both joint masks.
+
+    Each method runs in its own child process (u.own_process): the
+    compiled interface holds one data-vector layout per process.
+    """
 
     @u.own_process(__file__)
     def test_native_4x2ptn(self):

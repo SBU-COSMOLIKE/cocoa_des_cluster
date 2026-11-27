@@ -1151,13 +1151,16 @@ def get_fisher_datavector(param, AccuracyBoost=1.0):
 
     Arguments:
       param = shape (2,) array [10^9 A_s, Omega_m], both finite and positive.
-      AccuracyBoost = overall multiplier passed once to get_datavector.
-              The effective CosmoLike/input-table boost B is
-              _CONFIG["accuracyboost"]*AccuracyBoost. Native integration
-              accuracy is int(max(0, _CONFIG["integration_accuracy"] +
-              abs(3*(B - 1)))), and the multipole-table cap is
-              _CONFIG["lmax"] + 20000*(B - 1). CAMB receives
-              1 + (AccuracyBoost - 1)/3.
+      AccuracyBoost = overall multiplier passed once to get_datavector,
+              which splits it between CosmoLike and CAMB. The CosmoLike
+              table boost is B = _CONFIG["accuracyboost"]*AccuracyBoost.
+              The integration level rises by |3 (B - 1)| above
+              _CONFIG["integration_accuracy"] (never below 0, truncated
+              to an integer), and the C_ell table reaches
+              _CONFIG["lmax"] + 20000 (B - 1). CAMB gets a third of the
+              excess: its boost is 1 + (AccuracyBoost - 1)/3. Example:
+              AccuracyBoost = 2 with the yaml boost 1 and level 1 gives
+              B = 2, level 4, lmax + 20000, and CAMB boost 4/3.
 
     Returns:
       1D float64 masked joint vector in the currently initialized probe layout.

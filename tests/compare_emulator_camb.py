@@ -8,17 +8,28 @@ Run from activated Cocoa (one project at a time):
 MPI assigns independent parameter points or Fisher columns to each rank;
 OpenMP accelerates each rank's model evaluations. Keep BLAS at one thread.
 
-The shared Cocoa test replays the saved broad and focused parameter
-tables with one massive neutrino at 0.06 eV. Both routes use the same
-nuisance values and plain mead2020. The EMUL2 candidate uses emulated
-distances and spectra.
+The default configuration is tests/fisher_reference/w0wa/benchmark.yaml,
+the 4x2pt + N likelihood with CPL dark energy (w0 and wa sampled, the
+equation of state w(a) = w0 + wa (1 - a)). The shared Cocoa test replays
+its saved tables of 50 broad and 25 focused cosmologies with one massive
+neutrino at 0.06 eV. At every point it computes the data vector twice:
+once with CAMB, the reference, and once with the EMUL2 candidate, which
+uses emulated distances and spectra. Both routes use the same nuisance
+values and plain mead2020 nonlinear power. The score is
+E = (d_emul - d_CAMB)^T C^-1 (d_emul - d_CAMB) on the retained rows of
+the cluster covariance, zero for a perfect emulator.
 
 Use EMULATOR_CODE_DIR and EMULATOR_DATA_DIR to select candidate checkouts.
 COCOA_TEST_INTERFACE_DIR optionally selects an independently built native
 interface. Results, including failed points, go under chains/.
 
-For a custom configuration, the cluster test verifies that the amplitude
-cut is redundant over the full prior box before removing it.
+The examples carry a joint prior, amplitude_cut, that rejects points
+where the galaxy power amplitude A_s b_i^2 exceeds 8 times its fiducial
+value in some lens bin i (A_s = the primordial amplitude, b_i = the
+linear bias of bin i). The shared comparison does not model such a cut.
+For a configuration other than the benchmark yaml, the script therefore
+requires the documented cut and checks that it can reject no point of
+the prior box before removing it.
 
 The normal command compares fixed broad and focused cosmologies and uses a
 saved Fisher reference for the contour when available. The vector test is
@@ -57,6 +68,26 @@ from cocoa_testing import (
 
 
 def main(*, fisher=False):
+    """Parse the command line and run the comparison or the FoM screen.
+
+    The * makes fisher a keyword-only argument. check_fom_convergence.py
+    calls main(fisher=True); this file's own entry point calls main().
+
+    Arguments:
+      fisher = False for the emulator-versus-CAMB comparison (default
+               configuration tests/fisher_reference/w0wa/benchmark.yaml);
+               True for the CAMB Fisher FoM screen (default configuration
+               EXAMPLE_EVALUATE1.yaml, benchmark folder
+               tests/fisher_reference).
+
+    Returns:
+      nothing; the process exits with status 1 when the shared test
+      reports a failure and 0 otherwise.
+
+    Side effects:
+      Changes the working directory to Cocoa/ and writes the results
+      under the project's chains/ folder (or --output).
+    """
     description = "Screen the CAMB Fisher FoM with one fixed stencil spacing." if fisher else __doc__
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--configuration", default=None)
@@ -98,6 +129,7 @@ def main(*, fisher=False):
     if args.configuration is None:
         source = project / "EXAMPLE_EVALUATE1.yaml" if fisher else benchmark_yaml
         args.configuration = str(source)
+    # True only when the configuration is the saved benchmark yaml itself
     standard_configuration = (project / args.configuration).resolve() == benchmark_yaml
     # Each rank owns its Cobaya model and native state. The shared test
     # distributes different jobs and lets rank zero write combined results.
@@ -111,6 +143,8 @@ def main(*, fisher=False):
     if args.models < 1 or args.limit <= 0:
         parser.error("models and limit must be positive")
     points_file = args.points.resolve() if args.points is not None else None
+    # --plot-only redraws a finished run from its saved tables; only rank
+    # zero draws, the other ranks exit at once
     if args.plot_only is not None:
         if mpi_comm is not None and mpi_comm.Get_rank() != 0:
             sys.exit(0)
@@ -127,6 +161,9 @@ def main(*, fisher=False):
         sys.exit(0)
     output_dir = args.output.resolve() if args.output is not None else None
     local_points = args.local_points.resolve() if args.local_points is not None else None
+    # The official benchmark: the saved yaml with the default model count
+    # and seed and no --points table. It replays the saved point tables,
+    # so every candidate emulator is scored at the same cosmologies.
     official = (standard_configuration and args.models == 50
                 and args.seed == 137 and points_file is None)
     fisher_reference = args.fisher_reference
@@ -144,8 +181,14 @@ def main(*, fisher=False):
     os.chdir(root)
     configuration = project / args.configuration
     if not standard_configuration:
-        # The amplitude cut is redundant over this capped prior box:
-        # even As=max and all lens biases=max stay below its boundary.
+        # The amplitude cut must be redundant over this capped prior box:
+        # with A_s at its prior maximum and every lens bias at its largest
+        # absolute prior value, (A_s/2.19) (b_i/b_i_fid)^2 must stay at or
+        # below 8 (2.19 and b_i_fid are the normalizations written in the
+        # cut). Then no point of the box is rejected, removing the cut
+        # changes nothing, and the edited yaml is written for the shared
+        # test. update_info expands the yaml with Cobaya's defaults, so
+        # every prior bound can be read.
         from cobaya.input import update_info
         from cobaya.yaml import yaml_load_file, yaml_dump
         info = yaml_load_file(str(project / args.configuration))
@@ -155,6 +198,7 @@ def main(*, fisher=False):
             ("DES_B1_2", 1.66),
             ("DES_B1_3", 1.7),
         )
+        # the 6x2pt + N cut also covers lens bins 4-6
         if fisher and "des_cluster.combo_6x2pt_N" in info["likelihood"]:
             bias_references += (
                 ("DES_B1_4", 1.62),
@@ -164,6 +208,9 @@ def main(*, fisher=False):
         bias_names = ", ".join(bias for bias, _ in bias_references)
         ratios = ", ".join(f"({bias}/{reference:g})**2"
                            for bias, reference in bias_references)
+        # the exact text of the cut in the examples; any other cut, or any
+        # other joint prior except the emulator's Omega_b h^2 cap, stops
+        # the script
         expected_cut = (f"lambda As_1e9, {bias_names}: 0.0 if "
                         f"(As_1e9/2.19)*max({ratios}) <= 8 else -np.inf")
         priors = info.get("prior", {})
@@ -189,6 +236,10 @@ def main(*, fisher=False):
             configuration.write_text(yaml_dump(info))
         if mpi_comm is not None:
             mpi_comm.Barrier()
+    # The shared test (cocoa_testing.py). The EMUL2 candidate supplies the
+    # cold dark matter + baryon power of the halo statistics through the
+    # Eisenstein-Hu ratio with one massive species; get_precision reads
+    # the masked inverse covariance of the joint cluster vector.
     failed = run_matter_emulator_prior_check(
         project=project,
         mpi_comm=mpi_comm,

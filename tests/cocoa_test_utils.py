@@ -135,15 +135,24 @@ HIGH_ACCURACY_LIKELIHOOD = {
     # "numerical error" of the defaults
     "accuracyboost": 3.0,       # default 1.0
     "internal_accuracyboost": 2.0, # default 1.0 (denser convolution grid)
-    # the cluster quadratures and the halo-model mass integrals read
-    # 0, 1, 2 and "3 or more" (their largest tables), so 10 selects
-    # the top rung of every ladder
+    # the global integration level: the fixed-order radial quadratures
+    # of the angular spectra and of the cluster statistics reach their
+    # largest rule, 8192 nodes per panel, at level 7, so 10 is at the top
+    # of those ladders; a few rules keep growing with the level (the
+    # galaxy cross-bin rule, the 60 (1 + level) redshift-table rule of
+    # redshift_spline.c)
     "integration_accuracy": 10,  # default 1 (cluster), 0 (galaxy-only)
     "lmax": 200000,             # default 75000
     "kmax_boltzmann": 40.0,     # default 10.0 (cosmic shear: 7.5)
 }
 
-# The random-model test uses this current NLA analysis and its joint prior.
+# The N-random-models check (test_accuracy.py) compares the default and
+# the high-accuracy settings at 50 points drawn from a prior.
+# NMODELS_CURRENT_PRIOR = True draws them from the sampled priors and the
+# joint prior cuts of the live NLA evaluation yaml of the example (the
+# "provenance" entry of EXAMPLES), with the CAMB baseline of the shared
+# check (AccuracyBoost 1.05, k_per_logint 10, kmax 10). The check runs on
+# the optical 3x2pt example only; the pair is (EXAMPLES key, plot label).
 NMODELS_CURRENT_PRIOR = True
 NMODELS_EXAMPLES = (("example4", "DES Cluster - 3×2pt"),)
 
@@ -222,8 +231,17 @@ RACE_PERTURBATIONS = _cct.RACE_PERTURBATIONS
 HIGH_ACCURACY_CAMB_EXTRA_ARGS = _cct.HIGH_ACCURACY_CAMB_EXTRA_ARGS
 
 # Optical TATT compares the two Python grids against CFASTPT at the same
-# 30 alignment points. The cluster likelihoods use NLA and do not enter.
+# 30 alignment points (test_fastpt.py). The cluster likelihoods use NLA
+# and do not enter. The CFASTPT vector at each point is the reference, and
+# the largest Delta chi^2 of the default Python grids must stay below 0.2,
+# the numerical-accuracy target of the likelihoods.
 FASTPT_COMPARISON_TOLERANCE = 0.2
+# The settings of the Python FAST-PT theory block: the default grids
+# (accuracyboost and internal_accuracyboost 1) and the doubled grids,
+# which show whether a difference comes from the grid resolution. Both
+# keep the theory block's defaults: the input spectrum is computed to
+# kmax_boltzmann = 7.5 1/Mpc and log-extrapolated to extrap_kmax = 250
+# 1/Mpc.
 FASTPT_LOW_SETTINGS = {
     "accuracyboost": 1.0,
     "internal_accuracyboost": 1.0,

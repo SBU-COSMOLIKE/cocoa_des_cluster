@@ -97,12 +97,19 @@ The [data-vector tests](../data_vector/README.md) check likelihood signals
 and stored reference values separately. No stored covariance or reference
 value is replaced by this test.
 
+`test_footprint_inputs.py` checks three optional footprint inputs: the
+angular power spectrum of the survey mask (`mask_cl`), the measured
+fraction of galaxy pairs the footprint keeps in each angular bin
+(`mask_pair_correlation`), and the survey area of the cluster counts as a
+function of redshift (`cluster_area_table`). The full sky gives an
+analytic check of the pair-area normalization, and two antipodal caps
+give a footprint in two pieces with the same area as one cap.
 
-`test_footprint_inputs.py` checks the optional raw mask power, measured
-pair availability and redshift-dependent cluster-count area. Full-sky
-ordered pairs provide an analytic normalization check; antipodal caps
-check a disconnected footprint. Small physical forecasts compare count
-means, Poisson noise, SSC blocks, notebook/production bindings and archived
-input settings. Cases violating the count/two-point cross-window Cauchy
-bound must fail. These tests check implementation, not survey convergence
-or the accuracy of the assumed cross-window model.
+Small physical forecasts then compare count means, Poisson noise, SSC
+(super-sample covariance) blocks, the notebook and production bindings,
+and the saved input settings. The count-two-point SSC assumes that the
+counts and the two-point statistics share the long-mode variance of the
+two-point footprint. That is a valid covariance only when the counts'
+own variance is at least as large (the Cauchy-Schwarz bound), so a case
+that violates it must fail. These tests check the implementation, not
+survey convergence or the accuracy of the assumed cross-window model.

@@ -183,9 +183,10 @@ The outputs are written to `projects/des_cluster/chains/`.
 
 # Running Hybrid Cosmolike-ML emulators <a name="des_cluster_examples_emul2"></a>
 
-The examples that vary dark energy enforce $w_0+w_a < -0.4$, following
-Victoria Lloyd's recommended upper limit for the linear matter-power
-emulator. Fixed $\Lambda$CDM uses $w_0+w_a=-1$.
+The examples that vary dark energy enforce $w_0+w_a < -0.4$, the upper
+edge of the training range of the linear matter-power emulator. The
+hybrid examples fix $\Lambda$CDM, $w_0 = w_0+w_a = -1$, because their
+cold-power conversion was tested in flat $\Lambda$CDM only.
 
 > [!NOTE]
 > These hybrid examples remain experimental. The checks below verify the
@@ -757,10 +758,10 @@ The shipped synthetic data and covariance were computed with this cb-variance ca
 
 The EMUL2 path requests linear `delta_nonu` power from the theory block,
 with `cold_power: eisenstein_hu` and `cold_neutrino_species: 1`. The theory
-rescales total power using the cold/total transfer ratio at the same mass.
-The current examples fix mnu=0.06 eV and flat LCDM, the validated domain
-of this conversion. The likelihood no longer applies the constant
-small-scale ratio. The [emulator accuracy test](tests/data_vector/README.md#hybrid-emulator-accuracy-test)
+rescales total power by the squared ratio of the cold and total transfer
+functions of the Eisenstein–Hu fit at the same neutrino mass. The examples
+fix mnu=0.06 eV and flat LCDM, where this conversion was tested. The
+likelihood applies no rescaling of its own. The [emulator accuracy test](tests/data_vector/README.md#hybrid-emulator-accuracy-test)
 measures the resulting total prediction error against CAMB; it includes the
 neural-network error as well as the cold-field approximation.
 

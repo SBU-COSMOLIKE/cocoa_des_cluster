@@ -7,9 +7,9 @@ parent `tests/` directory; the paths below are relative to it.
 These tests catch three kinds of silent breakage: a $\chi^2$ that
 drifted because code or data changed by accident, a race condition (a
 bug where evaluating several points in a row corrupts a later result
-through leftover internal state or colliding OpenMP threads), and a
-stale cache (a table that is not rebuilt when one of the parameters it
-depends on moves).
+through leftover internal state or colliding OpenMP threads), and an
+out-of-date cache (a table that is not rebuilt when one of the parameters
+it depends on moves).
 
 The mechanism of the check families these tests share with the other
 projects - the frozen-reference and race contract, the accuracy
@@ -161,11 +161,32 @@ cover:
 | - | `test_nonlimber_ggl.py` | 3x2pt; IA modeling: NLA | Limber vs non-Limber galaxy-galaxy lensing (`adopt_limber_gs`): the flag reaches the code and moves γₜ alone |
 | - | `test_nonlimber_gg.py` | 3x2pt; IA modeling: NLA | Limber vs non-Limber galaxy clustering (`adopt_limber_gg`): the flag reaches the code and moves w(θ) alone |
 | - | `test_photoz_conventions.py` | cosmic shear; IA modeling: NLA | the n(z) interpolation and z-column conventions: each flag reaches the code and the n(z) caches rebuild |
+| - | `test_nz_cache_roundtrip.py` | no cosmology; synthetic histograms read by the compiled interface | the n(z) reading and reconstruction switches (left edges or sample points, midpoint curve or histogram plus Akima) take effect at the next query, and restoring the original choice restores every value bit for bit; shared core checks |
+| - | `test_setting_sequences.py` | the examples' configurations | settings changed in one process against a fresh process at the final settings, bit for bit; a change the loaded data layout cannot follow stops with a named error ([mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_sequences)) |
+| - | `test_nonlimber_endpoint.py` | 6x2pt + N (`example2`) with both cluster projections non-Limber; IA modeling: NLA | the end of the non-Limber radial grid (`nonlimber_zmax`; core default and this project's value 4.0, values below 4 refused): presets, resets, and moves to 5, 4.5 and back to 4 against fresh processes, bit for bit |
+| - | `test_nonlimber_lowrank_gg.py` | galaxy 3x2pt (`example4`); IA modeling: NLA | the FKEM and low-rank SVD engines of non-Limber galaxy clustering (`nonlimber_lowrank_gg`): only clustering entries move, the return to FKEM is bitwise, and Δχ² between the engines matches the measured value to 10% |
 | - | `test_cluster_area.py` | 4x2pt + N on the Python reference's CAMB run (no cobaya) | the optional survey area as a function of redshift (`cluster_area_file`): an empty table is the default, a constant table gives the default counts and leaves every two-point entry exact, a taper matches an independent integral, removing it restores the default, and a table that misses a cluster bin stops the process |
 | - | `test_cluster_zdist_convention.py` | 4x2pt + N on the Python reference's CAMB run (no cobaya) | the z convention of the cluster table (`cluster_zmid_convention`): left cell edges equal the cell centres read as sample points, exactly, and the default returns exactly |
 | - | `test_nonlimber_cluster.py` | 4x2pt + N on the Python reference's CAMB run (no cobaya) | non-Limber cluster–cluster correlation and cluster–galaxy correlation (`cluster_adopt_limber_cc`, `cluster_adopt_limber_cg`): only those blocks move, the measured ratios to Limber hold to 5%, the redshift-space boost is positive at 177 arcmin, the result is the same at 1, 8 and 4 threads, and Limber returns exactly |
 | - | `test_neutrino_cb.py` | 4x2pt + N on the Python reference's CAMB run (no cobaya) | evolving cb variance: the massless limit, both fields against independent quadrature at four scale factors, counts and bias, cache invalidation, thread determinism, and the missing-spectrum guard |
 | A1-A6 | `test_accuracy.py` | 4x2pt + N, 6x2pt + N, cosmic shear, 2x2pt, 3x2pt with NLA; 3x2pt with TATT | advisory: Δχ² of the default numerical settings against high-accuracy settings (no pass/fail) |
+| - | `test_accuracy_controls.py` | no model; the compiled interface alone | the integration-level range: levels in [-126, 126] run, levels outside stop with the documented error |
+| - | `test_projection_accuracy.py` | live 4x2pt + N and 6x2pt + N | each probe's radial integration multiplier moves its own block alone; CAMB and native refinement together keep Δχ² < 0.2 ([section](#radial_projection_accuracy)) |
+| - | `test_emul2.py` | hybrid-emulator 4x2pt + N benchmark | E5: emulator against CAMB at 50 broad and 25 focused fixed cosmologies, advisory ([section](#hybrid-emulator-accuracy-test)) |
+| - | `test_validation_acceptance.py` | `validation/compare_reference.py` with stand-in tables | the reference comparison fails when a required table or thread check fails, after writing its record |
+
+**CAMB settings of the checks** <a name="camb_baseline"></a>
+
+The live examples, the projection accuracy checks, the hybrid-emulator
+benchmark and the default tier of the FoM convergence check use the
+CAMB settings of `EXAMPLE_EVALUATE1.yaml` and `EXAMPLE_EVALUATE2.yaml`.
+The N-random-models check uses the CAMB baseline of the shared check.
+
+| Setting | Examples and benchmarks | N-random-models check |
+| --- | ---: | ---: |
+| `AccuracyBoost` | 1.0 | 1.05 |
+| `k_per_logint` | 12 | 10 |
+| `kmax` (Mpc⁻¹) | 10 | 10 |
 
 ### The sector-ladder cache check (`test_cache_consistency.py`) <a name="cache_ladder"></a>
 
@@ -376,11 +397,12 @@ this project's pushed values:
 | `k_per_logint` (CAMB) | 50 |
 | `kmax` (CAMB) | 50 |
 
-In this project `integration_accuracy` departs from the shared
-meaning: it sets the order of cosmolike's fixed Gauss-Legendre
-quadratures and of the cluster mass integrals (the default is 1 in
-the cluster combinations and 0 in the galaxy-only likelihoods; 3 and
-above select the largest tables).
+`integration_accuracy` is the global integration level: a higher level
+selects more nodes in cosmolike's fixed-order Gauss-Legendre quadratures,
+the cluster mass integrals included. The default is 1 in the cluster
+combinations and 0 in the galaxy-only likelihoods. The radial rules of
+the angular spectra reach their largest table, 8192 nodes per panel, at
+level 7, so level 10 is at the top of those ladders.
 
 `accuracyboost` stays at 3: the likelihood files warn against values
 above 3, which have not been measured on the cluster combinations, and
@@ -555,8 +577,30 @@ Run it alone with
 
 ## Live radial projection accuracy <a name="radial_projection_accuracy"></a>
 
+[**Mechanism**](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_accuracy).
+At each of three points, compare the ordinary CosmoLike integration and
+CAMB settings of the live joint examples with higher ones. Score the
+prediction difference on the same retained data rows with
+$`E=\delta d^\mathsf{T}C^{-1}\delta d`$, where $`\delta d`$ is the
+difference of the two predictions and $`C`$ the covariance.
+
+`integration_accuracy` is the global integration-accuracy control:
+increasing it raises the number of integration nodes across the
+calculation. Nodes are the points where an integrand is evaluated.
+The setting is an accuracy level, not a literal multiplier.
+
+On top of this global setting, each angular power spectrum C_XY has its
+own `integration_accuracy_xy` key, which multiplies the number of nodes
+in that spectrum's radial integration only. For example,
+`integration_accuracy_gg: 2` doubles the radial nodes of galaxy
+clustering C_gg without increasing those of cosmic shear C_ss. Cluster
+counts have a separate key, `integration_accuracy_n`, because they are
+counts rather than an angular power spectrum.
+
 Both joint likelihood examples use global integration level 1 and
-unity probe factors. The counts use 1,024 nodes at the ordinary setting.
+multipliers of 1. The counts use 1,024 nodes at the ordinary setting.
+The test doubles one multiplier at a time and requires that only that
+probe's block of the data vector changes.
 
 | Case | gg nodes per panel | Galaxy–shear nodes per panel | Largest total prediction distance in the three checks |
 | --- | ---: | ---: | ---: |
@@ -716,25 +760,46 @@ For MPI, run from the main `Cocoa/` directory with the environment activated.
 
 Use `--plot-only /path/to/run` to redraw a completed result. The
 [archived ΛCDM figure](figures/emulator_precision.png) and
-[its benchmark inputs](../fisher_reference/) describe the earlier experiment.
+[its benchmark inputs](../fisher_reference/) belong to the ΛCDM version
+of this benchmark.
 
 ## FoM convergence <a name="fom-convergence"></a>
 
-This CAMB test builds one full local Fisher matrix at each live Evaluate
-example's ordinary accuracy and physical prescription. The figure of merit is
-$`1/\sqrt{\det C_{w_0,w_a}}`$, with nuisance parameters marginalized in the
-Gaussian approximation. The sampled pair $`w_0,w_0+w_a`$ has the same ellipse
-area. Gaussian prior curvature enters the Fisher matrix, and prior bounds
-limit the stencil positions.
+The figure of merit (FoM) measures how tightly the forecast constrains
+w₀ and wₐ after allowing nuisance parameters to vary. It is
+$`1/\sqrt{\det C_{w_0,w_a}}`$, where this C is the forecast parameter
+covariance, the inverse of the Fisher matrix. The sampled pair
+$`w_0,w_0+w_a`$ has the same ellipse area. Gaussian priors are included,
+and prior bounds limit the stencil positions.
 
-**Mechanism.** The test computes every derivative at the default
-settings. To estimate numerical noise it takes fourth differences of the
-five predictions used for each derivative. The step is 2.5% for nonzero
-parameter values, shortened at prior boundaries. For a zero-centered
-parameter it uses the specified absolute step or one tenth of its
-proposal width.
+**Mechanism.** Compute all data-vector derivatives at the ordinary
+settings of each live Evaluate example. At higher accuracy, recompute only
+the derivatives expected to contribute most to the numerical noise in the
+forecast. Use their measured noise to estimate the fractional change in
+FoM at each refinement. The step is 2.5% for nonzero parameter values,
+shortened at prior boundaries. For a zero-centered parameter it uses the
+specified absolute step or one tenth of its proposal width.
 
-The estimate treats the derivative errors as centered and uncorrelated.
+**Why one full Fisher calculation is enough for this estimate.** Numerical
+noise in a data-vector derivative can look like extra information and
+artificially tighten a forecast. Let $`D`$ contain the derivatives of the
+predicted data vector with respect to all cosmological and nuisance
+parameters. With data covariance $`C`$ and Gaussian-prior precision $`P`$,
+the default calculation gives $`F_0=D^{\mathsf T}C^{-1}D+P`$,
+$`S=F_0^{-1}`$ and $`\mathrm{FoM}=[\det S_{ww}]^{-1/2}`$, where $`w`$
+denotes the dark-energy pair.
+
+The noise model assigns an average diagonal Fisher contribution
+$`a_j=\langle e_j^{\mathsf T}C^{-1}e_j\rangle`$ to derivative $`j`$, where
+$`e_j`$ is the derivative error. To first order the FoM then changes by
+$`\delta\ln\mathrm{FoM}\simeq\frac12\sum_j R_j^2\,a_j\,\sigma_j^2`$,
+with $`\sigma_j^2=S_{jj}`$ the marginalized variance of parameter $`j`$ and
+$`R_j^2=S_{j,w}S_{ww}^{-1}S_{w,j}/\sigma_j^2`$ the fraction of that variance
+shared with the dark-energy pair. Noise therefore matters most in the
+derivatives with large weights $`R_j^2\sigma_j^2`$; the test refines only
+those selected derivatives at each higher setting. It takes fourth
+differences of the five predictions used for each derivative to estimate
+$`a_j`$, and treats the derivative errors as centered and uncorrelated:
 
 ```math
 F_q \simeq F_0 + \operatorname{diag}(a_q), \qquad S_q = F_q^{-1}.
@@ -743,10 +808,17 @@ F_q \simeq F_0 + \operatorname{diag}(a_q), \qquad S_q = F_q^{-1}.
 Here $`F_0`$ is the full default Fisher matrix, and each entry in
 $`a_q`$ is a fourth-difference estimate of the noise for one selected
 derivative at setting $`q`$, weighted by the inverse data covariance. The FoM
-uses the dark-energy block of $`S_q`$. Both refinements reevaluate the
-same selected derivatives. Their noise estimates use the same selection
-at the default and higher settings. Noise in the other derivatives and
-smooth shifts of any derivative remain unmeasured.
+uses the dark-energy block of $`S_q`$; taking that block from the full
+inverse includes the marginalization over the other parameters. The
+reported estimate evaluates these small matrices directly, not the
+first-order formula above: the FoM ratio of setting $`q`$ to the default
+is $`\mathrm{FoM}[F_0+\operatorname{diag}(a_q)]/\mathrm{FoM}[F_0+\operatorname{diag}(a_0)]`$.
+Only the default calculation needs every derivative: the higher settings
+reuse $`F_0`$ and measure the selected entries of $`a_q`$. Both
+refinements reevaluate the same selected derivatives, and both sides of
+the ratio use that selection, so $`F_0`$ itself need not be noise-free. Noise in the other derivatives
+and smooth shifts of any derivative remain unmeasured, so the estimate
+checks convergence; it does not establish the absolute FoM accuracy.
 
 The [4×2pt+N](../../EXAMPLE_EVALUATE1.yaml) and
 [6×2pt+N](../../EXAMPLE_EVALUATE2.yaml) runs use CAMB Takahashi with
@@ -760,7 +832,10 @@ and the default non-Limber tolerances.
 | CAMB `AccuracyBoost` | 1 | 2 | 3 |
 | CAMB `k_per_logint` | 12 | 50 | 75 |
 
-The entries are estimated FoM changes between successive settings.
+The check requires an estimated FoM change below 1% from the higher to
+the highest setting; the first column shows the response to the first
+refinement. The entries are estimated FoM changes between successive
+settings.
 
 | Likelihood | Default → higher | Higher → highest |
 | --- | ---: | ---: |
@@ -770,9 +845,8 @@ The entries are estimated FoM changes between successive settings.
 The baseline differentiates 30 parameters for 4×2pt+N and 42 for
 6×2pt+N. The higher settings reevaluate `w`, `w0pwa`, `H0`,
 `omegam` and `As_1e9` for 4×2pt+N, and the first four for
-6×2pt+N. Both runs meet the 1% convergence target from higher to highest
-accuracy. Their initial refinements move the estimated FoM by more
-than 1%.
+6×2pt+N. Both runs meet the 1% check. Their initial refinements move
+the estimated FoM by more than 1%.
 
 Run from `cocoa/Cocoa` in bash after [activating Cocoa](#run_tests).
 
@@ -860,6 +934,8 @@ The `frozen/` snapshot contains the following files.
 | `frozen_config_<example>.py` | the complete cobaya configuration as a yaml string, plus the exact evaluation point |
 | `data/` | the tests' own copy of the two data sets. The synthetic DES Y6-like one: the dataset descriptors, the joint data vector, the covariance, the two masks, and the n(z) of the sources, the lenses, and the clusters. The DES Y3 placeholder: the dataset descriptor, the data vector, the covariance, the baseline mask, and the n(z) of the sources and the lenses. Plus the two data vectors generated for the galaxy-only examples, with their descriptors (next FAQ) |
 | `reference_chi2.json` | the default-settings χ² of each configuration |
+| `nmodels_example4.npz` | the stored points and high-accuracy vectors of the [N-random-models check](#nmodels_check), written by `--nmodels` |
+| `emulator_precision/` | broad (`prior_50.txt`) and focused (`focused_25.txt`) cosmology tables; no test reads them (the hybrid-emulator test reads its tables from `fisher_reference/`) |
 | `EXAMPLE_EVALUATE{1,2,3,4}.yaml` | snapshots kept only so a human can diff how the live examples drifted since the freeze |
 
 The configuration modules record the settings and parameters resolved
@@ -957,7 +1033,11 @@ the script `start_cocoa.sh`
 
 It rebuilds `frozen/` from the current project, prints the eight new
 reference $\chi^2$ values (one NLA value per example, plus one TATT
-value per galaxy-only example), and rewrites the manifest. Review the
+value per galaxy-only example), and rewrites the manifest. It keeps the
+stored vectors of the [N-random-models check](#nmodels_check)
+(`frozen/nmodels_example4.npz`); regenerate those with `--nmodels` when
+that check asks for it. No step writes `frozen/emulator_precision/`, so
+`--overwrite` removes it. Review the
 printed $\chi^2$ values before committing: they define what every
 later test run compares against. A cluster reference far from zero
 means the shipped data vector is no longer the model at the examples'

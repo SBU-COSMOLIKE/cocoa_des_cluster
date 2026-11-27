@@ -22,6 +22,8 @@ Run from the cocoa/Cocoa folder after `source start_cocoa.sh`:
         --nlive 1000 --neff 15000 \
         --outroot hybrid_nautilus2
 
+--nlive is the number of live points and --neff the target number of
+effective posterior samples; the values shown are the driver defaults.
 --check evaluates the fiducial point of the YAML, prints the sampled-
 parameter order and the scores, and stops. The emulators assume a neutrino
 mass of 0.06 eV while the synthetic data were made with CAMB at 0.077 eV,

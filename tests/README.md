@@ -160,10 +160,13 @@ project: total matter (`delta_tot`) and cold matter (`delta_nonu`, baryons
 plus cold dark matter). It uses fixed neutrino mass 0.06 eV. This small
 check precedes any random-cosmology accuracy comparison, because replacing
 cold matter by total matter would change the physical model. The active
-cluster mass function reads the cold-matter variance. The existing EMUL2
-likelihood approximates its spectrum as $`P_{cb}=P_{\rm lin}/(1-f_\nu)^2`$,
-where $`f_\nu=\Omega_\nu/\Omega_m`$. This small-scale approximation cannot
-be counted as a separately supplied emulator prediction.
+cluster mass function reads the cold-matter variance. On the EMUL2 route
+the likelihood reads the cold spectrum from the emulator, whose option
+`cold_power: eisenstein_hu` supplies
+$`P_{cb}=P_{mm}\,(T_{cb}/T_{cb\nu})^2`$: total-matter power times the
+squared ratio of the cold and total transfer functions of the
+Eisenstein–Hu fit. A field the provider cannot supply is reported as
+unsupported.
 
 **Step :one:**: select the candidate code checkout.
 
@@ -218,14 +221,16 @@ contracted with the covariance inverse, not the difference between two fits
 to the observed data. For a finite-simulation likelihood it remains a
 Gaussian covariance-distance diagnostic, not a change in that log-likelihood.
 
-The cluster test also isolates the constant correction already used by its
-EMUL2 route:
+The same script isolates the constant small-scale correction
+$`P_{mm}/(1-f_\nu)^2`$, where $`f_\nu=\Omega_\nu/\Omega_m`$ is the
+neutrino fraction:
 
 ```bash
 python projects/des_cluster/tests/compare_cold_total_power.py --mode rescaled --output projects/des_cluster/chains/cold_total_mnu006
 ```
 
-Compare the scale-dependent Eisenstein-Hu ratio at the same neutrino mass:
+Compare the scale-dependent Eisenstein-Hu ratio, the conversion of the
+EMUL2 route, at the same neutrino mass:
 
 ```bash
 python projects/des_cluster/tests/compare_cold_total_power.py --mode eh --output projects/des_cluster/chains/cold_total_mnu006
@@ -250,4 +255,6 @@ explained in the emulator-code README.
 - [Hybrid-emulator accuracy test](data_vector/README.md#hybrid-emulator-accuracy-test)
   covers the fixed comparison and its plots.
 - [FoM convergence](data_vector/README.md#fom-convergence)
-  covers numerical sensitivity of the Fisher forecast.
+  checks that the estimated CAMB Fisher figure of merit of $w_0$ and
+  $w_a$ changes by less than 1% between the higher and the highest
+  numerical accuracy settings.

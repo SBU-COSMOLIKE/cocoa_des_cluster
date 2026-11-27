@@ -28,8 +28,8 @@ spectra plus noise]/((2l+1) f_sky), with K the bin-averaged projection
 kernels and f_sky the observed sky fraction. Band matrices hold those
 l sums once for every pair of kernels. The counts block is Poisson plus
 sample variance, with zero covariance between counts and two-point
-entries. Fixtures (functions marked @pytest.fixture) build the shared
-objects once per module; a test receives them by naming them as
+entries. Functions marked @pytest.fixture build the shared objects
+once per module; a test receives them by naming them as
 arguments.
 """
 
@@ -38,8 +38,11 @@ import os
 import subprocess
 import sys
 
-# OpenMP owns the requested worker team. BLAS remains serial, as in the
-# production covariance calculation; these settings precede NumPy imports.
+# OpenMP gets the worker team: 3 threads unless the user set
+# OMP_NUM_THREADS (setdefault keeps an existing value). The BLAS
+# libraries always get one thread, as in the production covariance
+# calculation, so OpenMP is the only parallelism. Both settings must come
+# before NumPy is imported, because its BLAS reads them when it loads.
 os.environ.setdefault("OMP_NUM_THREADS", "3")
 for _var in ("OPENBLAS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS",
              "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):

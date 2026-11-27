@@ -1,10 +1,21 @@
 """Check total and approximate cold linear power from the Cobaya emulator.
 
-The Eisenstein-Hu option supplies P_cb = P_mm (T_cb/T_cbnu)^2 for the
-same massive-neutrino cosmology. This small flat-LCDM, mnu=0.06 eV check
-verifies that the provider supplies both fields; it does not measure the
-approximation error. compare_cold_total_power.py measures that separately
-with CAMB and the project's likelihood.
+The cluster likelihood reads two linear matter fields from its theory
+provider: total matter (delta_tot, P_mm) and cold matter (delta_nonu,
+P_cb, cold dark matter plus baryons), because the halo mass function
+uses the cold field. With the option cold_power: eisenstein_hu the
+emulmps emulator supplies
+P_cb = P_mm (T_cb/T_cbnu)^2, where T_cb/T_cbnu is the ratio of the cold
+and the cold-plus-neutrino transfer functions in the Eisenstein-Hu fit
+(astro-ph/9710252) for the same massive-neutrino cosmology.
+
+This small check builds a Cobaya model with the emulator alone (Cobaya's
+constant likelihood "one" and no CosmoLike) at one flat LCDM cosmology with
+mnu = 0.06 eV, asks the provider for both fields, and verifies that each
+returns finite power. It does not measure the approximation error;
+compare_cold_total_power.py measures that separately with CAMB and the
+project's likelihood. Exit status 0 means both fields are supplied; 1
+names the missing field in the output.
 
 Run from activated Cocoa; EMULATOR_CODE_DIR and EMULATOR_DATA_DIR may
 select candidate checkouts. Results go below chains/matter_emulator_prior.
@@ -14,7 +25,9 @@ import os
 from pathlib import Path
 import sys
 
-# Keep this support check small, including when other project tests run.
+# Keep this support check small, including when other project tests run:
+# one thread for OpenMP, BLAS and TensorFlow, and no MPI in Cobaya. The
+# values must be set before NumPy and TensorFlow load.
 os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
 os.environ["MKL_NUM_THREADS"] = "1"
@@ -33,6 +46,8 @@ data = Path(os.environ.get(
     "EMULATOR_DATA_DIR",
     root / "external_modules/data/emultrf",
 ))
+# put Cocoa's Cobaya and the selected emulator code first on the import
+# path, so the imports below take these copies
 sys.path.insert(0, str(root / "cobaya"))
 sys.path.insert(0, str(code))
 
@@ -43,6 +58,9 @@ from emulmps.emulmps import emulmps
 
 
 if __name__ == "__main__":
+    # The linear network is always the installed one; only the nonlinear
+    # network follows EMULATOR_DATA_DIR. fixed_params tells the emulator
+    # the neutrino mass it does not sample.
     model = get_model(info_or_yaml_or_file={
         "params": {
             "As_1e9": 2.1,
@@ -85,9 +103,15 @@ if __name__ == "__main__":
             ],
         },
     })
+    # every parameter is fixed, so the point is empty; cached=False forces
+    # a fresh calculation
     posterior = model.logposterior(params_values={}, cached=False)
     if not np.isfinite(posterior.loglike):
         raise RuntimeError("Candidate failed at the support-check cosmology.")
+    # Ask for each field at two redshifts and two wavenumbers. A provider
+    # without the field raises LoggedError; nonfinite power raises
+    # ValueError here. Both count as unsupported, and the loop goes on so
+    # the report names every missing field.
     lines = []
     failed = 0
     for field in ("delta_tot", "delta_nonu"):
