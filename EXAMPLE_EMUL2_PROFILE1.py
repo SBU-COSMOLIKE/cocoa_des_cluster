@@ -20,7 +20,7 @@ Run from the cocoa/Cocoa folder after `source start_cocoa.sh`:
     python ./projects/des_cluster/EXAMPLE_EMUL2_PROFILE1.py --check
     mpirun -n 2 --bind-to none python \
         ./projects/des_cluster/EXAMPLE_EMUL2_PROFILE1.py \
-        --profile 0 --nstw 200 --numpts 11 --factor 1 \
+        --profile ns --nstw 200 --numpts 11 --factor 1 \
         --minfile ./projects/des_cluster/chains/hybrid_min1.json \
         --outroot hybrid_profile1
 
