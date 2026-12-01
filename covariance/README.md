@@ -57,6 +57,14 @@ absent. The supplied synthetic matrix uses Gaussian two-point covariance and
 Poisson plus sample-variance counts, with zero count–spectrum crosses.
 Differences from it therefore include deliberate model differences.
 
+The supplied synthetic matrix (`data/des_cluster_y6_cov.npy`) was
+computed with the Takahashi nonlinear power (CAMB Halofit
+`halofit_version: takahashi`). The project's theory, in its data
+vectors and examples, uses `halofit_version: mead2020`. Its generator,
+[make_synthetic_data.py](../scripts/make_synthetic_data.py), reuses
+the CAMB block of `EXAMPLE_EVALUATE2.yaml`, which sets `mead2020`, so
+a regenerated matrix uses that model.
+
 Matter-halo integrals use **10⁻⁴⁰ to 10¹⁷ solar masses/h**, with the
 shared `halo_mass_edges()` panels. Wynn extrapolation estimates the remaining
 low-mass tail of I11; a residual completion preserves its unit response at

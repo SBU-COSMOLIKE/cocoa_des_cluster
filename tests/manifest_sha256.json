@@ -7,12 +7,12 @@
     "frozen/EXAMPLE_EVALUATE4.yaml": "05381c4d8d13a98f4aaca3a2a1f11c70e58446c4e9803bbc0e5bb731cc7a1467",
     "frozen/data/3x2pt_baseline.mask": "a50d8afdc25810391cb737990683bf933c7391650720e195af17b68039a3806d",
     "frozen/data/des_cluster_y6.dataset": "e0678b01b46947dd3a1882cc0507e131f88ffead9a60ba2471d3b4d78a8ceb61",
-    "frozen/data/des_cluster_y6.datavector": "056cf081d490aa9f3208b836128fc868708d47d6b26681516769d76a5f7a6cfb",
+    "frozen/data/des_cluster_y6.datavector": "4382c62f30cc53bfbad257b50d6998893716f33035522bac26b3f6f7b4e3aad5",
     "frozen/data/des_cluster_y6_4x2ptN.dataset": "827d19777d184bb35ce37a73cee55bacc9057dbdee04f175d1dd262580e1b96c",
     "frozen/data/des_cluster_y6_4x2ptN.mask": "233d38698967a9710ec9982c986edc492e9b84b02aa775491d184f0d4b43a9c4",
     "frozen/data/des_cluster_y6_6x2ptN.dataset": "b72aec74de2504793dbf16dc078a816ee3dd1a0aee169f209baf446e7bbbebba",
     "frozen/data/des_cluster_y6_6x2ptN.mask": "ef526b6a4ecb7f7bdcdf9905a091bc2560f83eeba436119a40edd50047990e1b",
-    "frozen/data/des_cluster_y6_cov.npy": "c2bc3a337a5aa835e6c8c081079f424e1e5be9582932dbec1b0379bce437d170",
+    "frozen/data/des_cluster_y6_cov.npy": "14c9ab04ea49b34d58498643d017c0f9d543cde36fe10caab6b39fbcf6e0ac40",
     "frozen/data/des_y3_cov_unblinded_final.txt": "0ae78cd8b95cf0055525bc19475a1d328eb850572d1c43e721a7cf41aa0830c0",
     "frozen/data/des_y3_lens.nz": "ac4e7995758fa6f812dc4c1744eac2edf936018c20020ed265f679d4befadc70",
     "frozen/data/des_y3_real.dataset": "35c9dbe28ffecad7a88ca3996fb09239a152361122a35048be250b79cdbfed02",
@@ -27,12 +27,12 @@
     "frozen/data/tatt_des_y3.modelvector": "aaf4198a23ad602cd6796ff8f8b191362b94cbd12a9019a582ffe826780dd53c",
     "frozen/emulator_precision/focused_25.txt": "61bafa0c0192a2a1c894edb4678bde2349b949f8be750ccb71da446968a0e8ea",
     "frozen/emulator_precision/prior_50.txt": "f31ad7ae21005330e9f247ba896e856d23c3f6339ab1e8695725d1fd91e2f983",
-    "frozen/frozen_config_example1.py": "a7af0919639185ebc5722a61fb5eeef2d6b698129fa28c3ba27d1fb453107991",
-    "frozen/frozen_config_example2.py": "eb8fe00918814113e88a4ba2c8fbe7adaffc2f3cb388ca7c6d2adeb183544cf1",
-    "frozen/frozen_config_example3.py": "aff218d6927b70e23c4f300f277591e2ef0664b6ba68100f071ee8c0a441eba5",
-    "frozen/frozen_config_example4.py": "30fd70e808315ca039126aee18d4395ddeedc4dfbfe8ad18c3e6330604ef2f08",
-    "frozen/frozen_config_example4_2x2pt.py": "adb645a275db653376d058784e16dba04a1b517b1dc50e45b257dcee74d97620",
+    "frozen/frozen_config_example1.py": "2f66a93ba7fcea690241d7a0b0ad9bc74393b9ad94ec036bf516d47fdddee603",
+    "frozen/frozen_config_example2.py": "1f218c2f8fe812bd258b694cd7b7739a7640e98410946de4cdcd556a1cb31c47",
+    "frozen/frozen_config_example3.py": "894fd85e51357e99ee3686bf01c89375b05c4a2c2879e2a6e5cd30636e02d0b5",
+    "frozen/frozen_config_example4.py": "4a90e95d07201b7071ba0a60c9be76da82a01f48aa0ff77a57c377a41751ed03",
+    "frozen/frozen_config_example4_2x2pt.py": "1322bfd84f1c4128e3bd4023613e5513f27b6e6abe546c4464306ed6a4c60b6f",
     "frozen/nmodels_example4.npz": "ba75247bbf7b00d05a61964b10f5a4b477775bdb0cb7d271499f73e12f30b4aa",
-    "frozen/reference_chi2.json": "cd8e5b5e033f9b2a7dacc61cdc8c782d4bbeed7e18242a95ab5f86fc018ccab0"
+    "frozen/reference_chi2.json": "32201906fb44ca6b06b89e26d599e33ca517232433ed856976719db729cd820b"
   }
 }

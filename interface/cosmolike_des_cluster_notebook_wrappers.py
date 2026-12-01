@@ -91,8 +91,9 @@ ns = 0.96859
 H0 = 69.0
 omegab = 0.048
 omegam = 0.3
-# Omega_nu h^2 = 0.00083, one massive eigenstate
-mnu = 0.00083 * 94.0708 / (3.046 / 3.0) ** 0.75
+# one massive eigenstate; the examples fix mnu = 0.06 eV (Table I has
+# Omega_nu h^2 = 0.00083)
+mnu = 0.06
 w = -1.0
 w0pwa = -1.0
 

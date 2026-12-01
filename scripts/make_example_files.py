@@ -504,7 +504,7 @@ def build_sampling(n, emul, sampler_text, name):
 # sampler near the emulators' training region. cobaya evaluates each
 # lambda string with scipy.stats available as stats. The centers and
 # widths are those of the EMUL profile scripts of other Cocoa projects
-# (e.g. projects/roman_real/EXAMPLE_EMUL_PROFILE1.py); how they were
+# (e.g. projects/roman_real/prof/EXAMPLE_EMUL_PROFILE1.py); how they were
 # chosen is not recorded here.
 EMUL_PRIOR = '''prior:
   # These priors are meant to prevent the sampler to wander far off training

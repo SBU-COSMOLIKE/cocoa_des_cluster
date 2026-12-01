@@ -37,8 +37,8 @@ because cosmolike keeps global state per process):
     Y(R_max) = Sigma(R_max) - Sigma(R_max) = 0) and placeholder data
     and covariance files. Parameters: Table I of 2503.13631 (FIDUCIAL_*
     below), the cosmology parameterized as projects/des_cluster/
-    EXAMPLE_EVALUATE2.yaml (whose camb block is reused): Omega_nu h^2 =
-    0.00083 <=> mnu = 0.00083 x 94.0708/(3.046/3)^0.75 eV. Written to
+    EXAMPLE_EVALUATE2.yaml (whose camb block is reused), with mnu = 0.06 eV
+    as in the examples (Table I has Omega_nu h^2 = 0.00083). Written to
     data/des_cluster_y6.datavector (columns: index, value).
 (b) COVARIANCE. tests/reference/ref_covariance_full.py at the same point
     (the Python reference: CAMB, halo model, Limber spectra of every field
@@ -157,15 +157,16 @@ LIMBER_SWITCHES = ("adopt_limber_gg", "cluster_adopt_limber_cc", "cluster_adopt_
 # ----------------------------------------------------------------------------
 # Omega_nu h^2 = mnu (NNU/3)^0.75 / NEUTRINO_MASS_FAC (mnu in eV), the
 # relation of the omegach2 lambda of EXAMPLE_EVALUATE2.yaml; NNU = 3.046
-# is the effective number of neutrino species. Table I gives
-# Omega_nu h^2 = 0.00083, so mnu = 0.0772 eV. tau is the value fixed in
-# EXAMPLE_EVALUATE2.yaml.
-OMEGA_NU_H2 = 0.00083
+# is the effective number of neutrino species. mnu and tau are the values
+# fixed in EXAMPLE_EVALUATE2.yaml (Table I has Omega_nu h^2 = 0.00083,
+# mnu = 0.0772 eV).
+MNU = 0.06
 NNU = 3.046
 NEUTRINO_MASS_FAC = 94.0708   # EXAMPLE_EVALUATE2.yaml omegach2 lambda
+OMEGA_NU_H2 = MNU * (NNU / 3.0) ** 0.75 / NEUTRINO_MASS_FAC
 FIDUCIAL_COSMO = dict(
     As_1e9=2.19, ns=0.96859, H0=69.0, omegab=0.048, omegam=0.3,
-    mnu=OMEGA_NU_H2 * NEUTRINO_MASS_FAC / (NNU / 3.0) ** 0.75,
+    mnu=MNU,
     w=-1.0, wa=0.0, tau=0.0697186)
 FIDUCIAL_NUISANCE = {
     # sources: photo-z shift (eq 29), shear calibration
@@ -730,11 +731,12 @@ def compute_covariance(settings, cg_lens_bins, selection_mode, cache_dir=None, c
     reference halo models differ (None: the reference counts).
 
     The reference CAMB run carries the neutrino configuration of the
-    likelihood's CAMB (one massive eigenstate at Omega_nu h^2 = 0.00083;
+    likelihood's CAMB (one massive eigenstate at OMEGA_NU_H2;
     ref_cosmology's default is three degenerate ones, which moves sigma_8
     by 0.3% and the counts by up to 2.6% at the same Omega_nu h^2).
 
-    The reference runs at its own Table I values (reference_cluster.FIDUCIAL),
+    The reference runs at its own Table I values (reference_cluster.FIDUCIAL)
+    with Omega_nu h^2 replaced by OMEGA_NU_H2,
     a second copy of the values of FIDUCIAL_COSMO and FIDUCIAL_NUISANCE
     above; a difference between the two copies shows only in the
     C-versus-reference comparison of step (c).
@@ -769,7 +771,7 @@ def compute_covariance(settings, cg_lens_bins, selection_mode, cache_dir=None, c
     # dict(settings, name=value, ...) is a copy of settings with four
     # entries added; the counts enter rounded to 8 decimals, as a list
     key = source_hash(dict(settings, cg_lens_bins=list(cg_lens_bins), num_massive_nu=nmassive,
-                           halofit=halofit,
+                           halofit=halofit, omega_nu_h2=OMEGA_NU_H2,
                            counts=None if counts is None else
                            np.asarray(counts, dtype=float).round(8).tolist()),
                       selection_mode)
@@ -784,13 +786,15 @@ def compute_covariance(settings, cg_lens_bins, selection_mode, cache_dir=None, c
     # the reference defaults, overridden by the given settings (the **
     # form passes the settings dict as keyword arguments)
     s = dict(DEFAULT_SETTINGS, **settings)
-    # the cosmological subset of the reference's Table I values
-    cosmo = Cosmology({k: FIDUCIAL[k] for k in COSMO_KEYS}, kmax=s["kmax"],
+    # the cosmological subset of the reference's Table I values, at the
+    # examples' neutrino mass
+    point = dict(FIDUCIAL, Omega_nu_h2=OMEGA_NU_H2)
+    cosmo = Cosmology({k: point[k] for k in COSMO_KEYS}, kmax=s["kmax"],
                       halofit=halofit, k_per_logint=s["k_per_logint"],
                       nl_z_order=s["pk_nl_z_order"], num_massive_nu=nmassive)
     log(f"reference CAMB: {nmassive} massive neutrino(s), halofit {halofit}, mnu = {cosmo.mnu:.5f} eV, "
         f"sigma_8 = {cosmo.results.get_sigma8_0():.6f}")
-    ref = ClusterReference(None, settings, cosmo=cosmo, verbose=True)
+    ref = ClusterReference(dict(Omega_nu_h2=OMEGA_NU_H2), settings, cosmo=cosmo, verbose=True)
     cov, info = full_covariance(ref, selection_mode=selection_mode, counts=counts,
                                 cg_lens_bins=cg_lens_bins)
     ref_dv = reference_vector(ref, info["layout"])
