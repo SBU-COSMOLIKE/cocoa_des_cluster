@@ -224,7 +224,7 @@ sampler:
       H0: 69.0
       omegab: 0.048
       omegam: 0.3
-      # Omega_nu h^2 = 0.00083: mnu = 0.00083 x 94.0708/(3.046/3)^0.75 eV
+      # mnu is fixed at 0.06 eV in params, the value of the synthetic data
       w0pwa: -1.0
       w: -1.0
       # sources: photo-z shift, shear calibration

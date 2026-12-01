@@ -16,9 +16,9 @@ cocoa_hybrid_sampling.py (printed by --help) lists every option.
 
 Run from the cocoa/Cocoa folder after `source start_cocoa.sh`:
 
-    python ./projects/des_cluster/EXAMPLE_EMUL2_NAUTILUS2.py --check
+    python ./projects/des_cluster/mcmc/EXAMPLE_EMUL2_NAUTILUS2.py --check
     mpirun -n 2 --bind-to none python \
-        ./projects/des_cluster/EXAMPLE_EMUL2_NAUTILUS2.py \
+        ./projects/des_cluster/mcmc/EXAMPLE_EMUL2_NAUTILUS2.py \
         --nlive 1000 --neff 15000 \
         --outroot hybrid_nautilus2
 
@@ -36,13 +36,13 @@ the project folder.
 from pathlib import Path
 import sys
 
-# This file sits in cocoa/Cocoa/projects/des_cluster: parents[1] of that
-# folder is cocoa/Cocoa, and the / operator of pathlib.Path joins path
-# pieces.
-project = Path(__file__).resolve().parent
+# project = the des_cluster folder: resolve() makes the path of this file
+# absolute, and parents[1] climbs two folders (parents[0] is mcmc/,
+# parents[1] is des_cluster/). core = Cocoa/external_modules/code/
+# cosmolike_core, which holds cocoa_hybrid_sampling.py; putting it
+# first on the import path (sys.path) lets the import below find it.
+project = Path(__file__).resolve().parents[1]
 core = project.parents[1]/"external_modules/code/cosmolike_core"
-# sys.path is the list of folders Python searches on import; putting the
-# shared core first lets the next import find cocoa_hybrid_sampling.py.
 sys.path.insert(0, str(core))
 
 from cocoa_hybrid_sampling import run

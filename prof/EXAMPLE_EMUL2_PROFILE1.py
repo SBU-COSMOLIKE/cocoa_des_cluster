@@ -17,9 +17,9 @@ profile (priors included). The docstring of cocoa_hybrid_sampling.py
 
 Run from the cocoa/Cocoa folder after `source start_cocoa.sh`:
 
-    python ./projects/des_cluster/EXAMPLE_EMUL2_PROFILE1.py --check
+    python ./projects/des_cluster/prof/EXAMPLE_EMUL2_PROFILE1.py --check
     mpirun -n 2 --bind-to none python \
-        ./projects/des_cluster/EXAMPLE_EMUL2_PROFILE1.py \
+        ./projects/des_cluster/prof/EXAMPLE_EMUL2_PROFILE1.py \
         --profile ns --nstw 200 --numpts 11 --factor 1 \
         --minfile ./projects/des_cluster/chains/hybrid_min1.json \
         --outroot hybrid_profile1
@@ -38,13 +38,13 @@ name>.txt.
 from pathlib import Path
 import sys
 
-# This file sits in cocoa/Cocoa/projects/des_cluster: parents[1] of that
-# folder is cocoa/Cocoa, and the / operator of pathlib.Path joins path
-# pieces.
-project = Path(__file__).resolve().parent
+# project = the des_cluster folder: resolve() makes the path of this file
+# absolute, and parents[1] climbs two folders (parents[0] is prof/,
+# parents[1] is des_cluster/). core = Cocoa/external_modules/code/
+# cosmolike_core, which holds cocoa_hybrid_sampling.py; putting it
+# first on the import path (sys.path) lets the import below find it.
+project = Path(__file__).resolve().parents[1]
 core = project.parents[1]/"external_modules/code/cosmolike_core"
-# sys.path is the list of folders Python searches on import; putting the
-# shared core first lets the next import find cocoa_hybrid_sampling.py.
 sys.path.insert(0, str(core))
 
 from cocoa_hybrid_sampling import run

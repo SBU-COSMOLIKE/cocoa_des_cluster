@@ -170,12 +170,12 @@ The examples numbered `1` run 4x2pt + N, and the examples numbered `2` run 6x2pt
           --mca pml ob1 --mca btl vader,tcp,self \
           --bind-to core:overload-allowed --report-bindings \
           --rank-by slot --map-by numa:pe=${OMP_NUM_THREADS} \
-          cobaya-run ./projects/des_cluster/EXAMPLE_MCMC1.yaml -f
+          cobaya-run ./projects/des_cluster/mcmc/EXAMPLE_MCMC1.yaml -f
 
   - macOS (arm)
 
           mpirun -n 4 --oversubscribe \
-            cobaya-run ./projects/des_cluster/EXAMPLE_MCMC1.yaml -f
+            cobaya-run ./projects/des_cluster/mcmc/EXAMPLE_MCMC1.yaml -f
 
   `EXAMPLE_MCMC1.yaml` and `EXAMPLE_MCMC2.yaml` sample $\Lambda$CDM, as in the paper, with the neutrino mass free (`w` and `w0pwa` are fixed at -1; to sample $w_0$-$w_a$, give them a prior as in the evaluate examples). No proposal covariance is shipped for the cluster combinations, so the first run learns it.
 
@@ -263,21 +263,22 @@ per MPI rank (`OPENBLAS_NUM_THREADS=1`, `MKL_NUM_THREADS=1`); on macOS also
 use `VECLIB_MAXIMUM_THREADS=1`. The Python sampler entry points set these
 BLAS limits before importing numerical libraries.
 
-| Example | Configuration 1 | Configuration 2 |
-|---|---|---|
-| Fixed evaluation | [EXAMPLE_EMUL2_EVALUATE1.yaml](EXAMPLE_EMUL2_EVALUATE1.yaml) | [EXAMPLE_EMUL2_EVALUATE2.yaml](EXAMPLE_EMUL2_EVALUATE2.yaml) |
-| Cobaya MCMC | [EXAMPLE_EMUL2_MCMC1.yaml](EXAMPLE_EMUL2_MCMC1.yaml) | [EXAMPLE_EMUL2_MCMC2.yaml](EXAMPLE_EMUL2_MCMC2.yaml) |
-| Annealed minimization | [EXAMPLE_EMUL2_MINIMIZE1.py](EXAMPLE_EMUL2_MINIMIZE1.py) | [EXAMPLE_EMUL2_MINIMIZE2.py](EXAMPLE_EMUL2_MINIMIZE2.py) |
-| Parameter profile | [EXAMPLE_EMUL2_PROFILE1.py](EXAMPLE_EMUL2_PROFILE1.py) | [EXAMPLE_EMUL2_PROFILE2.py](EXAMPLE_EMUL2_PROFILE2.py) |
-| Nautilus sampling | [EXAMPLE_EMUL2_NAUTILUS1.py](EXAMPLE_EMUL2_NAUTILUS1.py) | [EXAMPLE_EMUL2_NAUTILUS2.py](EXAMPLE_EMUL2_NAUTILUS2.py) |
-| Repeated evaluations | [EXAMPLE_EMUL2_BENCHMARK1.yaml](EXAMPLE_EMUL2_BENCHMARK1.yaml) | [EXAMPLE_EMUL2_BENCHMARK2.yaml](EXAMPLE_EMUL2_BENCHMARK2.yaml) |
-| PolyChord | [EXAMPLE_EMUL2_POLY1.yaml](EXAMPLE_EMUL2_POLY1.yaml) | [EXAMPLE_EMUL2_POLY2.yaml](EXAMPLE_EMUL2_POLY2.yaml) |
+| Example | Configuration 1 | Configuration 2 | Configuration 5 |
+|---|---|---|---|
+| Fixed evaluation | [EXAMPLE_EMUL2_EVALUATE1.yaml](EXAMPLE_EMUL2_EVALUATE1.yaml) | [EXAMPLE_EMUL2_EVALUATE2.yaml](EXAMPLE_EMUL2_EVALUATE2.yaml) | [EXAMPLE_EMUL2_EVALUATE5.yaml](EXAMPLE_EMUL2_EVALUATE5.yaml) |
+| Cobaya MCMC | [EXAMPLE_EMUL2_MCMC1.yaml](mcmc/EXAMPLE_EMUL2_MCMC1.yaml) | [EXAMPLE_EMUL2_MCMC2.yaml](mcmc/EXAMPLE_EMUL2_MCMC2.yaml) | [EXAMPLE_EMUL2_MCMC5.yaml](mcmc/EXAMPLE_EMUL2_MCMC5.yaml) |
+| Annealed minimization | [EXAMPLE_EMUL2_MINIMIZE1.py](min/EXAMPLE_EMUL2_MINIMIZE1.py) | [EXAMPLE_EMUL2_MINIMIZE2.py](min/EXAMPLE_EMUL2_MINIMIZE2.py) | [EXAMPLE_EMUL2_MINIMIZE5.py](min/EXAMPLE_EMUL2_MINIMIZE5.py) |
+| Parameter profile | [EXAMPLE_EMUL2_PROFILE1.py](prof/EXAMPLE_EMUL2_PROFILE1.py) | [EXAMPLE_EMUL2_PROFILE2.py](prof/EXAMPLE_EMUL2_PROFILE2.py) | [EXAMPLE_EMUL2_PROFILE5.py](prof/EXAMPLE_EMUL2_PROFILE5.py) |
+| Nautilus sampling | [EXAMPLE_EMUL2_NAUTILUS1.py](mcmc/EXAMPLE_EMUL2_NAUTILUS1.py) | [EXAMPLE_EMUL2_NAUTILUS2.py](mcmc/EXAMPLE_EMUL2_NAUTILUS2.py) | [EXAMPLE_EMUL2_NAUTILUS5.py](mcmc/EXAMPLE_EMUL2_NAUTILUS5.py) |
+| Repeated evaluations | [EXAMPLE_EMUL2_BENCHMARK1.yaml](EXAMPLE_EMUL2_BENCHMARK1.yaml) | [EXAMPLE_EMUL2_BENCHMARK2.yaml](EXAMPLE_EMUL2_BENCHMARK2.yaml) | - |
+| PolyChord | [EXAMPLE_EMUL2_POLY1.yaml](poly/EXAMPLE_EMUL2_POLY1.yaml) | [EXAMPLE_EMUL2_POLY2.yaml](poly/EXAMPLE_EMUL2_POLY2.yaml) | - |
 
 Configuration **1** uses `des_cluster.combo_4x2pt_N`, NLA, and `des_cluster_y6_4x2ptN.dataset`.
 Configuration **2** uses `des_cluster.combo_6x2pt_N`, NLA, and `des_cluster_y6_6x2ptN.dataset`.
+Configuration **5** is configuration 2 with `w` and `w0pwa` sampled (w0wa dark energy).
 
 The minimization, profile and Nautilus scripts read the corresponding
-`EXAMPLE_EMUL2_EVALUATE1.yaml` or `2.yaml`; `--input` selects another evaluate
+`EXAMPLE_EMUL2_EVALUATE1.yaml`, `2.yaml` or `5.yaml`; `--input` selects another evaluate
 YAML. They require `cocoa_hybrid_sampling.py` from the matching shared core
 revision. They do not maintain separate embedded cosmologies. `--check` evaluates
 the specified fiducial and prints the sampled parameter order without sampling.
@@ -319,12 +320,12 @@ export CUDA_VISIBLE_DEVICES=""
         --mca pml ob1 --mca btl vader,tcp,self \
         --bind-to core:overload-allowed --report-bindings \
         --rank-by slot --map-by numa:pe=${OMP_NUM_THREADS} \
-        cobaya-run ./projects/des_cluster/EXAMPLE_EMUL2_MCMC1.yaml
+        cobaya-run ./projects/des_cluster/mcmc/EXAMPLE_EMUL2_MCMC1.yaml
 
 - macOS (arm)
 
       mpirun -n 4 --oversubscribe \
-        cobaya-run ./projects/des_cluster/EXAMPLE_EMUL2_MCMC1.yaml
+        cobaya-run ./projects/des_cluster/mcmc/EXAMPLE_EMUL2_MCMC1.yaml
 
 
 Additional YAML workflows above retain their own parameter choices; inspect
@@ -395,12 +396,12 @@ export CUDA_VISIBLE_DEVICES=""
         --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 \
         --bind-to core:overload-allowed --report-bindings \
         --rank-by slot --map-by numa:pe=${OMP_NUM_THREADS} \
-        cobaya-run ./projects/des_cluster/EXAMPLE_EMUL2_POLY1.yaml
+        cobaya-run ./projects/des_cluster/poly/EXAMPLE_EMUL2_POLY1.yaml
 
 - macOS (arm)
 
       mpirun -n 12 --oversubscribe \
-        cobaya-run ./projects/des_cluster/EXAMPLE_EMUL2_POLY1.yaml
+        cobaya-run ./projects/des_cluster/poly/EXAMPLE_EMUL2_POLY1.yaml
 
 
 ### Minimization, profiles and Nautilus
@@ -431,7 +432,7 @@ export CUDA_VISIBLE_DEVICES=""
 **Step :three:**: check the hybrid setup before a long run.
 
 ```bash
-python ./projects/des_cluster/EXAMPLE_EMUL2_MINIMIZE1.py --check
+python ./projects/des_cluster/min/EXAMPLE_EMUL2_MINIMIZE1.py --check
 ```
 
 **Step :four:**: search for a minimum.
@@ -447,12 +448,12 @@ python ./projects/des_cluster/EXAMPLE_EMUL2_MINIMIZE1.py --check
         --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 \
         --bind-to core:overload-allowed --report-bindings \
         --rank-by slot --map-by numa:pe=${OMP_NUM_THREADS} \
-        python ./projects/des_cluster/EXAMPLE_EMUL2_MINIMIZE1.py --nstw 200 --outroot hybrid_min1
+        python ./projects/des_cluster/min/EXAMPLE_EMUL2_MINIMIZE1.py --nstw 200 --outroot hybrid_min1
 
 - macOS (arm)
 
       mpirun -n 12 --oversubscribe \
-        python ./projects/des_cluster/EXAMPLE_EMUL2_MINIMIZE1.py --nstw 200 --outroot hybrid_min1
+        python ./projects/des_cluster/min/EXAMPLE_EMUL2_MINIMIZE1.py --nstw 200 --outroot hybrid_min1
 
 
 **Step :five:**: profile `ns` using that saved minimum.
@@ -468,12 +469,12 @@ python ./projects/des_cluster/EXAMPLE_EMUL2_MINIMIZE1.py --check
         --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 \
         --bind-to core:overload-allowed --report-bindings \
         --rank-by slot --map-by numa:pe=${OMP_NUM_THREADS} \
-        python ./projects/des_cluster/EXAMPLE_EMUL2_PROFILE1.py --profile ns --nstw 200 --numpts 11 --factor 1 --minfile ./projects/des_cluster/chains/hybrid_min1.json --outroot hybrid_profile1
+        python ./projects/des_cluster/prof/EXAMPLE_EMUL2_PROFILE1.py --profile ns --nstw 200 --numpts 11 --factor 1 --minfile ./projects/des_cluster/chains/hybrid_min1.json --outroot hybrid_profile1
 
 - macOS (arm)
 
       mpirun -n 12 --oversubscribe \
-        python ./projects/des_cluster/EXAMPLE_EMUL2_PROFILE1.py --profile ns --nstw 200 --numpts 11 --factor 1 --minfile ./projects/des_cluster/chains/hybrid_min1.json --outroot hybrid_profile1
+        python ./projects/des_cluster/prof/EXAMPLE_EMUL2_PROFILE1.py --profile ns --nstw 200 --numpts 11 --factor 1 --minfile ./projects/des_cluster/chains/hybrid_min1.json --outroot hybrid_profile1
 
 
 **Step :six:**: run Nautilus as an independent sampling example.
@@ -489,12 +490,12 @@ python ./projects/des_cluster/EXAMPLE_EMUL2_MINIMIZE1.py --check
         --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 \
         --bind-to core:overload-allowed --report-bindings \
         --rank-by slot --map-by numa:pe=${OMP_NUM_THREADS} \
-        python ./projects/des_cluster/EXAMPLE_EMUL2_NAUTILUS1.py --nlive 1000 --neff 15000 --outroot hybrid_nautilus1
+        python ./projects/des_cluster/mcmc/EXAMPLE_EMUL2_NAUTILUS1.py --nlive 1000 --neff 15000 --outroot hybrid_nautilus1
 
 - macOS (arm)
 
       mpirun -n 12 --oversubscribe \
-        python ./projects/des_cluster/EXAMPLE_EMUL2_NAUTILUS1.py --nlive 1000 --neff 15000 --outroot hybrid_nautilus1
+        python ./projects/des_cluster/mcmc/EXAMPLE_EMUL2_NAUTILUS1.py --nlive 1000 --neff 15000 --outroot hybrid_nautilus1
 
 > [!Warning]
 > A Nautilus proposal is a candidate parameter point. Nautilus can reject
@@ -602,7 +603,7 @@ Omit optional CLIK exports if those variables are not set.
   -x ROOTDIR -x PATH -x LD_LIBRARY_PATH -x PYTHONPATH -x CONDA_PREFIX \
   -x OMP_NUM_THREADS -x OMP_PROC_BIND -x OMP_PLACES -x OMP_DYNAMIC \
   -x OPENBLAS_NUM_THREADS -x MKL_NUM_THREADS -x CUDA_VISIBLE_DEVICES \
-  python ./projects/des_cluster/EXAMPLE_EMUL2_MINIMIZE1.py --nstw 200 --outroot hybrid_multinode
+  python ./projects/des_cluster/min/EXAMPLE_EMUL2_MINIMIZE1.py --nstw 200 --outroot hybrid_multinode
 ```
 
 For a Planck likelihood add `-x CLIK_PATH -x CLIK_DATA -x CLIK_PLUGIN` when

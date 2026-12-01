@@ -6,31 +6,37 @@ nested `key: value` blocks, or a Python script that carries one. The
 two evaluate examples (EXAMPLE_EVALUATE1.yaml = 4x2pt + N,
 EXAMPLE_EVALUATE2.yaml = 6x2pt + N) are the hand-written source of truth:
 their likelihood blocks, their nuisance-parameter note and their fiducial
-point. This script derives sixteen examples from them, so these files
+point. This script derives twenty examples from them, so these files
 cannot drift apart:
 
-  EXAMPLE_MCMC{1,2}.yaml                 Metropolis-Hastings, CAMB
+  mcmc/EXAMPLE_MCMC{1,2}.yaml            Metropolis-Hastings, CAMB
   EXAMPLE_EMUL2_EVALUATE{1,2}.yaml       evaluate, emulated Boltzmann inputs
   EXAMPLE_EMUL2_BENCHMARK{1,2}.yaml      1000 evaluations at fresh draws of
                                          every parameter (the workload for
                                          timing, e.g. under Linux perf)
-  EXAMPLE_EMUL2_MCMC{1,2}.yaml           Metropolis-Hastings
-  EXAMPLE_EMUL2_POLY{1,2}.yaml           PolyChord
-  EXAMPLE_EMUL2_MINIMIZE{1,2}.py         minimizer
-  EXAMPLE_EMUL2_PROFILE{1,2}.py          profile likelihood
-  EXAMPLE_EMUL2_NAUTILUS{1,2}.py         Nautilus
+  mcmc/EXAMPLE_EMUL2_MCMC{1,2}.yaml      Metropolis-Hastings
+  poly/EXAMPLE_EMUL2_POLY{1,2}.yaml      PolyChord
+  min/EXAMPLE_EMUL2_MINIMIZE{1,2}.py     minimizer
+  prof/EXAMPLE_EMUL2_PROFILE{1,2}.py     profile likelihood
+  mcmc/EXAMPLE_EMUL2_NAUTILUS{1,2}.py    Nautilus
 
-(1 = 4x2pt + N, 2 = 6x2pt + N in every name.) The other examples of the
-project (EXAMPLE_EVALUATE3.yaml, EXAMPLE_EVALUATE4.yaml and
-EXAMPLE_EVALUATE_COVARIANCE.yaml) are hand-written and not touched. The
+(1 = 4x2pt + N, 2 = 6x2pt + N in every name.) Case 5 is case 2 with w0wa
+dark energy (w and w0pwa sampled); for it the script writes
+EXAMPLE_EVALUATE5.yaml, EXAMPLE_EMUL2_EVALUATE5.yaml,
+mcmc/EXAMPLE_MCMC5.yaml and mcmc/EXAMPLE_EMUL2_MCMC5.yaml. The other
+examples of the project (EXAMPLE_EVALUATE3.yaml, EXAMPLE_EVALUATE4.yaml
+and EXAMPLE_EVALUATE_COVARIANCE.yaml) are hand-written and not touched. The
 EMUL2 cosmology and theory blocks and the sampler blocks are read from the
 donor projects, which must be installed: projects/des_y3 (EXAMPLE_EMUL2_
-EVALUATE2.yaml, EXAMPLE_EMUL2_MCMC2.yaml) and projects/desy1xplanck
-(EXAMPLE_EMUL2_POLY1.yaml and the three .py scripts).
+EVALUATE2.yaml, mcmc/EXAMPLE_EMUL2_MCMC2.yaml) and projects/desy1xplanck
+(poly/EXAMPLE_EMUL2_POLY1.yaml and the three .py scripts in min/, prof/
+and mcmc/).
 
 STEPS. The optional command-line argument selects one step:
-  evaluate  EXAMPLE_EMUL2_EVALUATE{1,2}.yaml
-  samplers  EXAMPLE_MCMC, EXAMPLE_EMUL2_MCMC and EXAMPLE_EMUL2_POLY{1,2}
+  evaluate  EXAMPLE_EMUL2_EVALUATE{1,2}.yaml, EXAMPLE_EVALUATE5.yaml and
+            EXAMPLE_EMUL2_EVALUATE5.yaml
+  samplers  EXAMPLE_MCMC, EXAMPLE_EMUL2_MCMC and EXAMPLE_EMUL2_POLY{1,2},
+            EXAMPLE_MCMC5 and EXAMPLE_EMUL2_MCMC5
   scripts   EXAMPLE_EMUL2_{MINIMIZE,PROFILE,NAUTILUS}{1,2}.py
   bench     EXAMPLE_EMUL2_BENCHMARK{1,2}.yaml
   all       every step above, in this order (the default)
@@ -62,6 +68,26 @@ ROOT = os.environ["ROOTDIR"]
 # this project (P) and the des_y3 donor project (D)
 P = ROOT + "/projects/des_cluster"
 D = ROOT + "/projects/des_y3"
+
+def folder(name):
+  """The subfolder of an example, as in projects/des_y6.
+
+  The evaluate and benchmark examples stay in the project folder; the
+  sampler examples go to mcmc/ (MCMC, NAUTILUS), min/ (MINIMIZE),
+  prof/ (PROFILE) and poly/ (POLY).
+
+  Arguments:
+    name = the example name, e.g. "EXAMPLE_EMUL2_MCMC1".
+
+  Returns:
+    the subfolder with its slash (e.g. "mcmc/"), or "" for the project
+    folder.
+  """
+  for family, sub in (("_MCMC", "mcmc/"), ("_NAUTILUS", "mcmc/"), ("_MINIMIZE", "min/"),
+                      ("_PROFILE", "prof/"), ("_POLY", "poly/")):
+    if family in name:
+      return sub
+  return ""
 
 def split(text):
   """header (before likelihood), likelihood, params, theory, sampler+output
@@ -116,6 +142,8 @@ emul_theory = d_theory[:d_theory.index("#  NOTE: under TATT")]
 # donor, where wa follows w:
 #     "  w:\n    prior:\n      min: ...\n    latex: w_{0,\mathrm{DE}}\n  wa:\n"
 #  -> "  w:\n    value: -1.0\n  wa:\n"
+# The w0wa case (case 5) keeps the donor's sampled w and w0pwa blocks.
+emul_cosmo_w0wa = emul_cosmo
 for parameter in ("w", "w0pwa"):
   emul_cosmo = re.sub(
       r"(?m)^  " + parameter + r":\n.*?(?=^  \w)",
@@ -125,14 +153,16 @@ for parameter in ("w", "w0pwa"):
   )
 # add the cold-power option, its one massive species and the fixed
 # neutrino mass to the emulmps extra_args, just above the use_syren line
-# of the donor
-emul_theory = emul_theory.replace(
-    "      use_syren: False",
-    "      cold_power: eisenstein_hu\n"
-    "      cold_neutrino_species: 1\n"
-    "      fixed_params: {mnu: 0.06}\n"
-    "      use_syren: False",
-)
+# of the donor; a donor that already sets cold_power keeps its own lines
+# (a second copy would repeat these YAML keys)
+if "cold_power:" not in emul_theory:
+  emul_theory = emul_theory.replace(
+      "      use_syren: False",
+      "      cold_power: eisenstein_hu\n"
+      "      cold_neutrino_species: 1\n"
+      "      fixed_params: {mnu: 0.06}\n"
+      "      use_syren: False",
+  )
 
 
 def nuisance_note(params_block):
@@ -157,18 +187,19 @@ def nuisance_note(params_block):
   i = params_block.index("  # ----------------------------------------------------------------------------\n  # The nuisance parameters")
   return params_block[i:]
 
-def evaluate_override(samp, emul):
+def evaluate_override(samp, emul, w0wa=False):
   """Adapt the evaluate sampler block of an example to the EMUL2 version.
 
   The EMUL2 params block fixes mnu at 0.06 eV, the value the emulators
   are trained at, and fixes w and w0pwa at -1 (flat LCDM). The override
   point therefore drops its mnu, w and w0pwa lines and the comment line
-  that converts Omega_nu h^2 = 0.00083 to mnu. Without emulators the
-  block is returned unchanged.
+  on the fixed mnu. Without emulators the block is returned unchanged.
 
   Arguments:
     samp = the sampler section of an EXAMPLE_EVALUATE yaml (from split).
     emul = True for the EMUL2 version.
+    w0wa = True for case 5, which samples w and w0pwa and so keeps their
+      override lines.
 
   Returns:
     the sampler text, edited when emul is True.
@@ -183,7 +214,8 @@ def evaluate_override(samp, emul):
   for line in samp.splitlines(keepends=True):
     # re.match tests the start of the line: indentation, then "mnu:",
     # "w:" or "w0pwa:" (the | separates the alternatives)
-    if "Omega_nu h^2 = 0.00083" in line or re.match(r"\s+(mnu|w|w0pwa):", line):
+    dropped = r"\s+(mnu):" if w0wa else r"\s+(mnu|w|w0pwa):"
+    if "mnu is fixed at 0.06 eV in params" in line or re.match(dropped, line):
       continue
     out.append(line)
   return "".join(out)
@@ -205,7 +237,12 @@ EMUL_NOTE = """# Hybrid (EMUL2) version: cosmolike computes the data vector, but
 # small but not zero.
 """
 
-def build(n, emul, sampler_text, name, extra_header=""):
+# Header line of the case-5 examples (case 2 with w0wa dark energy)
+W0WA_NOTE = """# Case 5: the 6x2pt + N analysis of case 2 with w0wa dark energy (w and
+# w0pwa sampled).
+"""
+
+def build(n, emul, sampler_text, name, extra_header="", w0wa=False):
   """Write one evaluate-type example (EMUL2 evaluate or benchmark).
 
   Starts from evaluate example n. With emul the likelihood block gains
@@ -226,13 +263,15 @@ def build(n, emul, sampler_text, name, extra_header=""):
       example's evaluate block.
     name = the example name, without .yaml.
     extra_header = text appended to the header ("" for none).
+    w0wa = True for case 5: w and w0pwa stay sampled (the donor's blocks
+      on the EMUL2 route) and W0WA_NOTE joins the header.
 
   Returns:
     nothing.
 
   Side effects:
-    writes projects/des_cluster/<name>.yaml (overwritten) and prints a
-    line.
+    writes projects/des_cluster/<folder><name>.yaml (overwritten) and
+    prints a line.
   """
   head, like, params, theory, samp = split(ev[n])
   if emul:
@@ -242,9 +281,11 @@ def build(n, emul, sampler_text, name, extra_header=""):
     like = like.replace(OMEGABH2_CAP, OMEGABH2_CAP + NS_CAP)
     like = like.replace("    path: ./external_modules/data/des_cluster\n",
                         "    use_emulator: 2\n    path: ./external_modules/data/des_cluster\n")
-    params = emul_cosmo + nuisance_note(params)
+    params = (emul_cosmo_w0wa if w0wa else emul_cosmo) + nuisance_note(params)
     theory = emul_theory
     head = head.rstrip("\n") + "\n" + EMUL_NOTE
+  if w0wa:
+    head = head.rstrip("\n") + "\n" + W0WA_NOTE
   if extra_header:
     # no evaluate point in the benchmark: drop the sentence about it. The
     # generator inside join keeps the header lines (newlines included)
@@ -257,15 +298,15 @@ def build(n, emul, sampler_text, name, extra_header=""):
                         "Omega_nu h^2 = 0.00083 (mnu = 0.077 eV).\n")
     head = head.rstrip("\n") + "\n" + extra_header
   if sampler_text is None:
-    body = evaluate_override(samp, emul)
+    body = evaluate_override(samp, emul, w0wa)
     # remove the final "output: ..." line ($ anchors at the end of the
     # text); the output line is written again below
     body = re.sub(r"output: .*\n?$", "", body).rstrip("\n") + "\n"
   else:
     body = sampler_text
   text = head + like + params + theory + body + "output: ./projects/des_cluster/chains/%s\n" % name
-  open(P + "/" + name + ".yaml", "w").write(text)
-  print("wrote", name + ".yaml", len(text.splitlines()), "lines")
+  open(P + "/" + folder(name) + name + ".yaml", "w").write(text)
+  print("wrote", folder(name) + name + ".yaml", len(text.splitlines()), "lines")
 
 # Step selection (module docstring, STEPS), then the evaluate step.
 if __name__ == "__main__":
@@ -277,6 +318,9 @@ if __name__ == "__main__":
   if what in ("evaluate", "all"):
     build(1, True, None, "EXAMPLE_EMUL2_EVALUATE1")
     build(2, True, None, "EXAMPLE_EMUL2_EVALUATE2")
+    # case 5: case 2 with w0wa sampled, CAMB and EMUL2
+    build(2, False, None, "EXAMPLE_EVALUATE5", w0wa=True)
+    build(2, True, None, "EXAMPLE_EMUL2_EVALUATE5", w0wa=True)
 
 # ---------------------------------------------------------------------------
 # samplers
@@ -379,10 +423,10 @@ def wrap(names, indent="            "):
   lines.append(cur.rstrip().rstrip(","))
   return "\n".join(lines)
 
-def mcmc_sampler(n, emul):
+def mcmc_sampler(n, emul, w0wa=False):
   """The Metropolis-Hastings sampler block of combination n.
 
-  Starts from the sampler block of des_y3/EXAMPLE_EMUL2_MCMC2.yaml (from
+  Starts from the sampler block of des_y3/mcmc/EXAMPLE_EMUL2_MCMC2.yaml (from
   "sampler:" to "output:"), replaces its covmat (the proposal covariance
   file of des_y3) with null, and replaces its blocking list with three
   blocks of this project's sampled parameters: cosmology, the nuisance
@@ -398,21 +442,22 @@ def mcmc_sampler(n, emul):
   Arguments:
     n = 1 (4x2pt + N) or 2 (6x2pt + N).
     emul = True for the EMUL2 version.
+    w0wa = True for case 5: w and w0pwa join the cosmology block.
 
   Returns:
     the sampler block, a string ending before the output line.
   """
-  donor_mcmc = open(D + "/EXAMPLE_EMUL2_MCMC2.yaml").read()
+  donor_mcmc = open(D + "/mcmc/EXAMPLE_EMUL2_MCMC2.yaml").read()
   s = donor_mcmc[donor_mcmc.index("\nsampler:") + 1:]
   s = s[:s.index("output:")]
-  s = s.replace("    covmat: './projects/des_y3/EXAMPLE_MCMC2.covmat'\n",
+  s = s.replace("    covmat: './projects/des_y3/mcmc/EXAMPLE_MCMC2.covmat'\n",
                 "    # (no covmat is shipped for the cluster combos: the first run learns it)\n"
                 "    covmat: null\n")
   # the donor's blocking list runs from "    blocking:" (index a) to the
   # next dashed comment line after it (index b); a; b on one line are two
   # statements
   a = s.index("    blocking:"); b = s.index("    # ---------------------------------------------------------------------\n", a)
-  cosmo = ["As_1e9", "ns", "H0", "omegab", "omegam"]
+  cosmo = ["As_1e9", "ns", "H0", "omegab", "omegam"] + (["w", "w0pwa"] if w0wa else [])
   speeds = (1, 2, 25) if emul else (1, 6, 50)
   note = ("    # speeds are estimates (measure_speeds is off): with the emulated\n"
           "    # Boltzmann inputs a cosmology step costs one full cosmolike refill, a\n"
@@ -430,7 +475,7 @@ def mcmc_sampler(n, emul):
   return s[:a] + blocking + s[b:]
 
 def poly_sampler():
-  """The PolyChord sampler block of desy1xplanck/EXAMPLE_EMUL2_POLY1.yaml.
+  """The PolyChord sampler block of desy1xplanck/poly/EXAMPLE_EMUL2_POLY1.yaml.
 
   The local name donor hides the module-level donor inside this function
   only.
@@ -438,7 +483,7 @@ def poly_sampler():
   Returns:
     the block from "sampler:" up to (not including) "output:".
   """
-  donor = open(X + "/EXAMPLE_EMUL2_POLY1.yaml").read()
+  donor = open(X + "/poly/EXAMPLE_EMUL2_POLY1.yaml").read()
   s = donor[donor.index("\nsampler:") + 1:]
   return s[:s.index("output:")]
 
@@ -451,7 +496,7 @@ LCDM_NOTE = """# Cosmology: LCDM as in the paper (w = -1, w0 + wa = -1 fixed). T
 # w0-wa, use CAMB; the EMUL2 cold-power conversion is validated for LCDM.
 """
 
-def build_sampling(n, emul, sampler_text, name):
+def build_sampling(n, emul, sampler_text, name, w0wa=False):
   """Write one sampling example (MCMC or PolyChord) of combination n.
 
   Starts from evaluate example n and makes the same EMUL2 changes as
@@ -467,14 +512,16 @@ def build_sampling(n, emul, sampler_text, name):
     emul = True for the EMUL2 version.
     sampler_text = the sampler block (mcmc_sampler or poly_sampler).
     name = the example name, without .yaml.
+    w0wa = True for case 5: w and w0pwa stay sampled (the donor's blocks
+      on the EMUL2 route) and W0WA_NOTE replaces LCDM_NOTE.
 
   Returns:
     (like, params, theory): the three edited blocks, which the scripts
     step reuses.
 
   Side effects:
-    writes projects/des_cluster/<name>.yaml (overwritten) and prints a
-    line.
+    writes projects/des_cluster/<folder><name>.yaml (overwritten) and
+    prints a line.
   """
   head, like, params, theory, samp = split(ev[n])
   if emul:
@@ -484,19 +531,22 @@ def build_sampling(n, emul, sampler_text, name):
     like = like.replace(OMEGABH2_CAP, OMEGABH2_CAP + NS_CAP)
     like = like.replace("    path: ./external_modules/data/des_cluster\n",
                         "    use_emulator: 2\n    path: ./external_modules/data/des_cluster\n")
-    params = emul_cosmo + nuisance_note(params)
+    params = (emul_cosmo_w0wa if w0wa else emul_cosmo) + nuisance_note(params)
     theory = emul_theory
     head = head.rstrip("\n") + "\n" + EMUL_NOTE
   head = head.replace("timing: True", "timing: False").replace("stop_at_error: True", "stop_at_error: False")
-  head = head.rstrip("\n") + "\n" + LCDM_NOTE
-  params = fix_param(params, "w", "-1.0", r"w_{0,\mathrm{DE}}")
-  params = fix_param(params, "w0pwa", "-1.0", r"w_{0,\mathrm{DE}}+w_{a,\mathrm{DE}}")
-  if not emul:
-    # CAMB takes w and wa: w0pwa must not reach it
-    params = params.replace("  w0pwa:\n    value: -1.0\n", "  w0pwa:\n    value: -1.0\n    drop: true\n")
+  head = head.rstrip("\n") + "\n" + (W0WA_NOTE if w0wa else LCDM_NOTE)
+  # case 5 keeps w and w0pwa sampled (the CAMB evaluate example already
+  # drops w0pwa)
+  if not w0wa:
+    params = fix_param(params, "w", "-1.0", r"w_{0,\mathrm{DE}}")
+    params = fix_param(params, "w0pwa", "-1.0", r"w_{0,\mathrm{DE}}+w_{a,\mathrm{DE}}")
+    if not emul:
+      # CAMB takes w and wa: w0pwa must not reach it
+      params = params.replace("  w0pwa:\n    value: -1.0\n", "  w0pwa:\n    value: -1.0\n    drop: true\n")
   text = head + like + params + theory + sampler_text + "output: ./projects/des_cluster/chains/%s\n" % name
-  open(P + "/" + name + ".yaml", "w").write(text)
-  print("wrote", name + ".yaml", len(text.splitlines()), "lines")
+  open(P + "/" + folder(name) + name + ".yaml", "w").write(text)
+  print("wrote", folder(name) + name + ".yaml", len(text.splitlines()), "lines")
   return like, params, theory
 
 # The prior block placed in the YAML of the generated .py scripts:
@@ -543,8 +593,8 @@ def build_script(donor_file, name, like, params, theory, old_prog, old_root, old
     when a donor name is missing or a donor project is still named.
 
   Side effects:
-    writes projects/des_cluster/<name>.py (overwritten) and prints a
-    line.
+    writes projects/des_cluster/<folder><name>.py (overwritten) and
+    prints a line.
   """
   t = open(donor_file).read()
   a = t.index('yaml_string=r"""') + len('yaml_string=r"""')
@@ -555,8 +605,8 @@ def build_script(donor_file, name, like, params, theory, old_prog, old_root, old
     t = t.replace(old, new)
   assert "desy1xplanck" not in t and "lsst_y1" not in t and "projects/example" not in t, \
       [l for l in t.splitlines() if "desy1xplanck" in l or "lsst_y1" in l or "projects/example" in l][:5]
-  open(P + "/" + name + ".py", "w").write(t)
-  print("wrote", name + ".py", len(t.splitlines()), "lines")
+  open(P + "/" + folder(name) + name + ".py", "w").write(t)
+  print("wrote", folder(name) + name + ".py", len(t.splitlines()), "lines")
 
 # The samplers step (module docstring, STEPS): three sampling examples
 # per combination, and the EMUL2 blocks kept in PARTS for the scripts step.
@@ -566,6 +616,10 @@ if __name__ == "__main__" and sys.argv[1] in ("samplers", "all"):
     like, params, theory = build_sampling(n, True, mcmc_sampler(n, True), "EXAMPLE_EMUL2_MCMC%d" % n)
     build_sampling(n, True, poly_sampler(), "EXAMPLE_EMUL2_POLY%d" % n)
     PARTS[n] = {"like": like, "params": params, "theory": theory}
+  # case 5: case 2 with w0wa sampled (no PolyChord file; its .py launchers
+  # are written by hand, like those of cases 1 and 2)
+  build_sampling(2, False, mcmc_sampler(2, False, True), "EXAMPLE_MCMC5", w0wa=True)
+  build_sampling(2, True, mcmc_sampler(2, True, True), "EXAMPLE_EMUL2_MCMC5", w0wa=True)
 
 # The scripts step (module docstring, STEPS and LIMIT): PARTS[n] exists
 # only when the samplers step ran in this same run.
@@ -574,11 +628,11 @@ if __name__ == "__main__" and sys.argv[1] in ("scripts", "all"):
   # three donor strings to replace: its argparse program name, its
   # default root folder and its default output name)
   donors = [
-    ("EXAMPLE_EMUL2_MINIMIZE%d", X + "/EXAMPLE_EMUL2_MINIMIZE1.py",
+    ("EXAMPLE_EMUL2_MINIMIZE%d", X + "/min/EXAMPLE_EMUL2_MINIMIZE1.py",
      "prog='EXAMPLE_MINIMIZE1'", 'default="./projects/lsst_y1/"', 'default="example_min1"'),
-    ("EXAMPLE_EMUL2_PROFILE%d", X + "/EXAMPLE_EMUL2_PROFILE1.py",
+    ("EXAMPLE_EMUL2_PROFILE%d", X + "/prof/EXAMPLE_EMUL2_PROFILE1.py",
      "prog='EXAMPLE_EMUL_PROFILE1'", 'default="./projects/example/"', 'default="test.dat"'),
-    ("EXAMPLE_EMUL2_NAUTILUS%d", X + "/EXAMPLE_EMUL2_NAUTILUS1.py",
+    ("EXAMPLE_EMUL2_NAUTILUS%d", X + "/mcmc/EXAMPLE_EMUL2_NAUTILUS1.py",
      "prog='EXAMPLE_PROJECT_NAUTILUS1'", 'default="./projects/lsst_y1/"', 'default="example_nautilus1"'),
   ]
   for n in (1, 2):
@@ -634,8 +688,8 @@ if __name__ == "__main__" and sys.argv[1] in ("scripts", "all"):
       # project; any such line stops the script
       left = [l for l in t.splitlines() if "desy1xplanck." in l or "/desy1xplanck" in l or "lsst_y1" in l or "projects/example" in l]
       assert not left, left[:5]
-      open(P + "/" + name + ".py", "w").write(t)
-      print("wrote", name + ".py", len(t.splitlines()), "lines")
+      open(P + "/" + folder(name) + name + ".py", "w").write(t)
+      print("wrote", folder(name) + name + ".py", len(t.splitlines()), "lines")
 
 # Header comment of the benchmark examples
 BENCH_NOTE = """# Benchmark version: N evaluations, each at a fresh draw of EVERY sampled

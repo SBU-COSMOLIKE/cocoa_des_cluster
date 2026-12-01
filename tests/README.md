@@ -101,13 +101,13 @@ Hybrid examples can be checked without sampling:
 **Step :one:**: check configuration 1.
 
 ```bash
-python ./projects/des_cluster/EXAMPLE_EMUL2_MINIMIZE1.py --check
+python ./projects/des_cluster/min/EXAMPLE_EMUL2_MINIMIZE1.py --check
 ```
 
 **Step :two:**: check configuration 2.
 
 ```bash
-python ./projects/des_cluster/EXAMPLE_EMUL2_MINIMIZE2.py --check
+python ./projects/des_cluster/min/EXAMPLE_EMUL2_MINIMIZE2.py --check
 ```
 
 ## Validation tools <a name="des_cluster_validation"></a>
