@@ -1,46 +1,66 @@
 ---
 name: des-cluster-dev
 description: >-
-  Maintain the DES galaxy and cluster likelihood in Cocoa. Use for emulator accuracy, cheap FoM
-  checks and numerical convergence in Cocoa/projects/des_cluster.
+  Use for any work in Cocoa/projects/des_cluster: likelihoods, yamls,
+  notebooks, tests, scripts, READMEs, emulators and FoM checks. DES Y6-style
+  clusters + 3x2pt joint analysis on synthetic data.
 ---
 
-# DES cluster
+# DES clusters (des_cluster)
 
-## Emulator accuracy and cheap FoM tests
+DES Y6-style joint analysis of galaxy clusters, galaxy clustering and weak
+lensing ([arXiv:2503.13631](https://arxiv.org/abs/2503.13631)); the cluster
+code is a port of the original CosmoLike cluster code into `cosmolike_core`
+(files ending in `_cluster`). [PORT_PLAN.md](../../../PORT_PLAN.md) records
+the model, the design decisions, the validation and the status of the port.
+The code and examples are in alpha stage: read the README's
+"Status and known limitations" before using results.
 
-Follow Cocoa's [emulator accuracy and cheap FoM guidance](../../../../../../.claude/skills/cocoa-maintenance/SKILL.md#emulator-accuracy-and-cheap-fom-tests-keep-their-purposes-separate).
+All data are synthetic: no public DES cluster data vectors or covariances
+exist, so the data vector is the model at the fiducial point of the paper and
+the covariance is analytic Gaussian. Nothing here is a DES measurement.
 
-- EMUL2 must never calculate with CAMB, including distances, acoustic-scale
-  conversion or derived sigma8/S8. Use the existing emulators and verify
-  resolved providers and nested backends for MCMC, Nautilus, minimization,
-  profile and EMUL2 accuracy candidates. Plain CAMB references, evaluations
-  and postprocessing remain separate. A matter-only comparison that retains
-  CAMB elsewhere does not validate an EMUL2 pipeline.
-- Evaluate each candidate on the saved benchmark configuration, mask,
-  covariance, nuisance values, and fixed 50 broad and 25 focused points.
-  Reuse the saved approximate nuisance-marginalized Fisher reference.
-  Check file readability and dimensions. Keep source hashes, automatic
-  invalidation, and reference rebuilds outside the benchmark. Use ordinary
-  MCMC/chi-squared settings for both predictions. Verify the effective
-  CAMB `AccuracyBoost`, `k_per_logint` and native settings after overrides.
-  Score `delta_d.T @ C_inverse @ delta_d` with
-  `delta_d = d_emulator - d_CAMB` on the retained rows. Use the shared plot
-  with a distinct failure marker. Evaluate all valid points even when the
-  contours are approximate.
-- For the cheap FoM test, compute one full set of derivatives at the
-  project's default accuracy, including its non-Limber tolerances.
-  Marginalize nuisance parameters with the shared Fisher machinery.
-  Use a fixed relative step of 2.5% and documented absolute steps at zero.
-  The shared LSST Y1 × DESI noise estimate uses higher accuracy only for
-  the selected sensitive columns. Do not compute the remaining columns
-  afterward. Mark their corrections as unknown. For nuisance-only columns,
-  reuse theory through shared batching while refreshing the native vector.
-  Record the estimated shift and selected columns. Full refinements and
-  half-step checks belong to separate publication or convergence studies.
-- For the laptop benchmark schedule, run one project at a time with two MPI
-  ranks, four native OpenMP threads per rank and one BLAS thread. Verify
-  effective settings and the native thread count after initialization.
-  Time the benchmark and FoM test separately, recording wall time,
-  evaluation counts and fresh versus reused predictions. Keep drivers thin
-  and reuse the shared calculation and plotting functions.
+## Files an agent needs
+
+- likelihood/: `_cosmolike_prototype_base.py`; the headline combos
+  `combo_4x2pt_N` (CL+GC) and `combo_6x2pt_N` (CL+3x2pt), which share one
+  2812-entry joint data vector and covariance and differ only in the
+  scale-cut mask (the README tabulates the seven blocks `ss`, `gs`, `gg`,
+  `cg`, `N`, `cc`, `cs`); plus `cosmic_shear`, `combo_2x2pt`, `combo_3x2pt`.
+  Parameter files per sample: `params_cluster.yaml`,
+  `params_lens_maglim.yaml`, `params_lens_redmagic.yaml`,
+  `params_source.yaml`, `params_source_y6.yaml`.
+- EXAMPLE families at the project root: `EXAMPLE_EVALUATE1-4` (1-2 with
+  notebooks), `EXAMPLE_EVALUATE_COVARIANCE.*`, `EXAMPLE_MCMC1-2` and
+  `EXAMPLE_EMUL2_*` (hybrid), including `EXAMPLE_EMUL2_BENCHMARK1-2`.
+- interface/: `interface.cpp`, the compiled stub
+  `cosmolike_des_cluster_interface.py` and one wrappers module
+  `cosmolike_des_cluster_notebook_wrappers.py` — never a third wrapper file.
+- [tests/README.md](../../../tests/README.md) routes the sectors
+  (data_vector/ on the `frozen/` snapshot, covariance/, studies/) plus this
+  project's validation tools: `reference/` (independent Python model),
+  `validation/compare_reference.py`, `lighthouse_reference/` (original-code
+  outputs), `check_matter_emulator_support.py` and
+  `compare_cold_total_power.py`.
+- [covariance/README.md](../../../covariance/README.md) and the README's
+  "Synthetic data" and "Regenerating the data" sections describe the data
+  files and how to rebuild them.
+
+## Differences from lsst_y1, with their reasons
+
+- Cluster probes: cluster counts, cluster lensing, cluster clustering and
+  cluster x galaxy clustering blocks, with mass-observable-relation and
+  selection nuisances (`params_cluster.yaml`) — required by the cluster
+  likelihood of the paper.
+- Synthetic data vector and analytic covariance — no public DES cluster data
+  exist (README warning).
+
+## Shared guidance
+
+- Emulator accuracy and cheap FoM tests follow Cocoa's
+  [emulator accuracy and cheap FoM guidance](../../../../../../.claude/skills/cocoa-maintenance/SKILL.md#emulator-accuracy-and-cheap-fom-tests-keep-their-purposes-separate);
+  the benchmark and FoM recipes live only there.
+- Check every change against the
+  [golden rules](../../../../../../.claude/skills/cocoa-maintenance/SKILL.md#golden-rules-check-every-change-against-these).
+- C, interface and performance work follows the core
+  [cosmolike-dev skill](../../../../../external_modules/code/cosmolike_core/.claude/skills/cosmolike-dev/SKILL.md).
