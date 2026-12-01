@@ -9,7 +9,7 @@ stop_at_error: False
 # The data vector is the model at the point of the evaluate block below
 # (scripts/make_synthetic_data.py, Table I of the paper), so chi2 ~ 0 there.
 # Cosmology: LCDM as in the paper (w = -1, w0 + wa = -1 fixed). To sample
-# w0-wa, give `w` and `w0pwa` a prior as in the EVALUATE examples.
+# w0-wa, give `w` and `w0pwa` a prior as in EXAMPLE_EVALUATE5.yaml.
 likelihood:
   des_cluster.combo_6x2pt_N:
     path: ./external_modules/data/des_cluster

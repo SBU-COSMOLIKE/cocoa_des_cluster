@@ -107,7 +107,7 @@ class Cosmology:
     factor D(z). The constructor arguments are documented in __init__.
     """
 
-    def __init__(self, params, kmax=100.0, halofit="takahashi",
+    def __init__(self, params, kmax=100.0, halofit="mead2020",
                  num_massive_nu=3, z_nodes=None, accuracy_boost=1.0,
                  k_per_logint=None, nl_z_order=3):
         """Run CAMB once and tabulate ln P(k, z) and the background.
@@ -129,7 +129,7 @@ class Cosmology:
           kmax = largest k in h/Mpc that CAMB computes; beyond the last
                  CAMB k node ln P continues linearly in ln k (lnP).
           halofit = CAMB's halofit_version of the nonlinear spectrum
-                    ("takahashi": Takahashi et al. 2012).
+                    ("mead2020": HMCode2020).
           num_massive_nu = number of degenerate massive neutrino species
                            (default 3; scripts/make_synthetic_data.py
                            passes the number of the likelihood's CAMB

@@ -15,7 +15,7 @@ stop_at_error: False
 # Omega_nu h^2 = 0.00083 (mnu = 0.077 eV): chi2 at the point below is
 # small but not zero.
 # Cosmology: LCDM as in the paper (w = -1, w0 + wa = -1 fixed). To sample
-# w0-wa, give `w` and `w0pwa` a prior as in the EVALUATE examples.
+# w0-wa, give `w` and `w0pwa` a prior as in EXAMPLE_EMUL2_EVALUATE5.yaml.
 likelihood:
   des_cluster.combo_4x2pt_N:
     use_emulator: 2

@@ -77,8 +77,8 @@ def main(*, fisher=False):
       fisher = False for the emulator-versus-CAMB comparison (default
                configuration tests/fisher_reference/w0wa/benchmark.yaml);
                True for the CAMB Fisher FoM screen (default configuration
-               EXAMPLE_EVALUATE1.yaml, benchmark folder
-               tests/fisher_reference).
+               EXAMPLE_EVALUATE5.yaml, 6x2pt + N with w0 and wa
+               sampled).
 
     Returns:
       nothing; the process exits with status 1 when the shared test
@@ -122,12 +122,10 @@ def main(*, fisher=False):
     parser.add_argument("--mpi", action="store_true",
                         help="Distribute points and Fisher columns across MPI ranks")
     args = parser.parse_args()
-    benchmark = project / "tests/fisher_reference"
-    if not fisher:
-        benchmark /= "w0wa"
+    benchmark = project / "tests/fisher_reference/w0wa"
     benchmark_yaml = benchmark / "benchmark.yaml"
     if args.configuration is None:
-        source = project / "EXAMPLE_EVALUATE1.yaml" if fisher else benchmark_yaml
+        source = project / "EXAMPLE_EVALUATE5.yaml" if fisher else benchmark_yaml
         args.configuration = str(source)
     # True only when the configuration is the saved benchmark yaml itself
     standard_configuration = (project / args.configuration).resolve() == benchmark_yaml

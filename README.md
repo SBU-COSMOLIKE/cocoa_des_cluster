@@ -139,7 +139,7 @@ and
 
  **Step :three:**: The folder `projects/des_cluster` contains examples. So, run the `cobaya-run` on the first example following the commands below.
 
-The examples numbered `1` run 4x2pt + N, and the examples numbered `2` run 6x2pt + N. The examples of this section compute the Boltzmann inputs with CAMB (Takahashi Halofit).
+The examples numbered `1` run 4x2pt + N, and the examples numbered `2` run 6x2pt + N. The examples of this section compute the Boltzmann inputs with CAMB and its HMCode2020 nonlinear matter power (`halofit_version: mead2020`).
 
 > [!Warning]
 > (Linux only) In some HPC nodes, `numa` can cause you problems. If that is the case,
@@ -177,7 +177,7 @@ The examples numbered `1` run 4x2pt + N, and the examples numbered `2` run 6x2pt
           mpirun -n 4 --oversubscribe \
             cobaya-run ./projects/des_cluster/mcmc/EXAMPLE_MCMC1.yaml -f
 
-  `EXAMPLE_MCMC1.yaml` and `EXAMPLE_MCMC2.yaml` sample $\Lambda$CDM, as in the paper, with the neutrino mass free (`w` and `w0pwa` are fixed at -1; to sample $w_0$-$w_a$, give them a prior as in the evaluate examples). No proposal covariance is shipped for the cluster combinations, so the first run learns it.
+  `EXAMPLE_MCMC1.yaml` and `EXAMPLE_MCMC2.yaml` sample $\Lambda$CDM, as in the paper, with the neutrino mass free (`w` and `w0pwa` are fixed at -1; to sample $w_0$-$w_a$, give them a prior as in `EXAMPLE_EVALUATE5.yaml`). No proposal covariance is shipped for the cluster combinations, so the first run learns it.
 
 The outputs are written to `projects/des_cluster/chains/`.
 
@@ -879,7 +879,6 @@ The scripts are in `scripts/`. The commands below assume the Conda cocoa environ
 | 3 | `make_y3_redmapper_counts.py` | `y3_redmapper_counts.txt` | tabulates the counts of the public DES Y3 redMaPPer catalog (`--h5` or `--npz`) |
 | 4 | `make_cluster_mask.py` | the two masks | applies the scale cuts above; the radii, the rule for the bin angle, and the choice of $\bar z$ are options |
 | 5 | `make_synthetic_data.py` | `des_cluster_y6.datavector`, `des_cluster_y6_cov.npy` | computes the data vector with the compiled code and the covariance with the Python reference (`tests/reference/ref_covariance_full.py`), checks the layout, the positive definiteness of the covariance under each mask, and the signal-to-noise per block, and asserts $\chi^2 < 10^{-6}$ at the fiducial for both combinations |
-| 6 | `make_example_files.py` | the MCMC and `EXAMPLE_EMUL2` YAML examples | see below |
 
 For example, steps 4 and 5 are
 
@@ -888,14 +887,6 @@ For example, steps 4 and 5 are
 and
 
     python ./projects/des_cluster/scripts/make_synthetic_data.py --threads 3
-
-The two evaluate examples `EXAMPLE_EVALUATE1.yaml` and `EXAMPLE_EVALUATE2.yaml` are written by hand and are the source of the cluster examples. The script `make_example_files.py` derives the YAML examples from them (`EXAMPLE_MCMC1.yaml`, `EXAMPLE_MCMC2.yaml`, and the `EXAMPLE_EMUL2` evaluate, MCMC, PolyChord and benchmark files), so these files cannot drift apart. Run its steps one at a time:
-
-    python ./projects/des_cluster/scripts/make_example_files.py evaluate
-    python ./projects/des_cluster/scripts/make_example_files.py samplers
-    python ./projects/des_cluster/scripts/make_example_files.py bench
-
-It reads the emulator and sampler blocks from the projects des_y3 and desy1xplanck, which must be installed. The script examples `EXAMPLE_EMUL2_{MINIMIZE,PROFILE,NAUTILUS}{1,2}.py` are short launchers of `cocoa_hybrid_sampling.py` that read `EXAMPLE_EMUL2_EVALUATE<n>.yaml` when they run, so they follow the derived YAML without being rewritten; the script's `scripts` step stops with a `ValueError` on such launchers, and its default step, `all`, therefore stops before the benchmark files (the docstring of the script describes each step). `EXAMPLE_EVALUATE3.yaml`, `EXAMPLE_EVALUATE4.yaml` and `EXAMPLE_EVALUATE_COVARIANCE.yaml` are hand-written, and the script does not touch them.
 
 > [!NOTE]
 > A change to the data vector, the n(z), the covariance, the examples, or the likelihood defaults also requires refreshing the snapshot of the unit tests (see [tests/data_vector/README.md](tests/data_vector/README.md#refreeze)).

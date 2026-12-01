@@ -19,7 +19,7 @@ and the MPI commands.
 This file is only the entry point: main(fisher=True) of
 compare_emulator_camb.py parses the command line with the Fisher
 options and runs the shared Cocoa test. Without --configuration it uses
-EXAMPLE_EVALUATE1.yaml (4x2pt + N).
+EXAMPLE_EVALUATE5.yaml (6x2pt + N with w0 and wa sampled).
 """
 
 from compare_emulator_camb import main

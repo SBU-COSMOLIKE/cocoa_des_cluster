@@ -1,8 +1,8 @@
 {
   "_comment": "SHA-256 of every file under tests/frozen/; verified by every test before evaluating anything.",
   "files": {
-    "frozen/EXAMPLE_EVALUATE1.yaml": "1b2ce825c666083a28b307175e1e1f67052c923744f50a3f4db8284993e3e616",
-    "frozen/EXAMPLE_EVALUATE2.yaml": "c7f3acfd888afb7352e4cc96b0bcc3f865ad2cc2884105a0374200224eba1bc0",
+    "frozen/EXAMPLE_EVALUATE1.yaml": "95167a122269c4cae0cbb5d3302555b62f1649e738be57fe9fd04e4b574cc6c3",
+    "frozen/EXAMPLE_EVALUATE2.yaml": "b8a6569f728cd1144f0d807a4a56e966812938a5e71ab6ffc936c7d08b710955",
     "frozen/EXAMPLE_EVALUATE3.yaml": "bd0556fdf9e34b8089d8c987d636f2ce826d6116c2608434e220ae4ce734e42a",
     "frozen/EXAMPLE_EVALUATE4.yaml": "05381c4d8d13a98f4aaca3a2a1f11c70e58446c4e9803bbc0e5bb731cc7a1467",
     "frozen/data/3x2pt_baseline.mask": "a50d8afdc25810391cb737990683bf933c7391650720e195af17b68039a3806d",
@@ -27,12 +27,12 @@
     "frozen/data/tatt_des_y3.modelvector": "aaf4198a23ad602cd6796ff8f8b191362b94cbd12a9019a582ffe826780dd53c",
     "frozen/emulator_precision/focused_25.txt": "61bafa0c0192a2a1c894edb4678bde2349b949f8be750ccb71da446968a0e8ea",
     "frozen/emulator_precision/prior_50.txt": "f31ad7ae21005330e9f247ba896e856d23c3f6339ab1e8695725d1fd91e2f983",
-    "frozen/frozen_config_example1.py": "2f66a93ba7fcea690241d7a0b0ad9bc74393b9ad94ec036bf516d47fdddee603",
-    "frozen/frozen_config_example2.py": "1f218c2f8fe812bd258b694cd7b7739a7640e98410946de4cdcd556a1cb31c47",
-    "frozen/frozen_config_example3.py": "894fd85e51357e99ee3686bf01c89375b05c4a2c2879e2a6e5cd30636e02d0b5",
-    "frozen/frozen_config_example4.py": "4a90e95d07201b7071ba0a60c9be76da82a01f48aa0ff77a57c377a41751ed03",
-    "frozen/frozen_config_example4_2x2pt.py": "1322bfd84f1c4128e3bd4023613e5513f27b6e6abe546c4464306ed6a4c60b6f",
+    "frozen/frozen_config_example1.py": "abcaa5f5f735c7a7b2aad20cf6a0eb706a14366b8372afff2172879ca72fa977",
+    "frozen/frozen_config_example2.py": "2361a5258650d0258ad40155bfed0247bee82a58e709d6fc6423572d80a23ace",
+    "frozen/frozen_config_example3.py": "d0d2475e1e5b7ef9b6a19fa1e61e4aad671ae7745afcc922fd033915a3f748db",
+    "frozen/frozen_config_example4.py": "5d8d95c1c3c0aea84a7cfae24c420e7863c667fdc60a87c6c7e54f0d1f046afa",
+    "frozen/frozen_config_example4_2x2pt.py": "79dab6554d1aad7144033547591b1b1dc3eb846be514033e7a5b46151299acff",
     "frozen/nmodels_example4.npz": "ba75247bbf7b00d05a61964b10f5a4b477775bdb0cb7d271499f73e12f30b4aa",
-    "frozen/reference_chi2.json": "32201906fb44ca6b06b89e26d599e33ca517232433ed856976719db729cd820b"
+    "frozen/reference_chi2.json": "d8e18fa42e060eebf430e5292ece9c5af2d24b1ee93acd8a63c21ae5908b5b08"
   }
 }

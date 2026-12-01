@@ -730,9 +730,8 @@ Cocoa.
         projects/des_cluster/tests/compare_emulator_camb.py --mpi --advisory
 
 Use `--plot-only /path/to/run` to redraw a completed result. The
-[archived ΛCDM figure](figures/emulator_precision.png) and
-[its benchmark inputs](../fisher_reference/) belong to the ΛCDM version
-of this benchmark.
+[archived ΛCDM figure](figures/emulator_precision.png) belongs to the
+ΛCDM version of this benchmark.
 
 ## FoM convergence <a name="fom-convergence"></a>
 
@@ -744,7 +743,7 @@ $`w_0,w_0+w_a`$ has the same ellipse area. Gaussian priors are included,
 and prior bounds limit the stencil positions.
 
 **Mechanism.** Compute all data-vector derivatives at the ordinary
-settings of each live Evaluate example, with non-Limber early exit disabled
+settings of the live `EXAMPLE_EVALUATE5.yaml`, with non-Limber early exit disabled
 throughout the baseline and both refinements. At higher accuracy, recompute
 only the derivatives expected to contribute most to the numerical noise.
 Use their measured noise to estimate the fractional change in FoM at each
@@ -792,9 +791,8 @@ the ratio use that selection, so $`F_0`$ itself need not be noise-free. Noise in
 and smooth shifts of any derivative remain unmeasured, so the estimate
 checks convergence; it does not establish the absolute FoM accuracy.
 
-The [4×2pt+N](../../EXAMPLE_EVALUATE1.yaml) and
-[6×2pt+N](../../EXAMPLE_EVALUATE2.yaml) runs use CAMB Takahashi with
-one massive neutrino of 0.06 eV. All settings keep CAMB `kmax: 10`.
+The [6×2pt+N](../../EXAMPLE_EVALUATE5.yaml) run uses CAMB with HMCode2020
+(`halofit_version: mead2020`) and one massive neutrino of 0.06 eV. All settings keep CAMB `kmax: 10`.
 
 | Setting | Default | Higher | Highest |
 | --- | ---: | ---: | ---: |
@@ -804,7 +802,7 @@ one massive neutrino of 0.06 eV. All settings keep CAMB `kmax: 10`.
 | CAMB `k_per_logint` | 12 | 50 | 75 |
 
 The check requires an estimated FoM change below 1% from the higher to
-the highest setting. The 4×2pt+N and 6×2pt+N screens await recalculation
+the highest setting. The 6×2pt+N screen awaits recalculation
 with early exit disabled.
 
 Run from `cocoa/Cocoa` in bash after [activating Cocoa](#run_tests).
@@ -827,27 +825,7 @@ Run from `cocoa/Cocoa` in bash after [activating Cocoa](#run_tests).
         OPENBLAS_DEFAULT_NUM_THREADS=1 \
         OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 
-**Step :two:**: Choose a likelihood and launch two MPI ranks on one machine.
-
-- **4×2pt+N**
-
-  - Linux
-
-        "${CONDA_PREFIX}"/bin/mpirun -n 2 --oversubscribe \
-          --mca pml ob1 --mca btl vader,tcp,self \
-          --bind-to none python -m mpi4py \
-          projects/des_cluster/tests/check_fom_convergence.py --mpi \
-          --configuration EXAMPLE_EVALUATE1.yaml \
-          --points projects/des_cluster/tests/fisher_reference/w0wa/prior_50.txt \
-          --output projects/des_cluster/chains/fom_4x2ptn
-
-  - macOS (arm)
-
-        mpirun -n 2 --oversubscribe --bind-to none python -m mpi4py \
-          projects/des_cluster/tests/check_fom_convergence.py --mpi \
-          --configuration EXAMPLE_EVALUATE1.yaml \
-          --points projects/des_cluster/tests/fisher_reference/w0wa/prior_50.txt \
-          --output projects/des_cluster/chains/fom_4x2ptn
+**Step :two:**: Launch two MPI ranks on one machine.
 
 - **6×2pt+N**
 
@@ -857,7 +835,7 @@ Run from `cocoa/Cocoa` in bash after [activating Cocoa](#run_tests).
           --mca pml ob1 --mca btl vader,tcp,self \
           --bind-to none python -m mpi4py \
           projects/des_cluster/tests/check_fom_convergence.py --mpi \
-          --configuration EXAMPLE_EVALUATE2.yaml \
+          --configuration EXAMPLE_EVALUATE5.yaml \
           --points projects/des_cluster/tests/fisher_reference/w0wa/prior_50.txt \
           --output projects/des_cluster/chains/fom_6x2ptn
 
@@ -865,7 +843,7 @@ Run from `cocoa/Cocoa` in bash after [activating Cocoa](#run_tests).
 
         mpirun -n 2 --oversubscribe --bind-to none python -m mpi4py \
           projects/des_cluster/tests/check_fom_convergence.py --mpi \
-          --configuration EXAMPLE_EVALUATE2.yaml \
+          --configuration EXAMPLE_EVALUATE5.yaml \
           --points projects/des_cluster/tests/fisher_reference/w0wa/prior_50.txt \
           --output projects/des_cluster/chains/fom_6x2ptn
 
@@ -894,7 +872,7 @@ The `frozen/` snapshot contains the following files.
 | `data/` | the tests' own copy of the two data sets. The synthetic DES Y6-like one: the dataset descriptors, the joint data vector, the covariance, the two masks, and the n(z) of the sources, the lenses, and the clusters. The DES Y3 placeholder: the dataset descriptor, the data vector, the covariance, the baseline mask, and the n(z) of the sources and the lenses. Plus the two data vectors generated for the galaxy-only examples, with their descriptors (next FAQ) |
 | `reference_chi2.json` | the default-settings χ² of each configuration |
 | `nmodels_example4.npz` | the stored points and high-accuracy vectors of the [N-random-models check](#nmodels_check), written by `--nmodels` |
-| `emulator_precision/` | broad (`prior_50.txt`) and focused (`focused_25.txt`) cosmology tables; no test reads them (the hybrid-emulator test reads its tables from `fisher_reference/`) |
+| `emulator_precision/` | broad (`prior_50.txt`) and focused (`focused_25.txt`) cosmology tables; no test reads them (the hybrid-emulator test reads its tables from `fisher_reference/w0wa/`) |
 | `EXAMPLE_EVALUATE{1,2,3,4}.yaml` | snapshots kept only so a human can diff how the live examples drifted since the freeze |
 
 The configuration modules record the settings and parameters resolved

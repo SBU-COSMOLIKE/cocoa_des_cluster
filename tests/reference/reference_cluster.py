@@ -127,7 +127,7 @@ DEFAULT_SETTINGS = dict(
     source_nz=os.path.join(LIGHTHOUSE_NZ, "source.nz"),
     lens_nz=os.path.join(LIGHTHOUSE_NZ, "lens.nz"),
     lens_bins=[0, 1, 2],
-    kmax=100.0, halofit="takahashi", k_per_logint=None,
+    kmax=100.0, halofit="mead2020", k_per_logint=None,
     pk_nl_z_order=3,             # 3 = cubic, 1 = linear in z between CAMB nodes (ref_cosmology)
     source_g_zmax=None,          # DIAGNOSTIC: cut the source n(z) of W_kappa above this z
     # noise for the covariance (lighthouse dataY6.yaml): arcmin^-2, per-component sigma_e

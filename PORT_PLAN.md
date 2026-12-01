@@ -265,9 +265,8 @@ Done (cosmolike_core bugfix, des_cluster bugfix):
     fresh-process comparison. 8 tests, 5.5 min.
   - Sampler examples (7323262): MCMC (CAMB and EMUL2), PolyChord,
     minimize, profile, Nautilus for both combos; EXAMPLE_EMUL2_BENCHMARK1/2
-    are the 1000-evaluation perf benchmarks; scripts/make_example_files.py
-    regenerates all of them. EMUL2 vs CAMB at equal mnu: delta chi2 1.6
-    (counts 1.5% median).
+    are the 1000-evaluation perf benchmarks. EMUL2 vs CAMB at equal mnu:
+    delta chi2 1.6 (counts 1.5% median).
   - Notebook layer (core ef05ab6; b40e524, 8fcc016): cosmo2D_wrapper_
     cluster / halo_wrapper_cluster, bindings, notebook wrappers,
     EXAMPLE_EVALUATE1.ipynb (runs headless from the rebuilt .so).
