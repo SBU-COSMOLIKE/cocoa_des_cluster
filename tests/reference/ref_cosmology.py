@@ -182,22 +182,27 @@ class Cosmology:
         # at a fixed number of degenerate species, so the omnuh2 of this
         # trial set-up converts the requested Omega_nu h^2 into mnu below.
         mnu = 0.06
+        # nnu = standard_neutrino_neff = 3.046 as the likelihood's CAMB blocks
+        # (CAMB's default is 3.044)
         pars.set_cosmology(H0=100.0 * h, ombh2=ombh2, omch2=omch2, omk=0.0,
-                           mnu=mnu, num_massive_neutrinos=num_massive_nu,
+                           mnu=mnu, num_massive_neutrinos=num_massive_nu, nnu=3.046,
+                           standard_neutrino_neff=3.046,
                            neutrino_hierarchy="degenerate",
                            tau=float(p.get("tau", 0.0697186)))
         if self.omnuh2 > 0:
             # omnuh2 is linear in mnu: rescale to hit the target exactly
             mnu = mnu * self.omnuh2 / pars.omnuh2
             pars.set_cosmology(H0=100.0 * h, ombh2=ombh2, omch2=omch2, omk=0.0,
-                               mnu=mnu, num_massive_neutrinos=num_massive_nu,
+                               mnu=mnu, num_massive_neutrinos=num_massive_nu, nnu=3.046,
+                               standard_neutrino_neff=3.046,
                                neutrino_hierarchy="degenerate",
                                tau=float(p.get("tau", 0.0697186)))
             assert abs(pars.omnuh2 / self.omnuh2 - 1) < 1e-10
         else:
             # Omega_nu h^2 = 0: every neutrino species massless
             pars.set_cosmology(H0=100.0 * h, ombh2=ombh2, omch2=omch2, omk=0.0,
-                               mnu=0.0, num_massive_neutrinos=0,
+                               mnu=0.0, num_massive_neutrinos=0, nnu=3.046,
+                               standard_neutrino_neff=3.046,
                                tau=float(p.get("tau", 0.0697186)))
         self.mnu = mnu
         pars.InitPower.set_params(As=self.A_s, ns=self.n_s)

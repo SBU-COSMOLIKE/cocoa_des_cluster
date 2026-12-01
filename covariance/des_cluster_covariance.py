@@ -71,7 +71,7 @@ def configuration(accuracy_boost=None, gaussian=None, **accuracy_overrides):
 
     # The fiducial is shared by G, SSC and cNG; CAMB runs only once. It is a
     # forecast cosmology, not the fiducial point of the synthetic data:
-    # massless neutrinos (mnu = 0) and the Takahashi halofit for the
+    # massless neutrinos (mnu = 0) and HMcode-2020 (mead2020) for the
     # nonlinear spectrum.
     settings = {
         "cosmology": {
@@ -90,7 +90,7 @@ def configuration(accuracy_boost=None, gaussian=None, **accuracy_overrides):
             "k_per_logint": 20,
             "non_linear_emul": 2,
             "lens_potential_accuracy": 1.0,
-            "halofit_version": "takahashi",
+            "halofit_version": "mead2020",
         },
 
         # File columns describe radial shapes; these flags fix their z

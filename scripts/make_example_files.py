@@ -188,6 +188,12 @@ def evaluate_override(samp, emul):
     out.append(line)
   return "".join(out)
 
+# The EMUL2 prior block: the evaluate example's lines, plus the ns support
+# cut below the omegabh2 cap
+OMEGABH2_CAP = '  emulator_omegabh2_cap: "lambda omegab, H0: 0.0 if omegab*(H0/100)**2 < 0.035 else -np.inf"\n'
+NS_CAP = ('  # ns inside the training box of emulmps/npce_emul and w0wa_mead2020 (metadata.joblib)\n'
+          '  emulator_ns_cap: "lambda ns: 0.0 if ns <= 1.0625 else -np.inf"\n')
+
 # Header comment added to every EMUL2 example (a triple-quoted string
 # keeps its line breaks)
 EMUL_NOTE = """# Hybrid (EMUL2) version: cosmolike computes the data vector, but the
@@ -230,6 +236,10 @@ def build(n, emul, sampler_text, name, extra_header=""):
   """
   head, like, params, theory, samp = split(ev[n])
   if emul:
+    # the ns prior reaches 1.07, above the emulators' training range
+    if like.count(OMEGABH2_CAP) != 1:
+      raise ValueError("EXAMPLE_EVALUATE%d.yaml: no single omegabh2 cap line" % n)
+    like = like.replace(OMEGABH2_CAP, OMEGABH2_CAP + NS_CAP)
     like = like.replace("    path: ./external_modules/data/des_cluster\n",
                         "    use_emulator: 2\n    path: ./external_modules/data/des_cluster\n")
     params = emul_cosmo + nuisance_note(params)
@@ -468,6 +478,10 @@ def build_sampling(n, emul, sampler_text, name):
   """
   head, like, params, theory, samp = split(ev[n])
   if emul:
+    # the ns prior reaches 1.07, above the emulators' training range
+    if like.count(OMEGABH2_CAP) != 1:
+      raise ValueError("EXAMPLE_EVALUATE%d.yaml: no single omegabh2 cap line" % n)
+    like = like.replace(OMEGABH2_CAP, OMEGABH2_CAP + NS_CAP)
     like = like.replace("    path: ./external_modules/data/des_cluster\n",
                         "    use_emulator: 2\n    path: ./external_modules/data/des_cluster\n")
     params = emul_cosmo + nuisance_note(params)

@@ -708,6 +708,18 @@ def camb_num_massive_neutrinos():
     return int(ex["theory"]["camb"].get("extra_args", {}).get("num_massive_neutrinos", 1))
 
 
+def camb_halofit_version():
+    """The nonlinear model of the likelihood's CAMB (EXAMPLE_EVALUATE2.yaml
+    camb extra_args halofit_version), so the reference covariance uses the
+    same nonlinear power as the data vector.
+
+    Returns:
+      str, the halofit_version of the example's camb extra_args.
+    """
+    ex = load_yaml(os.path.join(PRJ, "EXAMPLE_EVALUATE2.yaml"))
+    return ex["theory"]["camb"]["extra_args"]["halofit_version"]
+
+
 def compute_covariance(settings, cg_lens_bins, selection_mode, cache_dir=None, counts=None):
     """(cov, reference vector pieces) from the Python reference.
 
@@ -753,9 +765,11 @@ def compute_covariance(settings, cg_lens_bins, selection_mode, cache_dir=None, c
     from ref_cosmology import Cosmology
     from ref_covariance_full import full_covariance
     nmassive = camb_num_massive_neutrinos()
-    # dict(settings, name=value, ...) is a copy of settings with three
+    halofit = camb_halofit_version()
+    # dict(settings, name=value, ...) is a copy of settings with four
     # entries added; the counts enter rounded to 8 decimals, as a list
     key = source_hash(dict(settings, cg_lens_bins=list(cg_lens_bins), num_massive_nu=nmassive,
+                           halofit=halofit,
                            counts=None if counts is None else
                            np.asarray(counts, dtype=float).round(8).tolist()),
                       selection_mode)
@@ -772,9 +786,9 @@ def compute_covariance(settings, cg_lens_bins, selection_mode, cache_dir=None, c
     s = dict(DEFAULT_SETTINGS, **settings)
     # the cosmological subset of the reference's Table I values
     cosmo = Cosmology({k: FIDUCIAL[k] for k in COSMO_KEYS}, kmax=s["kmax"],
-                      halofit=s["halofit"], k_per_logint=s["k_per_logint"],
+                      halofit=halofit, k_per_logint=s["k_per_logint"],
                       nl_z_order=s["pk_nl_z_order"], num_massive_nu=nmassive)
-    log(f"reference CAMB: {nmassive} massive neutrino(s), mnu = {cosmo.mnu:.5f} eV, "
+    log(f"reference CAMB: {nmassive} massive neutrino(s), halofit {halofit}, mnu = {cosmo.mnu:.5f} eV, "
         f"sigma_8 = {cosmo.results.get_sigma8_0():.6f}")
     ref = ClusterReference(None, settings, cosmo=cosmo, verbose=True)
     cov, info = full_covariance(ref, selection_mode=selection_mode, counts=counts,
