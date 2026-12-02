@@ -13,6 +13,8 @@ Separate count-response tests use analytic shell integrals and do not
 require a selected halo-population model. Cluster spectrum tests project
 supplied windows and profiles, independently of the survey model tables.
 
+## Running the covariance tests <a name="running_tests"></a>
+
 These steps assume Cocoa is installed, `conda activate cocoa` has been run,
 the shell is Bash and the current folder is `cocoa/Cocoa`.
 
@@ -29,6 +31,8 @@ the shell is Bash and the current folder is `cocoa/Cocoa`.
 **Step :three:**: run the covariance checks.
 
     python -m pytest projects/des_cluster/tests/covariance
+
+## What the checks cover <a name="covariance_checks"></a>
 
 | Check | Purpose |
 | --- | --- |
@@ -66,6 +70,8 @@ covers its binding and inputs; it does not duplicate those references.
 Use the [covariance notebook](../../EXAMPLE_EVALUATE_COVARIANCE.ipynb)
 for full matrices and numerical refinement. Subset positivity alone does
 not establish full-matrix positivity or parameter-error convergence.
+
+## What each test file checks <a name="test_files"></a>
 
 `test_counts.py` checks the supplied-abundance component. It does not
 validate a cluster mass–richness relation or generate the complete

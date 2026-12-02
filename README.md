@@ -2,20 +2,31 @@
 
 1. [The des_cluster project](#des_cluster_overview)
 2. [Running Cosmolike projects (Basic instructions)](#des_cluster_running_cosmolike_projects)
+    1. [Jupyter notebooks](#running_notebooks)
+    2. [Running the examples](#running_examples)
 3. [Running Hybrid Cosmolike-ML emulators](#des_cluster_examples_emul2)
+    1. [Hybrid example files](#emul2_example_files)
+    2. [Cobaya MCMC](#emul2_mcmc)
+    3. [Repeated evaluations](#emul2_benchmark)
+    4. [PolyChord](#emul2_polychord)
+    5. [Minimization and profiles](#emul2_min_profiles)
+    6. [Nautilus](#emul2_nautilus)
+    7. [Emulator design and optional approximations](#emul2_design)
+    8. [MPI across nodes](#mpi_across_nodes)
 4. [Exploring notebooks](#notebooks)
-5. [The plotting functions](#des_cluster_plots)
-6. [The notebook wrappers](#des_cluster_wrappers)
-7. [Likelihood options and nuisance parameters](#des_cluster_likelihood)
-8. [Cluster options](#des_cluster_options)
-9. [Nuisance parameters](#des_cluster_params)
-10. [Synthetic data](#des_cluster_data)
-11. [Files](#des_cluster_data_files)
-12. [Regenerating the data](#des_cluster_data_scripts)
-13. [Unit tests and validation tools](#des_cluster_unit_tests)
-14. [Status and known limitations](#des_cluster_status)
-15. [Computing covariances](#computing_covariances)
-16. [Appendix: Which accuracy settings are available?](#accuracy)
+5. [What the evaluate notebooks compute](#des_cluster_notebook)
+6. [The plotting functions](#des_cluster_plots)
+7. [The notebook wrappers](#des_cluster_wrappers)
+8. [Likelihood options and nuisance parameters](#des_cluster_likelihood)
+9. [Cluster options](#des_cluster_options)
+10. [Nuisance parameters](#des_cluster_params)
+11. [Synthetic data](#des_cluster_data)
+12. [Files](#des_cluster_data_files)
+13. [Regenerating the data](#des_cluster_data_scripts)
+14. [Unit tests and validation tools](#des_cluster_unit_tests)
+15. [Status and known limitations](#des_cluster_status)
+16. [Computing covariances](#computing_covariances)
+17. [Appendix: Which accuracy settings are available?](#accuracy)
 
 
 # The des_cluster project <a name="des_cluster_overview"></a>
@@ -94,8 +105,10 @@ From `Cocoa/Readme` instructions:
 >
 >       source ./projects/des_cluster/scripts/compile_des_cluster.sh
 
+### Jupyter notebooks <a name="running_notebooks"></a>
+
 > [!TIP]
-> Assuming Cocoa is installed on a local (not remote!) machine, type the command below after step 2 to run Jupyter Notebooks.
+> Assuming Cocoa is installed on a local (not remote!) machine, type the command below after Step :two: of [Running the examples](#running_examples) to run Jupyter Notebooks.
 >
 >     jupyter notebook --no-browser --port=8888
 >
@@ -112,6 +125,8 @@ From `Cocoa/Readme` instructions:
 >     [... NotebookApp] or http://127.0.0.1:8888/?token=XXX
 >
 > The project des_cluster contains three jupyter notebook examples located at `projects/des_cluster` (see [Exploring notebooks](#notebooks)).
+
+### Running the examples <a name="running_examples"></a>
 
 To run the example
 
@@ -263,6 +278,8 @@ per MPI rank (`OPENBLAS_NUM_THREADS=1`, `MKL_NUM_THREADS=1`); on macOS also
 use `VECLIB_MAXIMUM_THREADS=1`. The Python sampler entry points set these
 BLAS limits before importing numerical libraries.
 
+### Hybrid example files <a name="emul2_example_files"></a>
+
 | Example | Configuration 1 | Configuration 2 | Configuration 5 |
 |---|---|---|---|
 | Fixed evaluation | [EXAMPLE_EMUL2_EVALUATE1.yaml](EXAMPLE_EMUL2_EVALUATE1.yaml) | [EXAMPLE_EMUL2_EVALUATE2.yaml](EXAMPLE_EMUL2_EVALUATE2.yaml) | [EXAMPLE_EMUL2_EVALUATE5.yaml](EXAMPLE_EMUL2_EVALUATE5.yaml) |
@@ -285,7 +302,7 @@ the specified fiducial and prints the sampled parameter order without sampling.
 Use an unused `--outroot` for a new run. Nautilus can continue a matching
 unfinished checkpoint at the same prefix with `--resume`.
 
-### Cobaya MCMC
+### Cobaya MCMC <a name="emul2_mcmc"></a>
 
 With Cocoa activated in Bash from `cocoa/Cocoa/`, run the first MCMC
 example. Use configuration
@@ -330,9 +347,11 @@ export CUDA_VISIBLE_DEVICES=""
 
 Additional YAML workflows above retain their own parameter choices; inspect
 which parameters are fixed or sampled rather than assuming the evaluate
-and MCMC configurations have identical priors. PolyChord requires its
-optional Cocoa installation component.
+and MCMC configurations have identical priors.
 
+### Repeated evaluations <a name="emul2_benchmark"></a>
+
+With Cocoa activated in Bash from `cocoa/Cocoa/`, run the steps below.
 The benchmark YAML repeats model evaluations for profiling.
 
 **Step :one:**: Select the number of OpenMP cores (below, we set it to 8).
@@ -360,6 +379,11 @@ export CUDA_VISIBLE_DEVICES=""
 ```bash
 cobaya-run ./projects/des_cluster/EXAMPLE_EMUL2_BENCHMARK1.yaml --force
 ```
+
+### PolyChord <a name="emul2_polychord"></a>
+
+PolyChord requires its optional Cocoa installation component. With Cocoa
+activated in Bash from `cocoa/Cocoa/`, run the steps below.
 
 For the separate PolyChord example:
 
@@ -404,7 +428,7 @@ export CUDA_VISIBLE_DEVICES=""
         cobaya-run ./projects/des_cluster/poly/EXAMPLE_EMUL2_POLY1.yaml
 
 
-### Minimization, profiles and Nautilus
+### Minimization and profiles <a name="emul2_min_profiles"></a>
 
 These steps assume Cocoa and this project are installed, the Cocoa Conda environment
 is active, the shell is Bash, and the current folder is `cocoa/Cocoa/`.
@@ -477,7 +501,46 @@ python ./projects/des_cluster/min/EXAMPLE_EMUL2_MINIMIZE1.py --check
         python ./projects/des_cluster/prof/EXAMPLE_EMUL2_PROFILE1.py --profile ns --nstw 200 --numpts 11 --factor 1 --minfile ./projects/des_cluster/chains/hybrid_min1.json --outroot hybrid_profile1
 
 
-**Step :six:**: run Nautilus as an independent sampling example.
+The annealed Emcee search follows the DES × Planck template. Its objective
+is **−2 log posterior**, including nuisance and cosmological priors; the
+profile is therefore a penalized profile, not a pure likelihood profile.
+`--nstw` sets steps per walker per temperature. More steps and independent
+starts are needed to assess whether a minimum is reliable.
+
+Pass a sampled parameter name with `--profile`, such as `--profile ns`.
+`--factor` gives the half-width in proposal standard deviations, clipped to
+the prior bounds. `--cov` accepts a covariance whose header lists the sampled
+parameters in order; without it, the prior covariance sets the proposal.
+The minimum JSON must come from the same evaluate YAML and parameter order.
+Older plain-text minimum files are not accepted. Set any additional priors
+in the input YAML; these scripts do not insert hidden cosmological priors.
+
+### Nautilus <a name="emul2_nautilus"></a>
+
+These steps assume Cocoa and this project are installed, the Cocoa Conda environment
+is active, the shell is Bash, and the current folder is `cocoa/Cocoa/`.
+
+**Step :one:**: Select the number of OpenMP cores (below, we set it to 8).
+
+  - Linux
+
+        export OMP_NUM_THREADS=8; export OMP_PROC_BIND=close; \
+        export OMP_PLACES=cores; export OMP_DYNAMIC=FALSE; \
+        export OPENBLAS_NUM_THREADS=1; export MKL_NUM_THREADS=1
+
+  - macOS (arm)
+
+        export OMP_NUM_THREADS=8; export OMP_PROC_BIND=disabled; \
+        export OMP_PLACES=cores; export OMP_DYNAMIC=FALSE; \
+        export OPENBLAS_NUM_THREADS=1; export MKL_NUM_THREADS=1
+
+**Step :two:**: remove GPU access on Linux; these examples use the CPU.
+
+```bash
+export CUDA_VISIBLE_DEVICES=""
+```
+
+**Step :three:**: run Nautilus as an independent sampling example.
 
 - Linux
 
@@ -520,20 +583,6 @@ python ./projects/des_cluster/min/EXAMPLE_EMUL2_MINIMIZE1.py --check
 > likelihood and priors match the saved input on resume.
 
 
-The annealed Emcee search follows the DES × Planck template. Its objective
-is **−2 log posterior**, including nuisance and cosmological priors; the
-profile is therefore a penalized profile, not a pure likelihood profile.
-`--nstw` sets steps per walker per temperature. More steps and independent
-starts are needed to assess whether a minimum is reliable.
-
-Pass a sampled parameter name with `--profile`, such as `--profile ns`.
-`--factor` gives the half-width in proposal standard deviations, clipped to
-the prior bounds. `--cov` accepts a covariance whose header lists the sampled
-parameters in order; without it, the prior covariance sets the proposal.
-The minimum JSON must come from the same evaluate YAML and parameter order.
-Older plain-text minimum files are not accepted. Set any additional priors
-in the input YAML; these scripts do not insert hidden cosmological priors.
-
 Nautilus writes weighted GetDist-compatible rows and a YAML convergence
 record. Reaching `--maxfeval` is not convergence. If the budget ends before
 any posterior samples are retained, only the checkpoint and a YAML record
@@ -543,7 +592,7 @@ once as additional log weight. Evidence with unnormalized external priors
 has that normalization limitation. These examples do not certify emulator
 accuracy or posterior convergence.
 
-### Emulator design and optional approximations
+### Emulator design and optional approximations <a name="emul2_design"></a>
 
 Details on the matter power spectrum emulator designs will be presented in the
 [emulator_code](https://github.com/CosmoLike/emulators_code) repository.
@@ -683,7 +732,7 @@ Choose the Python kernel from the activated Cocoa environment and restart it
 after recompiling. The [covariance guide](covariance/README.md) explains the
 forecast files, figures and refinement workflow.
 
-<a name="des_cluster_notebook"></a>
+## What the evaluate notebooks compute <a name="des_cluster_notebook"></a>
 
 The notebook `EXAMPLE_EVALUATE1.ipynb` computes the cluster observables at the fiducial point with the options of `EXAMPLE_EVALUATE1.yaml` (4x2pt + N) and compares them with the synthetic data where the scale cuts keep them. It covers, in this order: the cluster counts per richness and redshift bin; the halo-model ingredients (the probability of a richness bin given the halo mass, the number density and the bias of each richness bin, the redshift selection kernels, the one-halo cluster-matter power spectrum); cluster lensing, both as $\gamma_t$ and as the $\Sigma = Y\gamma_t$ statistic of the data vector; $w_{cc}$; $w_{cg}$; the non-Limber $w_{cc}$ and $w_{cg}$ against their Limber versions; the Limber spectra $C_\ell^{cs}$, $C_\ell^{cc}$, and $C_\ell^{cg}$; the response of the counts and of $\gamma_t$ to the mass-observable relation; and the $\chi^2$ against the synthetic data vector.
 

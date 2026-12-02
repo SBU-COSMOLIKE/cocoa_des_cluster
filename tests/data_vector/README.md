@@ -52,8 +52,17 @@ and TATT, and their tests cover both.
     10. [The non-Limber early-exit tolerance checks](#nonlimber_tolerance)
 3. [Live radial projection accuracy](#radial_projection_accuracy)
 4. [Hybrid-emulator accuracy test](#hybrid-emulator-accuracy-test)
-    1. [Regenerating the saved reference](#fisher_reference_regeneration)
+    1. [Emulator training range](#emulator_training_range)
+    2. [Saved comparison figures](#emulator_figures)
+    3. [Benchmarks and the physics guard](#emulator_benchmarks)
+    4. [Running the comparison](#emulator_running)
+    5. [Regenerating the saved reference](#fisher_reference_regeneration)
 5. [FoM convergence](#fom-convergence)
+    1. [Measured FoM changes along the ladder](#fom_ladder_results)
+    2. [What the FoM measures](#fom_definition)
+    3. [Why one full Fisher calculation is enough for this estimate](#fom_noise_model)
+    4. [Quick screen](#fom_quick_screen)
+    5. [Running the FoM checks](#fom_running)
 6. [Appendix](#appendix)
     1. [FAQ: What does this project's snapshot hold?](#frozen_copy)
     2. [FAQ: Why is the reference $\chi^2$ near zero?](#synthetic_vectors)
@@ -668,7 +677,7 @@ growth by the square root of the ratio of linear power in the CPL cosmology to
 its matched ΛCDM cosmology at $k=0.05\,\mathrm{Mpc}^{-1}$.
 
 <!-- hybrid-emulator figure -->
-**Emulator training range**
+### Emulator training range <a name="emulator_training_range"></a>
 
 | Parameter | Range |
 | --- | --- |
@@ -694,6 +703,8 @@ support cuts, or with CAMB $`\sigma_8`$ outside $`[0.6, 1.0]`$, are
 listed as not scored; random and focused draws outside them are drawn
 again.
 
+### Saved comparison figures <a name="emulator_figures"></a>
+
 The saved model tables intersect these limits with the project priors.
 2/50 broad and 1/25 focused points extend beyond the common observed
 $n_s$ extrema of the two installed scalers. These are coordinate bounds.
@@ -717,6 +728,8 @@ regenerated (see the physics guard below); their rerun is pending
 
 <!-- end hybrid-emulator figure -->
 
+### Benchmarks and the physics guard <a name="emulator_benchmarks"></a>
+
 The [saved CPL inputs](../fisher_reference/w0wa/) record both tables, numerical
 settings, mask, priors and ordinary CAMB Fisher geometry.
 
@@ -735,7 +748,7 @@ error names the file, each difference and the regeneration command.
 > see
 > [Regenerating the saved reference](#fisher_reference_regeneration).
 
-### Running the comparison
+### Running the comparison <a name="emulator_running"></a>
 
 E5 treats large prediction errors as advisory. Missing CAMB predictions or
 absence of any valid candidate comparison fail the test. Run from activated
@@ -834,7 +847,9 @@ parameters puts steps into the finite-difference derivatives
 ([non-Limber early-exit checks](#nonlimber_tolerance)); the gg tolerance
 also sets the early exit of the cluster $`w_{cc}`$ and $`w_{cg}`$.
 
-Measured with the `--ladder` runs. Each run gives three FoM targets from
+### Measured FoM changes along the ladder <a name="fom_ladder_results"></a>
+
+The `--ladder` runs fill the table below. Each run gives three FoM targets from
 one Fisher matrix: $`(w_0,w_a)`$; $`(10^9 A_s,\Omega_m)`$ with
 $`w_0,w_a`$ marginalized; and $`(10^9 A_s,\Omega_m)`$ in ΛCDM, with
 $`w_0=-1`$, $`w_a=0`$ fixed. The column "MCMC settings as run (early
@@ -850,9 +865,13 @@ step, between the two highest rungs, decides the pass (below 1%).
 
 | Probe | FoM pair | MCMC settings as run (early exit on) → Fisher setting | Examples (early exit off) → Fisher setting | Fisher setting → next rung | Last step |
 | --- | --- | ---: | ---: | ---: | ---: |
-| 6×2pt+N | $`(w_0,w_a)`$ | pending | pending | pending | pending |
-| 6×2pt+N | $`(10^9 A_s,\Omega_m)`$, $`w_0,w_a`$ free | pending | pending | pending | pending |
-| 6×2pt+N | $`(10^9 A_s,\Omega_m)`$, ΛCDM | pending | pending | pending | pending |
+| 6×2pt+N | $`(w_0,w_a)`$ | | | | |
+| 6×2pt+N | $`(10^9 A_s,\Omega_m)`$, $`w_0,w_a`$ free | | | | |
+| 6×2pt+N | $`(10^9 A_s,\Omega_m)`$, ΛCDM | | | | |
+
+> [!NOTE]
+> Every value cell of this table awaits the ladder run on the HMCode2020
+> benchmark.
 
 Fisher matrices never use the MCMC example settings as they are: the
 early exit is off for every derivative and the accuracy controls, CAMB
@@ -860,7 +879,7 @@ included, are raised to the Fisher setting. How much the raised controls
 change the FoM of this project is pending. Until the ladder finishes,
 the Fisher setting rests on the ladders of the other Cosmolike projects.
 
-The rest of this section explains the estimate and the commands.
+### What the FoM measures <a name="fom_definition"></a>
 
 The figure of merit (FoM) measures how tightly the forecast constrains
 w₀ and wₐ after allowing nuisance parameters to vary. It is
@@ -878,9 +897,10 @@ refinement. The step is 2.5% for nonzero parameter values, shortened at prior
 boundaries. For a zero-centered parameter it uses the specified absolute
 step or one tenth of its proposal width.
 
-**Why one full Fisher calculation is enough for this estimate.** Numerical
-noise in a data-vector derivative can look like extra information and
-artificially tighten a forecast. Let $`D`$ contain the derivatives of the
+### Why one full Fisher calculation is enough for this estimate <a name="fom_noise_model"></a>
+
+Numerical noise in a data-vector derivative can look like extra
+information and artificially tighten a forecast. Let $`D`$ contain the derivatives of the
 predicted data vector with respect to all cosmological and nuisance
 parameters. With data covariance $`C`$ and Gaussian-prior precision $`P`$,
 the default calculation gives $`F_0=D^{\mathsf T}C^{-1}D+P`$,
@@ -918,10 +938,12 @@ the ratio use that selection, so $`F_0`$ itself need not be noise-free. Noise in
 and smooth shifts of any derivative remain unmeasured, so the estimate
 checks convergence; it does not establish the absolute FoM accuracy.
 
+### Quick screen <a name="fom_quick_screen"></a>
+
 The [6×2pt+N](../../EXAMPLE_EVALUATE5.yaml) run uses CAMB with HMCode2020
 (`halofit_version: mead2020`) and one massive neutrino of 0.06 eV. All settings keep CAMB `kmax: 10`.
 
-**Quick screen.** Without `--ladder`, the check runs the four settings
+Without `--ladder`, the check runs the four settings
 below and passes when the estimated FoM change between the last two
 (Highest → Highest+1) is below 1%. It keeps the non-Limber radial boost
 at its example value, so it cannot find the Fisher setting for probes
@@ -944,6 +966,8 @@ block and passes only when every target passes.
 | CosmoLike `integration_accuracy` | 1 | 2 | 3 | 3 |
 | CAMB `AccuracyBoost` | 1 | 2 | 3 | 4 |
 | CAMB `k_per_logint` | 12 | 50 | 75 | 100 |
+
+### Running the FoM checks <a name="fom_running"></a>
 
 Run from `cocoa/Cocoa` in bash after [activating Cocoa](#run_tests).
 

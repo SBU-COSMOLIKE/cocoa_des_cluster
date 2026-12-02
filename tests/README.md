@@ -48,6 +48,8 @@ cluster probe selection or the Y transform changed after the cluster
 data files are loaded stops with a message naming `init_data_cluster`,
 and so does a cluster evaluation after `initial_setup` alone.
 
+## Running the tests <a name="running_tests"></a>
+
 These steps assume Cocoa and this project are installed, the Cocoa Conda environment
 is active, the shell is Bash, and the current folder is `cocoa/Cocoa/`.
 
@@ -95,6 +97,10 @@ Do not regenerate references to silence an unexplained failure. The
 [data-vector guide](data_vector/README.md#refreeze) documents the deliberate
 reference-update procedure and its limits; the covariance sector stores no
 reference values.
+
+## Checking the hybrid examples <a name="hybrid_example_checks"></a>
+
+Use the activated `Cocoa/` directory, as in [Running the tests](#running_tests).
 
 Hybrid examples can be checked without sampling:
 
