@@ -82,6 +82,15 @@ integration_accuracy_ss: 1.0
 integration_accuracy_gs: 1.0
 # integration_accuracy_gg: the same multiplier for galaxy clustering
 integration_accuracy_gg: 1.0
+# integration_accuracy_cg: the same multiplier for cluster x galaxy clustering
+integration_accuracy_cg: 1.0
+# integration_accuracy_cc: the same multiplier for cluster clustering
+integration_accuracy_cc: 1.0
+# integration_accuracy_cs: the same multiplier for cluster lensing
+integration_accuracy_cs: 1.0
+# integration_accuracy_n: the same multiplier for the outer redshift quadrature of
+# the cluster counts (it refines from at least 1024 nodes)
+integration_accuracy_n: 1.0
 
 # n(z) handling
 # photoz_histogram_akima: n(z) reconstruction: 0 = interpolated curve
