@@ -5,7 +5,14 @@
 
 This folder holds two independent data sets: the synthetic DES Y6-like data set of the cluster analysis, read by the likelihoods `combo_4x2pt_N` and `combo_6x2pt_N`, and a DES Y3 3x2pt placeholder data set, read only by the galaxy-only likelihoods `cosmic_shear`, `combo_3x2pt`, and `combo_2x2pt`. This file is a map of the folder. The section [Synthetic data](../README.md#des_cluster_data) of the project README describes the cluster data set and its scale cuts in full.
 
-## The synthetic cluster data set
+# Table of contents
+
+1. [The synthetic cluster data set](#the_synthetic_cluster_data_set)
+2. [The DES Y3 3x2pt placeholder data set](#the_des_y3_3x2pt_placeholder_data)
+3. [Git LFS](#git_lfs)
+4. [Regenerating the files](#regenerating_the_files)
+
+## The synthetic cluster data set <a name="the_synthetic_cluster_data_set"></a>
 
 The data set is Y6-like in the following sense: the lens and source redshift distributions are the n(z) files of the DES Y6 code comparison kept in the repository of the original CosmoLike cluster code (`lighthouse`), the binning and the scale cuts are those of arXiv:2503.13631, the parameters are those of its Table I, and the survey area is 4143 deg$^2$ (the DES Y3 cluster footprint of arXiv:2503.13632).
 
@@ -32,17 +39,17 @@ The data vector has seven blocks, stored in the order `ss`, `gs`, `gg`, `cg`, `N
 
 The covariance is Gaussian. For the two-point blocks it is the full-sky, bin-averaged Gaussian term with shape and shot noise, with the Y transform applied to the cluster-lensing rows. For the counts it is Poisson plus sample variance. The block between the counts and the two-point functions is zero, and the covariance has no super-sample and no trispectrum term. The data vector and the covariance were made with the default cluster options of the two likelihoods, so a run that changes one of those switches evaluates a model that differs from the one behind the data.
 
-## The DES Y3 3x2pt placeholder data set
+## The DES Y3 3x2pt placeholder data set <a name="the_des_y3_3x2pt_placeholder_data"></a>
 
 The files `des_y3_real.dataset`, `des_y3_unblinded_final.txt`, `des_y3_cov_unblinded_final.txt`, `des_y3_lens.nz`, `des_y3_source.nz`, `3x2pt_baseline.mask`, `ones.mask`, `pca.txt`, and `baryons_logPkR.h5` are a copy of the DES Y3 3x2pt data set of the project des_y3: the unblinded data vector and covariance ($\xi_\pm$, $\gamma_t$, $w(\theta)$; redMaGiC lens sample with 5 bins, Metacalibration source sample with 4 bins, 20 angular bins between 2.5 and 250 arcmin; 900 entries), the 3x2pt baseline mask and an all-ones mask, the matching n(z), and the baryon PCA and simulation files.
 
 The descriptor `des_y3_real.dataset` points the galaxy-only likelihoods of this project (`cosmic_shear`, `combo_3x2pt`, `combo_2x2pt`) at these files. The cluster likelihoods do not use them; the examples `EXAMPLE_EVALUATE3.yaml` (cosmic shear) and `EXAMPLE_EVALUATE4.yaml` (3x2pt) and the unit tests of the galaxy-only likelihoods do. The cluster descriptor also names `pca.txt` and `baryons_logPkR.h5`, but the cluster likelihoods refuse baryon PCAs, and with their default options they read neither file.
 
-## Git LFS
+## Git LFS <a name="git_lfs"></a>
 
 Three files of this folder are stored with Git LFS (the patterns are in `../.gitattributes`): `des_cluster_y6_cov.npy`, `des_y3_cov_unblinded_final.txt`, and `baryons_logPkR.h5`. A clone without `git lfs pull` holds a pointer file in place of each.
 
-## Regenerating the files
+## Regenerating the files <a name="regenerating_the_files"></a>
 
 The scripts are in `../scripts`, and each documents its options in its header. The section [Regenerating the data](../README.md#des_cluster_data_scripts) of the project README gives the order of the steps and the commands. In that order: `make_des_y6_nz.py` writes `des_y6_maglim.nz` and `des_y6_source.nz`; `make_cluster_zdist.py` writes `des_y6_cluster.nz`; `make_y3_redmapper_counts.py` writes `y3_redmapper_counts.txt`; `make_cluster_mask.py` writes the two masks; `make_synthetic_data.py` writes `des_cluster_y6.datavector` and `des_cluster_y6_cov.npy`, and asserts $\chi^2 < 10^{-6}$ at the fiducial point for both combinations.
 

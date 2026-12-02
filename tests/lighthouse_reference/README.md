@@ -9,7 +9,39 @@ The scripts modify nothing under `lighthouse/` or under `cosmolike_core/`
 (the `cluster_chto` checkout lighthouse builds against): they only load
 and call the library.
 
-## 1. What ran
+# Table of contents
+
+1. [What ran](#what_ran)
+2. [How to reproduce](#how_to_reproduce)
+3. [Configuration](#configuration)
+    1. [Binning and survey](#binning_and_survey)
+    2. [Galaxy samples](#galaxy_samples)
+    3. [Cosmology](#cosmology)
+    4. [Nuisance parameters](#nuisance_parameters)
+    5. [Probes and mask](#probes_and_mask)
+    6. [Data-vector layout](#data_vector_layout)
+4. [Files](#files)
+    1. [`outputs/` (data vectors)](#outputs_data_vectors)
+    2. [`outputs/lighthouse_reference_main.npz` (intermediates)](#outputs_lighthouse_reference_main_npz_intermediates)
+    3. [`outputs/nonlimber_rescaling_check.npz`](#outputs_nonlimber_rescaling_check_npz)
+    4. [Scripts and inputs](#scripts_and_inputs)
+5. [Key numbers (main configuration)](#key_numbers_main_configuration)
+    1. [Counts N[z_c][λ]](#counts_n_z_c)
+    2. [b_A at the z_c bin centres](#b_a_at_the_z_c)
+    3. [Limber C_ℓ at ℓ = 10, 100, 1000, 10000](#limber_c_at_10_100_1000)
+    4. [w values at θ = 2.84, 8.97, 28.4, 89.7, 225 arcmin](#w_values_at_2_84_8)
+    5. [gamma_c (z_c 0 × source 3, λ 0) at the same θ](#gamma_c_z_c_0_source)
+    6. [T⁺T distortion](#t_t_distortion)
+    7. [Limber vs non-Limber (data-vector level)](#limber_vs_non_limber_data_vector)
+6. [Function signatures used (ctypes, all exported by the .so)](#function_signatures_used_ctypes_all_exported)
+7. [Deviations of this code from the Y6 paper model (2503.13631)](#deviations_of_this_code_from_the)
+    1. [Redshift kernels and counts](#redshift_kernels_and_counts)
+    2. [Cluster lensing (gamma_c)](#cluster_lensing_gamma_c)
+    3. [Clustering (w_cc and w_cg)](#clustering_w_cc_and_w_cg)
+    4. [Cosmology and numerics](#cosmology_and_numerics)
+8. [Obstacles and notes](#obstacles_and_notes)
+
+## 1. What ran <a name="what_ran"></a>
 
 | item | value |
 |---|---|
@@ -28,7 +60,7 @@ The driver `lh.py` reimplements `init_all_nuisance_param()` from
 call order. It skips that module's `emcee`, `emcee_wrapper`,
 `mpp_blinding` and `schwimmbad` imports.
 
-## 2. How to reproduce
+## 2. How to reproduce <a name="how_to_reproduce"></a>
 
 `lh.py` loads the library from the lighthouse checkout named by its
 constant `LIGHTHOUSE`; set it first. Run the commands below from this
@@ -42,12 +74,12 @@ in a fresh process, because the C code keeps static caches.
 
 Logs are in `logs/`.
 
-## 3. Configuration
+## 3. Configuration <a name="configuration"></a>
 
 The same values are also stored in `outputs/config.json` and in
 `lh.CONFIG`.
 
-### Binning and survey
+### Binning and survey <a name="binning_and_survey"></a>
 
 - Cluster z_lambda edges: [0.2, 0.4, 0.55, 0.65].
 - lambda edges: [20, 30, 45, 60, 500].
@@ -56,7 +88,7 @@ The same values are also stored in `outputs/config.json` and in
 - Survey area: 4143 deg². The counts use 4π/41253 sr per deg².
 - `rmarea_int` = False and `rmphotoz_int` = False: constant area, and a top-hat selection in true z for the clusters.
 
-### Galaxy samples
+### Galaxy samples <a name="galaxy_samples"></a>
 
 - Lens n(z): `inputs/lens_y6.nz` (6 bins).
 - Source n(z): `inputs/source_y6.nz` (4 bins).
@@ -64,14 +96,14 @@ The same values are also stored in `outputs/config.json` and in
 - `ggl_overlap_cut` = 1e-5, which accepts all 24 gamma_t pairs.
 - `lens_n_gal`, `source_n_gal` and `sigma_e` come from `dataY6.yaml`. They are unused by the model.
 
-### Cosmology
+### Cosmology <a name="cosmology"></a>
 
 - Runmode `Halofit`: EH98 wiggle transfer function plus Takahashi Halofit. CLASS is not used.
 - Omega_m = 0.3, Omega_b = 0.048, h = 0.69, n_s = 0.96859, w0 = −1, wa = 0.
 - omega_nu h² = 0. The EH/Halofit path and halo.c do not support massive neutrinos.
 - **Normalization.** The Halofit runmode normalizes only through sigma_8 (`Delta_L_wiggle`). An A_s passed in that runmode would give sigma_8 = 0. So A_s = 2.19e-9 was converted with CAMB 1.6.5 (massless ν, Neff = 3.046, same Ωm, Ωb, h, n_s): **sigma_8 = 0.8425192400940533**. This value is passed with `A_s = 0` in the struct. With Neff = 3.044 the result is 0.84265.
 
-### Nuisance parameters
+### Nuisance parameters <a name="nuisance_parameters"></a>
 
 - Galaxy b1 per lens bin: [1.42, 1.66, 1.70, 1.62, 1.78, 1.75]. Source: `lighthouse/analysis/yamlfiles/dataY6.yaml`, which matches 2503.13631 Table I. The `des_y6_code_comparison/dataY6.yaml` file has different values (1.54, 1.81, …) and was not used.
 - Galaxy b2 = 0. This matters: `gbias.b2[0] != 0` turns on the cluster 1-loop terms of w_cc, and a nonzero b2 of its lens bin those of w_cg.
@@ -82,13 +114,13 @@ The same values are also stored in `outputs/config.json` and in
 - IA off: `like.IA` = 0, `init_IA_mpp` is never called, and `nuisance.A_ia` = 0. The IAC term in C_cs therefore vanishes.
 - Shear m = 0, photo-z shifts = 0, lens stretch = 1, b_mag = 0, point mass = 0.
 
-### Probes and mask
+### Probes and mask <a name="probes_and_mask"></a>
 
 - Probes: `xip xim gammat wtheta w_cg gamma_c cluster_N w_cc`.
 - `Ystatistics` = 1, except in the `Yoff` variant.
 - Mask: all ones (`inputs/ones_2812.mask`).
 
-### Data-vector layout
+### Data-vector layout <a name="data_vector_layout"></a>
 
 The layout follows `like_real_mpp.c` lines 1041-1076. There are 2812 entries.
 
@@ -103,9 +135,9 @@ The layout follows `like_real_mpp.c` lines 1041-1076. There are 2812 entries.
 | w_cc | 1252 | 1852 | z_c (outer); then (λ1, λ2 ≥ λ1) row-major: (0,0), (0,1), (0,2), (0,3), (1,1), (1,2), (1,3), (2,2), (2,3), (3,3); × θ |
 | gamma_c | 1852 | 2812 | 12 (z_c, z_s) pairs with n = 4 z_c + z_s, including sources in front of the clusters; × λ × θ |
 
-## 4. Files
+## 4. Files <a name="files"></a>
 
-### `outputs/` (data vectors)
+### `outputs/` (data vectors) <a name="outputs_data_vectors"></a>
 
 All text files have the format `index value`. Values are written `%.17e`, unless the name says `compute_data_vector`.
 
@@ -121,7 +153,7 @@ All text files have the format `index value`. Values are written `%.17e`, unless
 
 The Limber-only w_gg comes from `w_tomo_exact`, which uses C_cl_tomo and the same bin-averaged full-sky Legendre projection. The Limber-only w_cg and w_cc come from `C_*_tomo_tab` for ℓ = 1..99999, projected with the same weights (section 6).
 
-### `outputs/lighthouse_reference_main.npz` (intermediates)
+### `outputs/lighthouse_reference_main.npz` (intermediates) <a name="outputs_lighthouse_reference_main_npz_intermediates"></a>
 
 All intermediates were computed in the same process and at the same parameters as the main data vector.
 
@@ -212,11 +244,11 @@ All intermediates were computed in the same process and at the same parameters a
 - `w_{cc,cg}_limber`.
 - `cc_block_offsets`.
 
-### `outputs/nonlimber_rescaling_check.npz`
+### `outputs/nonlimber_rescaling_check.npz` <a name="outputs_nonlimber_rescaling_check_npz"></a>
 
 Memoized ("bias-rescaled") non-Limber C_ℓ and w versus a fresh FFTLog computation, for several (λ1, λ2) combinations (section 7, item 13).
 
-### Scripts and inputs
+### Scripts and inputs <a name="scripts_and_inputs"></a>
 
 - `lh.py`: ctypes bindings, configuration, init sequence, layout, and Legendre bin weights.
 - `run_reference.py`, `nonlimber_rescaling_check.py`.
@@ -228,9 +260,9 @@ compares the port with `outputs/lighthouse_reference_main.npz` and
 and `../validation/time_lighthouse.py` times the original code through
 `lh.py`.
 
-## 5. Key numbers (main configuration)
+## 5. Key numbers (main configuration) <a name="key_numbers_main_configuration"></a>
 
-### Counts N[z_c][λ]
+### Counts N[z_c][λ] <a name="counts_n_z_c"></a>
 
 | z_c \ λ | [20,30) | [30,45) | [45,60) | [60,500) | total |
 |---|---|---|---|---|---|
@@ -246,7 +278,7 @@ log10 ⟨M|bin⟩ [Msun/h]:
 - z_c bin 1: 14.127, 14.323, 14.493, 14.714
 - z_c bin 2: 14.112, 14.309, 14.479, 14.689
 
-### b_A at the z_c bin centres
+### b_A at the z_c bin centres <a name="b_a_at_the_z_c"></a>
 
 The values below come from the `weighted_bias` table. The exact values agree to 1e-5.
 
@@ -257,18 +289,18 @@ The values below come from the `weighted_bias` table. The exact values agree to 
 | [45,60) | 4.1188 | 4.8027 | 5.3483 |
 | [60,500) | 5.3399 | 6.1407 | 6.7859 |
 
-### Limber C_ℓ at ℓ = 10, 100, 1000, 10000
+### Limber C_ℓ at ℓ = 10, 100, 1000, 10000 <a name="limber_c_at_10_100_1000"></a>
 
 - C_cc (z_c 0, λ 0 × 0), nonlinear: 4.1175e-4, 8.6341e-5, 5.1912e-6, 1.1065e-7.
 - C_cg (z_c 0 × lens 0, λ 0): 1.6532e-4, 3.2086e-5, 1.9710e-6, 3.9695e-8.
 - C_cs (z_c 0 × source 3, λ 0, 2-halo + 1-halo): 2.5485e-6, 5.6278e-7, 9.9186e-8, 8.0157e-9.
 
-### w values at θ = 2.84, 8.97, 28.4, 89.7, 225 arcmin
+### w values at θ = 2.84, 8.97, 28.4, 89.7, 225 arcmin <a name="w_values_at_2_84_8"></a>
 
 - w_cc (z_c 0, λ 0 × 0): 1.2470, 0.42337, 0.17242, 0.044070, 0.0058898.
 - w_cg (z_c 0, λ 0): 0.47424, 0.16005, 0.065624, 0.017447, 0.0025697.
 
-### gamma_c (z_c 0 × source 3, λ 0) at the same θ
+### gamma_c (z_c 0 × source 3, λ 0) at the same θ <a name="gamma_c_z_c_0_source"></a>
 
 | version | γ_c at θ = 2.84, 8.97, 28.4, 89.7, 225′ |
 |---|---|
@@ -276,7 +308,7 @@ The values below come from the `weighted_bias` table. The exact values agree to 
 | T⁺T (data vector) | −4.3812e-3, 2.7602e-3, 6.7596e-4, 3.6331e-4, 8.6241e-5 |
 | T γ (after the final Y transform) | 1.5351e-2, 2.3594e-3, 9.4056e-4, 2.1922e-4, 0 |
 
-### T⁺T distortion
+### T⁺T distortion <a name="t_t_distortion"></a>
 
 T has rank 19, because its last row is exactly zero. The same zero row makes the last point of T γ equal to 0.
 
@@ -292,7 +324,7 @@ So T⁺T is a projector, not the identity, even with b_sel = 1. Over all gamma_c
 
 It is a sign flip at the smallest θ. With Ystatistics=1 the χ² uses T (T⁺ b T γ), which equals T γ for b = 1, so it is consistent. With Ystatistics=0 the data vector (`dv_Yoff_*`) keeps the distorted T⁺Tγ.
 
-### Limber vs non-Limber (data-vector level)
+### Limber vs non-Limber (data-vector level) <a name="limber_vs_non_limber_data_vector"></a>
 
 Values are Limber/non-Limber − 1.
 
@@ -314,7 +346,7 @@ At the C_ℓ level, the ratio non-Limber/Limber for w_cc (z_c 0, 0×0) is:
 
 For w_cg the ratio at ℓ = 2 is 2.02, and C_ℓ is pure Limber for ℓ ≥ 100, because the first 100-ℓ block already converged.
 
-## 6. Function signatures used (ctypes, all exported by the .so)
+## 6. Function signatures used (ctypes, all exported by the .so) <a name="function_signatures_used_ctypes_all_exported"></a>
 
 Driver:
 
@@ -379,7 +411,7 @@ Units summary:
 - θ in radians inside the library, arcmin in the outputs.
 - 2997.92458 = c/H0 in Mpc/h.
 
-## 7. Deviations of this code from the Y6 paper model (2503.13631)
+## 7. Deviations of this code from the Y6 paper model (2503.13631) <a name="deviations_of_this_code_from_the"></a>
 
 The port follows the paper on these points, except the choices its
 project README documents: the volume-only cluster kernel by default
@@ -387,7 +419,7 @@ project README documents: the volume-only cluster kernel by default
 masked rather than removed (item 9), and Limber-only w_cc and w_cg
 (the opposite of item 12).
 
-### Redshift kernels and counts
+### Redshift kernels and counts <a name="redshift_kernels_and_counts"></a>
 
 1. **Cluster n(z) is volume-only.** `zdistr_cluster` ∝ χ²/E(z) is a top hat in *true* z over each z_λ bin. It has no ⟨φ|z⟩ photo-z kernel (`rmphotoz_int` off) and no n_A(z) weighting inside the bin, per the comment "disregards evolution of N-M relation + mass function within redshift bin". The counts do integrate n_A(z): N = Ω_s ∫ dz χ²/E n_A(z), with Ω_s = 4π·area/41253.
 2. **Coarse P(λ bin | M, z) table.** The model uses a 10 (z ∈ [0.2, 1.5]) × 50 (log10 M ∈ [12, 15.9]) table with linear interpolation (`probability_observed_richness_given_mass_tab`), not the exact erf. Relative to the exact P:
@@ -411,7 +443,7 @@ masked rather than removed (item 9), and Limber-only w_cc and w_cg
    - T is singular (last row zero), so this is a projection even for b_sel = 1; see section 5.
    - With Ystatistics=1, T is applied again to the model and to the data (`data_read_Y`, `invcov_Y_mask`). The last θ of each gamma_c spectrum gets unit variance and zero signal.
 
-### Cluster lensing (gamma_c)
+### Cluster lensing (gamma_c) <a name="cluster_lensing_gamma_c"></a>
 
 8. **Flat-sky γ_c.** γ_c is a flat-sky Hankel J2 transform (FFTLog, N_thetaH = 2048, ℓ from 1e-4 to 5e6) of `C_clusterlensing_tomo` (exact, not the table). It is evaluated at the θ bin centre by linear interpolation in ln θ, with no bin averaging. Also:
    - No Σ conversion.
@@ -425,7 +457,7 @@ masked rather than removed (item 9), and Limber-only w_cc and w_cg
     - The 1-halo table is recomputed per source bin, although it does not depend on the source bin.
     - IA (IAC NLA) would subtract W_source·A_IA terms; that is zero here.
 
-### Clustering (w_cc and w_cg)
+### Clustering (w_cc and w_cg) <a name="clustering_w_cc_and_w_cg"></a>
 
 11. **Limber w_cc and w_cg spectra.** These (`C_*_tomo`) are integrated only over the cluster bin, or the cluster ∩ lens overlap range for w_cg. They use:
     - b_A P_NL (Halofit).
@@ -451,7 +483,7 @@ masked rather than removed (item 9), and Limber-only w_cc and w_cg
 14. **Dormant magnification bug.** In `C_clusterxclusterclustering_mix_tab`, the second-λ magnification term lacks the `clusterMag` factor (+1 instead of −2). It is dormant in the data vector, because the fresh FFTLog is always done for λ1 = λ2 = 0. It would affect the fresh cross-λ values in the rescaling check (λ pairs (0,3) and (1,2)).
 15. **Probe coverage (as in the paper).** w_cc is computed only for the auto z bin and all λ pairs. w_cg is computed only for the (i, i) pairs.
 
-### Cosmology and numerics
+### Cosmology and numerics <a name="cosmology_and_numerics"></a>
 
 16. **Power spectrum.** EH98 plus Takahashi Halofit, normalized with σ8, with no massive neutrinos. The paper uses CAMB/CLASS with HMcode2020 (T_AGN = 7.7) and a massive ν.
 17. **No radiation in the background.** H(a) has no radiation term. χ(a) comes from a table with 2–6e-5 interpolation error.
@@ -464,7 +496,7 @@ masked rather than removed (item 9), and Limber-only w_cc and w_cg
     Expect about 1e-3 agreement at best against an accurate port, before the model differences listed above.
 19. **No cluster 1-loop.** This requires `nonlinear` = 0 and galaxy b2 = 0. A nonzero `gbias.b2[0]` would turn the cluster 1-loop terms on for w_cc; w_cg uses the b2 of its lens bin.
 
-## 8. Obstacles and notes
+## 8. Obstacles and notes <a name="obstacles_and_notes"></a>
 
 - **Python driver.** The lighthouse Python driver imports `emcee`, `mpp_blinding`, `emcee_wrapper` and `schwimmbad`; `lh.py` replicates its init sequence instead of importing it.
 - **No A_s in Halofit.** The A_s path in the Halofit runmode is unavailable, since only the σ8 normalization exists. σ8 comes from CAMB, as described in section 3; the Halofit runmode needs only σ8, so CLASS is not involved.

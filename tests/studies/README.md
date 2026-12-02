@@ -1,5 +1,13 @@
 # DES cluster: optional n(z) reconstruction study
 
+# Table of contents
+
+1. [FAQ: What are optional studies?](#optional_studies)
+2. [The survey figure](#the_survey_figure)
+3. [Measured model-vector distances](#measured_model_vector_distances)
+4. [Measured area accounting](#measured_area_accounting)
+5. [Run the study](#run_study)
+
 ## :interrobang: FAQ: What are optional studies? <a name="optional_studies"></a>
 
 Optional studies explore how numerical settings and modeling choices
@@ -14,7 +22,7 @@ For DES cluster, this switch acts on the galaxy source/lens histograms.
 Its separately supplied cluster selection probabilities retain their linear
 interpolation; they are not galaxy histogram densities.
 
-## The survey figure
+## The survey figure <a name="the_survey_figure"></a>
 
 ![Four compiled reconstructions and their bin-area changes](results/reconstructions.png)
 
@@ -27,7 +35,7 @@ density is 0.344858. The original curve has total area 0.99802745 in this
 source bin, a 0.1973% deficit; the reported area includes both endpoint loss
 and interpolation effects throughout the histogram.
 
-## Measured model-vector distances
+## Measured model-vector distances <a name="measured_model_vector_distances"></a>
 
 All four arms use the stored NLA example point, this survey's histogram
 files, mask and supplied covariance, at the shared study settings
@@ -43,7 +51,7 @@ Original at its YAML defaults (`accuracyboost: 1`,
 **Δχ² = 0.024920297** - numerical accuracy alone, without changing the
 histogram interpretation.
 
-## Measured area accounting
+## Measured area accounting <a name="measured_area_accounting"></a>
 
 | Reconstruction | Total-area range | Largest redistributed fraction |
 |---|---:|---:|

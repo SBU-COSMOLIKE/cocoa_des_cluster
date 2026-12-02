@@ -13,6 +13,12 @@ Separate count-response tests use analytic shell integrals and do not
 require a selected halo-population model. Cluster spectrum tests project
 supplied windows and profiles, independently of the survey model tables.
 
+# Table of contents
+
+1. [Running the covariance tests](#running_tests)
+2. [What the checks cover](#covariance_checks)
+3. [What each test file checks](#test_files)
+
 ## Running the covariance tests <a name="running_tests"></a>
 
 These steps assume Cocoa is installed, `conda activate cocoa` has been run,

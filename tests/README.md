@@ -48,6 +48,15 @@ cluster probe selection or the Y transform changed after the cluster
 data files are loaded stops with a message naming `init_data_cluster`,
 and so does a cluster evaluation after `initial_setup` alone.
 
+# Table of contents
+
+1. [Running the tests](#running_tests)
+2. [Checking the hybrid examples](#hybrid_example_checks)
+3. [Validation tools](#des_cluster_validation)
+4. [Timing](#des_cluster_timing)
+5. [Matter-emulator support](#matter_emulator_support)
+6. [Cold-matter substitution error](#cold_matter_substitution_error)
+
 ## Running the tests <a name="running_tests"></a>
 
 These steps assume Cocoa and this project are installed, the Cocoa Conda environment
@@ -199,7 +208,7 @@ number of massive species. It verifies the linear-field interface at fixed
 mass in flat LCDM. It does not establish the approximation's accuracy or
 supply nonlinear cold power. Exit status 1 reports a missing required field.
 
-## Cold-matter substitution error
+## Cold-matter substitution error <a name="cold_matter_substitution_error"></a>
 
 `compare_cold_total_power.py` isolates the error of using total power where
 the likelihood requests linear cold power. It uses CAMB in both runs,
