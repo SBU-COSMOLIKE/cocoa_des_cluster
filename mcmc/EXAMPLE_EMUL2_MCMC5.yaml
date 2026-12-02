@@ -19,45 +19,101 @@ stop_at_error: False
 # w0pwa sampled).
 likelihood:
   des_cluster.combo_6x2pt_N:
-    use_emulator: 2
+    # path: the folder with this project's data (the .dataset file and the files it names)
     path: ./external_modules/data/des_cluster
+    # data_file: the .dataset file naming the data vector, covariance, n(z) files and mask
     data_file: des_cluster_y6_6x2ptN.dataset
-    print_datavector: False
-    print_datavector_file: "./projects/des_cluster/chains/theory_6x2pt_N.modelvector"
-    # WARNING: keep accuracyboost <= 3 (above it the integration tables of the
-    # donor project desy1xplanck broke down; not re-measured here).
+
+    # numerical accuracy
+    # accuracyboost: the global CosmoLike accuracy knob. It multiplies the density of
+    # CosmoLike's internal tables (redshift, wavenumber and multipole grids, and the
+    # radial grid of the non-Limber C_ell) and the k_max asked of CAMB
+    # (kmax_boltzmann x accuracyboost); above 1 it also tightens the non-Limber
+    # early-exit tolerances. Larger = more accurate, slower. The quadrature node counts
+    # are set separately (integration_accuracy)
+    # Keep it at 3 or below: above 3 the integration tables broke down in desy1xplanck,
+    # the project this code comes from (not re-measured here)
     accuracyboost: 1.0
-    # integer 0, 1 or 2; 1 for the Y6 inputs (the MagLim lens n(z) tails reach
-    # z = 2.99: delta chi2 vs high accuracy 1.65 at 0, 0.048 at 1)
+    # the options below are used only when use_emulator: 0 or 2
+    # integration_accuracy: how many quadrature nodes the line-of-sight integrals use.
+    # Each C_ell is an integral over comoving distance, computed as a weighted sum of the
+    # integrand at fixed Gauss-Legendre nodes. This integer is a level on a ladder of
+    # base node counts; every probe uses the same level, on its own ladder (cosmic
+    # shear: 0 -> 96, 1 -> 128, 2 -> 256, 3 -> 512, ...; galaxy-galaxy lensing: 0 -> 64,
+    # then the same). More nodes = more accurate, slower. accuracyboost, the global
+    # knob for CosmoLike's tables, does not change these node counts
+    # 1 for the Y6 inputs (the MagLim lens n(z) tails reach z = 2.99: delta chi2
+    # against high accuracy 1.65 at 0, 0.048 at 1)
     integration_accuracy: 1
-    lmax: 75000 # lmax computed for real space correlation function
+
+    # table limits
+    # the options below are used only when use_emulator: 0 or 2
+    # lmax: highest multipole of CosmoLike's C_l tables. The real-space correlation
+    # functions are Legendre sums of the C_l up to this multipole; the smallest angles
+    # need the largest lmax
+    lmax: 75000
+    # kmax_boltzmann: largest wavenumber [1/Mpc] of the P(k, z) asked of CAMB (or the
+    # emulator), times accuracyboost; CosmoLike extrapolates P(k) above it. It raises
+    # the camb block's kmax when larger
     kmax_boltzmann: 10.0
-    # 1 EE2, 2 Halofit
-    non_linear_emul: 2
-    IA_model: 0 # NLA (0); the cluster lensing code has no TATT
-    IA_code: 0  # CFASTPT (0) or FASTPT (1) (only works if not NLA)
-    IA_redshift_evolution: 3
+
+    # theory route and run options
+    # use_emulator: theory route: 0 = Boltzmann code, 1 = data-vector emulators,
+    # 2 = hybrid (emulated background and P(k), CosmoLike projections)
+    use_emulator: 2
+    # debug: CosmoLike log level debug instead of info
     debug: false
-    # radial kernel of clusters in the 2pt functions: 0 = volume only (what
-    # DES ran), 1 = abundance weighted
+    # the options below are used only when use_emulator: 0 or 2
+    # non_linear_emul: nonlinear P(k) on the Boltzmann route: 1 = EuclidEmulator2,
+    # 2 = halofit (the camb block's halofit_version)
+    non_linear_emul: 2
+
+    # intrinsic alignments
+    # the options below are used only when use_emulator: 0 or 2
+    # IA_redshift_evolution: 0 = no IA (amplitudes zero), 1 = the luminosity-function NLA
+    # amplitude (IA_NLA_LF), 2 = one amplitude per source bin, 3 = a power law in (1+z)
+    IA_redshift_evolution: 3
+    # IA_model: 0 = NLA, 1 = TATT
+    # 0 here: the cluster lensing code has no TATT
+    IA_model: 0
+    # IA_code: 0 = CFAST-PT (default), 1 = FAST-PT (accuracy tests only);
+    # used only when IA_model: 1
+    IA_code: 0
+
+    # cluster observables (arXiv 2503.13631)
+    # the options below are used only when use_emulator: 0 or 2
+    # cluster_kernel_mode: radial kernel of the clusters in the 2pt functions:
+    # 0 = volume only, dV/dz <phi_i|z>; 1 = abundance weighted, dV/dz <phi_i|z> n_lambda(z)
     cluster_kernel_mode: 0
-    # selection bias: 0 = none, 1 = Y1 (mass dependent), 2 = Y6 (scale
-    # dependent, on the data vector; eq 23)
+    # cluster_selection_model: selection bias: 0 = none, 1 = Y1 (mass dependent),
+    # 2 = Y6 (scale dependent, on the data vector)
     cluster_selection_model: 2
-    # cluster lensing: 1 = Sigma = Y gamma_t (eq 15), 0 = gamma_t (the data
-    # and covariance files must be in the same space)
+    # cluster_ytransform: cluster lensing: 1 = Sigma = Y gamma_t (the data and covariance
+    # must be in the Y space), 0 = gamma_t
     cluster_ytransform: 1
-    # 1 = intrinsic alignment of the sources in the 2-halo cluster-lensing term
+    # cluster_include_ia: 1 = intrinsic alignment of the sources in the 2-halo
+    # cluster-lensing term
     cluster_include_ia: 1
-    # cluster magnification coefficient C_c (eq 28: -2); 0 switches it off
+    # cluster_magnification: the cluster magnification coefficient C_c (-2 in the DES
+    # analysis); 0 switches it off
     cluster_magnification: -2.0
-    # Tinker 2010 amplitude: 0 = 0.368 at every z (what DES ran), 1 = alpha(z)
+    # cluster_hmf_alpha_mode: Tinker 2010 mass-function amplitude: 0 = alpha 0.368 at
+    # every z (what DES ran), 1 = alpha(z)
     cluster_hmf_alpha_mode: 0
-    # w_cc and w_cg: 0 = non-Limber with redshift-space distortions below
-    # l = 150, as lighthouse and the DES analyses compute them; 1 = Limber
-    # at every multipole
+    # cluster_adopt_limber_cc: w_cc: 1 = Limber at every multipole, 0 = non-Limber with
+    # redshift-space distortions (the DES and des_cluster choice)
     cluster_adopt_limber_cc: 0
+    # cluster_adopt_limber_cg: w_cg: 1 = Limber at every multipole, 0 = non-Limber with
+    # redshift-space distortions (the DES and des_cluster choice)
     cluster_adopt_limber_cg: 0
+
+    # diagnostics
+    # print_datavector: write the theory data vector to print_datavector_file at
+    # every evaluation
+    print_datavector: False
+    # print_datavector_file: where the data vector is written;
+    # used only when print_datavector: True
+    print_datavector_file: "./projects/des_cluster/chains/theory_6x2pt_N.modelvector"
 
 # The amplitude cut: every lens bin i keeps (A_s/A_s,fid)(b_i/b_i,fid)^2 <= 8,
 # with A_s the primordial amplitude (sampled as As_1e9 = 10^9 A_s) and b_i the
@@ -70,6 +126,11 @@ prior:
   emulator_omegabh2_cap: "lambda omegab, H0: 0.0 if omegab*(H0/100)**2 < 0.035 else -np.inf"
   # ns inside the training box of emulmps/npce_emul and w0wa_mead2020 (metadata.joblib)
   emulator_ns_cap: "lambda ns: 0.0 if ns <= 1.0625 else -np.inf"
+  # w0 inside the range where the w0wa H(z) network of emulbaosn (BAO_SN_RES/w0wa)
+  # is accurate; the sampled prior on w stays the survey prior
+  emulator_w_cap: "lambda w: 0.0 if w >= -1.35 else -np.inf"
+  # w0 + wa inside the range where the same network is accurate
+  emulator_w0pwa_cap: "lambda w0pwa: 0.0 if w0pwa <= -0.7 else -np.inf"
   amplitude_cut: "lambda As_1e9, DES_B1_1, DES_B1_2, DES_B1_3, DES_B1_4, DES_B1_5, DES_B1_6: 0.0 if (As_1e9/2.19)*max((DES_B1_1/1.42)**2, (DES_B1_2/1.66)**2, (DES_B1_3/1.7)**2, (DES_B1_4/1.62)**2, (DES_B1_5/1.78)**2, (DES_B1_6/1.75)**2) <= 8 else -np.inf"
 
 params:
@@ -127,7 +188,8 @@ params:
   # The cold-power conversion is validated for flat LCDM.
   w0pwa:
     prior:
-      min: -3 # w0 + wa > -3: below it the early phantom regime needs a costlier CAMB
+      # w0 + wa > -3: below it the early phantom regime needs a costlier CAMB
+      min: -3
       # Exclusive w0 + wa < -0.4 in Cobaya's float64 prior.
       max: -0.40000000000000013
     ref:
@@ -173,8 +235,8 @@ theory:
     path: ./cobaya/cobaya/theories/
     provides: ['rdrag']
     extra_args:
-      file: ['external_modules/data/emultrf/BAO_SN_RES/emul_lcdm_rdrag_GP.joblib'] 
-      extra: ['external_modules/data/emultrf/BAO_SN_RES/extra_lcdm_rdrag.npy'] 
+      file: ['external_modules/data/emultrf/BAO_SN_RES/emul_lcdm_rdrag_GP.joblib']
+      extra: ['external_modules/data/emultrf/BAO_SN_RES/extra_lcdm_rdrag.npy']
       ord: [['omegabh2','omegach2']]
   emulbaosn:
     path: ./cobaya/cobaya/theories/
@@ -183,7 +245,7 @@ theory:
     extra_args:
       device: "cpu"
       file:  [None, 'external_modules/data/emultrf/BAO_SN_RES/w0wa/emul_w0wa_H.pt']
-      extra: [None, 'external_modules/data/emultrf/BAO_SN_RES/w0wa/extra_w0wa_H.npy']    
+      extra: [None, 'external_modules/data/emultrf/BAO_SN_RES/w0wa/extra_w0wa_H.npy']
       ord: [None, ['omegam','H0','w','wa']]
       extrapar: [{'MLA': 'INT', 'ZMIN' : 0.0001, 'ZMAX' : 3, 'NZ' : 600},
                  {'MLA': 'ResMLP', 'offset' : 0.0, 'INTDIM' : 4, 'NLAYER' : 6,
@@ -201,8 +263,15 @@ theory:
       cold_power: eisenstein_hu
       cold_neutrino_species: 1
       fixed_params: {mnu: 0.06}
+      # use_syren: debug switch, keep false. syren is a set of short analytic formulas for
+      # the linear P(k) (Bartlett et al. 2023, arXiv:2311.15865) and the halofit nonlinear
+      # boost (syren-halofit, Bartlett et al. 2024, arXiv:2402.17492). The emulator uses
+      # them as a baseline: each neural network learns only the small correction to syren
+      # (P = syren x exp(network output)), which is easier to learn than P(k) itself.
+      # true = skip the networks and return the bare syren formulas (debugging only)
       use_syren: False
       param_order: ["As_1e9", "ns", "H0", "omegab", "omegam", 'w', 'wa']
+
 sampler:
   mcmc:
     # ---------------------------------------------------------------------
