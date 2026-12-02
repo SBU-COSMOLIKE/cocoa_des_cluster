@@ -150,9 +150,9 @@ HIGH_ACCURACY_LIKELIHOOD = {
 # the high-accuracy settings at 50 points drawn from a prior.
 # NMODELS_CURRENT_PRIOR = True draws them from the sampled priors and the
 # joint prior cuts of the live NLA evaluation yaml of the example (the
-# "provenance" entry of EXAMPLES), with the CAMB baseline of the shared
-# check (AccuracyBoost 1.05, k_per_logint 10, kmax 10). The check runs on
-# the optical 3x2pt example only; the pair is (EXAMPLES key, plot label).
+# "provenance" entry of EXAMPLES), with that yaml's own CAMB settings. The
+# check runs on the optical 3x2pt example only; the pair is (EXAMPLES key,
+# plot label).
 NMODELS_CURRENT_PRIOR = True
 NMODELS_EXAMPLES = (("example4", "DES Cluster - 3×2pt"),)
 
