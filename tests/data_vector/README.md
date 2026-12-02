@@ -735,6 +735,37 @@ Use `--plot-only /path/to/run` to redraw a completed result. The
 
 ## FoM convergence <a name="fom-convergence"></a>
 
+**Result: which setting Fisher forecasts use.** Fisher matrices of this
+project (figures of merit, MCMC proposal covariances) use the first
+joint rung of the `--ladder` runs:
+
+| Control | Examples (MCMC) | Fisher |
+| --- | ---: | ---: |
+| CosmoLike `accuracyboost` | 1 | 2 |
+| CosmoLike `integration_accuracy` | 1 | 1 |
+| CosmoLike `nonlimber_accuracyboost` | 1 | 16 |
+| CAMB `AccuracyBoost` | 1 | 2 |
+| CAMB `k_per_logint` | 12 | 50 |
+
+Measured with the `--ladder` runs. Each run gives three FoM targets from
+one Fisher matrix: $`(w_0,w_a)`$; $`(10^9 A_s,\Omega_m)`$ with
+$`w_0,w_a`$ marginalized; and $`(10^9 A_s,\Omega_m)`$ in ΛCDM, with
+$`w_0=-1`$, $`w_a=0`$ fixed. A negative entry means the coarser setting
+overestimates the FoM. The last step, between the two highest rungs,
+decides the pass (below 1%).
+
+| Probe | FoM pair | Examples → Fisher setting | Fisher setting → next rung | Last step |
+| --- | --- | ---: | ---: | ---: |
+| 6×2pt+N | $`(w_0,w_a)`$ | pending | pending | pending |
+| 6×2pt+N | $`(10^9 A_s,\Omega_m)`$, $`w_0,w_a`$ free | pending | pending | pending |
+| 6×2pt+N | $`(10^9 A_s,\Omega_m)`$, ΛCDM | pending | pending | pending |
+
+These ladder runs are pending, so the table has no measured row yet;
+until they finish, the Fisher setting rests on the ladders of the other
+Cosmolike projects.
+
+The rest of this section explains the estimate and the commands.
+
 The figure of merit (FoM) measures how tightly the forecast constrains
 w₀ and wₐ after allowing nuisance parameters to vary. It is
 $`1/\sqrt{\det C_{w_0,w_a}}`$, where this C is the forecast parameter
@@ -744,7 +775,7 @@ and prior bounds limit the stencil positions.
 
 **Mechanism.** Compute all data-vector derivatives at the ordinary
 settings of the live `EXAMPLE_EVALUATE5.yaml`, with non-Limber early exit disabled
-throughout the baseline and both refinements. At higher accuracy, recompute
+throughout the baseline and every refinement. At higher accuracy, recompute
 only the derivatives expected to contribute most to the numerical noise.
 Use their measured noise to estimate the fractional change in FoM at each
 refinement. The step is 2.5% for nonzero parameter values, shortened at prior
@@ -794,16 +825,19 @@ checks convergence; it does not establish the absolute FoM accuracy.
 The [6×2pt+N](../../EXAMPLE_EVALUATE5.yaml) run uses CAMB with HMCode2020
 (`halofit_version: mead2020`) and one massive neutrino of 0.06 eV. All settings keep CAMB `kmax: 10`.
 
-| Setting | Default | Higher | Highest |
-| --- | ---: | ---: | ---: |
-| CosmoLike `accuracyboost` | 1 | 2 | 3 |
-| CosmoLike `integration_accuracy` | 1 | 2 | 3 |
-| CAMB `AccuracyBoost` | 1 | 2 | 3 |
-| CAMB `k_per_logint` | 12 | 50 | 75 |
+**Quick screen.** Without `--ladder`, the check runs the four settings
+below and passes when the estimated FoM change between the last two
+(Highest → Highest+1) is below 1%. It keeps the non-Limber radial boost
+at its example value, so it cannot find the Fisher setting for probes
+with galaxy clustering; it is a quick check only. The Fisher setting
+comes from the `--ladder` runs above.
 
-The check requires an estimated FoM change below 1% from the higher to
-the highest setting. The 6×2pt+N screen awaits recalculation
-with early exit disabled.
+| Control | Default | Higher | Highest | Highest+1 |
+| --- | ---: | ---: | ---: | ---: |
+| CosmoLike `accuracyboost` | 1 | 2 | 3 | 4 |
+| CosmoLike `integration_accuracy` | 1 | 2 | 3 | 3 |
+| CAMB `AccuracyBoost` | 1 | 2 | 3 | 4 |
+| CAMB `k_per_logint` | 12 | 50 | 75 | 100 |
 
 Run from `cocoa/Cocoa` in bash after [activating Cocoa](#run_tests).
 
@@ -849,6 +883,18 @@ Run from `cocoa/Cocoa` in bash after [activating Cocoa](#run_tests).
 
 The run directory contains `fisher/fom_accuracy.tsv`, the effective
 settings for each tier, and the measured and omitted columns.
+
+**Step :three:**: Run the ladders behind the Result block, one per probe,
+with fresh `--output` folders. Each run writes its rung table to
+`fisher/fom_accuracy.tsv`. The commands below use the macOS launcher; on
+Linux, use the `mpirun` options of Step :two:.
+
+- 6×2pt+N
+
+      mpirun -n 2 --bind-to none python -m mpi4py \
+        projects/des_cluster/tests/check_fom_convergence.py --mpi \
+        --ladder radial_then_joint \
+        --output projects/des_cluster/chains/fom_ladder/6x2ptN
 
 ## Appendix <a name="appendix"></a>
 

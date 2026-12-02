@@ -255,6 +255,7 @@ explained in the emulator-code README.
 - [Hybrid-emulator accuracy test](data_vector/README.md#hybrid-emulator-accuracy-test)
   covers the fixed comparison and its plots.
 - [FoM convergence](data_vector/README.md#fom-convergence)
-  checks that the estimated CAMB Fisher figure of merit of $w_0$ and
-  $w_a$ changes by less than 1% between the higher and the highest
-  numerical accuracy settings.
+  gives the numerical setting every Fisher forecast uses, measured with
+  `--ladder` runs, and a quick screen of four settings that passes when
+  the estimated Fisher figure of merit changes by less than 1% between
+  the last two.
