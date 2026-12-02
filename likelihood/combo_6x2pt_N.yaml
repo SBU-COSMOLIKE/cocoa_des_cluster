@@ -150,6 +150,11 @@ lmax: 75000
 # emulator), times accuracyboost; CosmoLike extrapolates P(k) above it. It raises
 # the camb block's kmax when larger
 kmax_boltzmann: 10.0
+# growth_k: wavenumber [1/Mpc] at which the growth factor is read, as
+# D(z)/D(0) = sqrt(P_lin(z, k)/P_lin(0, k)). With massive neutrinos and dark-energy
+# perturbations the growth depends slightly on k; 0.05/Mpc is a sub-horizon scale,
+# the one the users of D(z) (IA amplitudes, one-loop terms, halo model) describe
+growth_k: 0.05
 
 # theory route and run options
 # speed: cobaya's evaluations-per-second hint for sampler blocking
