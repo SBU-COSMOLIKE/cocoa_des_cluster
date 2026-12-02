@@ -753,7 +753,7 @@ The wrappers module drives the compiled interface through the same steps as the 
 
 # Likelihood options and nuisance parameters <a name="des_cluster_likelihood"></a>
 
-The defaults of the two likelihoods are in `likelihood/combo_4x2pt_N.yaml` and `likelihood/combo_6x2pt_N.yaml`; the examples repeat the keys discussed below. The model follows arXiv:2503.13631 (the equation numbers below are those of that paper):
+The defaults of the two likelihoods are in `likelihood/combo_4x2pt_N.yaml` and `likelihood/combo_6x2pt_N.yaml`, which list every option with a comment; the examples list only the options whose value differs from them. The model follows arXiv:2503.13631 (the equation numbers below are those of that paper):
 
 - The counts (eq. 16) use the Tinker mass function and halo bias (M200m) and a lognormal mass-observable relation (eqs. 18-19, pivot mass $5\times10^{14}\,M_\odot/h$).
 - The cluster-lensing spectrum is the sum of a two-halo term (richness-weighted cluster bias times the nonlinear matter power spectrum) and a one-halo NFW term (eq. 22). The data vector holds $\Sigma = Y\gamma_t$, the Y transform of eq. 15, which involves no critical surface density. The last angular bin of every cluster-lensing row vanishes by construction and is always masked.
