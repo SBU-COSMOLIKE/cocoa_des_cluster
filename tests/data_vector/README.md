@@ -52,6 +52,7 @@ and TATT, and their tests cover both.
     10. [The non-Limber early-exit tolerance checks](#nonlimber_tolerance)
 3. [Live radial projection accuracy](#radial_projection_accuracy)
 4. [Hybrid-emulator accuracy test](#hybrid-emulator-accuracy-test)
+    1. [Regenerating the saved reference](#fisher_reference_regeneration)
 5. [FoM convergence](#fom-convergence)
 6. [Appendix](#appendix)
     1. [FAQ: What does this project's snapshot hold?](#frozen_copy)
@@ -172,7 +173,7 @@ cover:
 | A1-A6 | `test_accuracy.py` | 4x2pt + N, 6x2pt + N, cosmic shear, 2x2pt, 3x2pt with NLA; 3x2pt with TATT | advisory: Δχ² of the default numerical settings against high-accuracy settings (no pass/fail) |
 | - | `test_accuracy_controls.py` | no model; the compiled interface alone | the integration-level range: levels in [-126, 126] run, levels outside stop with the documented error |
 | - | `test_projection_accuracy.py` | live 4x2pt + N and 6x2pt + N | each probe's radial integration multiplier moves its own block alone; CAMB and native refinement together keep Δχ² < 0.2 ([section](#radial_projection_accuracy)) |
-| - | `test_emul2.py` | hybrid-emulator 4x2pt + N benchmark | E5: emulator against CAMB at 50 broad and 25 focused fixed cosmologies, advisory ([section](#hybrid-emulator-accuracy-test)) |
+| - | `test_emul2.py` | hybrid-emulator 4x2pt + N benchmark | E5: emulator against CAMB at 50 broad and 25 focused saved cosmologies, advisory ([section](#hybrid-emulator-accuracy-test)) |
 | - | `test_validation_acceptance.py` | `validation/compare_reference.py` with stand-in tables | the reference comparison fails when a required table or thread check fails, after writing its record |
 
 **CAMB settings of the checks** <a name="camb_baseline"></a>
@@ -180,13 +181,14 @@ cover:
 The live examples, the projection accuracy checks, the hybrid-emulator
 benchmark and the default tier of the FoM convergence check use the
 CAMB settings of `EXAMPLE_EVALUATE1.yaml` and `EXAMPLE_EVALUATE2.yaml`.
-The N-random-models check uses the CAMB baseline of the shared check.
+The N-random-models check runs `EXAMPLE_EVALUATE4.yaml` as its samplers
+run it, with the same CAMB settings.
 
-| Setting | Examples and benchmarks | N-random-models check |
-| --- | ---: | ---: |
-| `AccuracyBoost` | 1.0 | 1.05 |
-| `k_per_logint` | 12 | 10 |
-| `kmax` (Mpc⁻¹) | 10 | 10 |
+| Setting | Examples, benchmarks and N-random-models check |
+| --- | ---: |
+| `AccuracyBoost` | 1.0 |
+| `k_per_logint` | 12 |
+| `kmax` (Mpc⁻¹) | 10 |
 
 ### The sector-ladder cache check (`test_cache_consistency.py`) <a name="cache_ladder"></a>
 
@@ -440,8 +442,8 @@ python -m pytest -s projects/des_cluster/tests/data_vector \
 ### N-random-models accuracy check <a name="nmodels_check"></a>
 
 [**Mechanism**](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_nmodels).
-Use NLA for optical DES Y3 3×2pt with the priors in
-`EXAMPLE_EVALUATE4.yaml`.
+Use optical DES Y3 3×2pt as `EXAMPLE_EVALUATE4.yaml` runs it in its
+samplers (IA modeling: NLA), with its priors.
 Draw 50 points over the sampled cosmological and
 nuisance parameters, starting model $`m`$ at seed $`137+m`$ with $`m=0`$
 for the first model. A draw that fails a joint prior cut is replaced
@@ -456,19 +458,29 @@ point using the [combined refinements](#accuracy_checks). The two vectors
 share the survey mask and covariance. The measured Δχ² values are
 reported against the advisory target of 0.2.
 
+The ordinary prediction keeps the CAMB settings of the evaluation YAML,
+as its samplers run them:
+
 | Ordinary CAMB control | Value |
 | --- | ---: |
-| `AccuracyBoost` | 1.05 |
-| `k_per_logint` | 10 |
+| `AccuracyBoost` | 1.0 |
+| `k_per_logint` | 12 |
 | Requested `kmax` (Mpc⁻¹) | 10 |
 
 The effective ordinary cutoff is 10 Mpc⁻¹.
-The pushed model requests `kmax: 50` Mpc⁻¹ in CAMB and reaches 120 Mpc⁻¹
-because CosmoLike requests power to `kmax_boltzmann × accuracyboost`.
+The pushed model takes each numerical CAMB control as the larger of the
+example's value and the pushed one, so it never lowers a control. It
+requests `kmax: 50` Mpc⁻¹ in CAMB and reaches 120 Mpc⁻¹ because
+CosmoLike requests power to `kmax_boltzmann × accuracyboost`.
 
 `tests/frozen/nmodels_example4.npz` stores the accepted points, the
 pushed predictions and the masked precision. Each test run evaluates
 the ordinary predictions and reads that saved file.
+
+Pending (regeneration): the counts and the figure below were measured
+with the earlier ordinary side (NLA with CAMB `AccuracyBoost: 1.05`,
+`k_per_logint: 10` and `kmax: 10`), not with the example as its samplers
+run it.
 
 All 50 predictions exceeded the target. The smallest Δχ² was 81,
 the median was 1.9×10³ and the largest was 1.1×10⁴ at seed 165.
@@ -667,7 +679,22 @@ its matched ΛCDM cosmology at $k=0.05\,\mathrm{Mpc}^{-1}$.
 | Early-time dark-energy equation of state | w₀ + wₐ < −0.4 |
 | Physical baryon density | Ωb (H₀ / 100)² < 0.035 |
 
-The fixed model tables intersect these limits with the project priors.
+The benchmark also carries the support caps of the EMUL2 examples, and
+the test folds them into the same box:
+
+    emulator_ns_cap:     ns <= 1.0625
+    emulator_w_cap:      w0 >= -1.35
+    emulator_w0pwa_cap:  w0 + wa <= -0.7
+
+The Fisher matrix, its bounded samples, the contours and the focused
+points therefore stay inside the emulator range. Other sampled
+coordinates retain the project priors. A supplied point table with a row
+outside the box, caps included, is refused. Rows outside the other EMUL2
+support cuts, or with CAMB $`\sigma_8`$ outside $`[0.6, 1.0]`$, are
+listed as not scored; random and focused draws outside them are drawn
+again.
+
+The saved model tables intersect these limits with the project priors.
 2/50 broad and 1/25 focused points extend beyond the common observed
 $n_s$ extrema of the two installed scalers. These are coordinate bounds.
 
@@ -681,7 +708,10 @@ The plot shows 50 broad draws as open symbols and 25 focused draws as filled
 symbols. Solid and dashed curves enclose 68% and 95% of the saved bounded,
 nuisance-marginalized Fisher distribution.
 
-All 75 comparisons gave finite distances.
+All 75 comparisons gave finite distances. That result and the figure
+below come from the saved tables, which E5 refuses until they are
+regenerated (see the physics guard below); their rerun is pending
+(regeneration).
 
 ![DES Cluster - 4×2pt+N](figures/emulator_precision_w0wa.png)
 
@@ -689,6 +719,21 @@ All 75 comparisons gave finite distances.
 
 The [saved CPL inputs](../fisher_reference/w0wa/) record both tables, numerical
 settings, mask, priors and ordinary CAMB Fisher geometry.
+
+**Physics guard.** The benchmark carries the CAMB block of its example:
+plain `mead2020` with `nnu: 3.046` and `standard_neutrino_neff: 3.046`.
+Before any model is built, E5, the [FoM screen](#fom-convergence) and the
+[regeneration](#fisher_reference_regeneration) refuse the benchmark if its
+CAMB block differs. E5 also refuses a saved reference, or a focused
+table taken from one, whose recorded physics differs or is missing. The
+error names the file, each difference and the regeneration command.
+
+> [!NOTE]
+> The saved reference in `tests/fisher_reference/w0wa/` records no
+> physics, and its tables hold points with $`n_s > 1.0625`$. E5
+> refuses it, with or without `--no-fisher`, until it is regenerated;
+> see
+> [Regenerating the saved reference](#fisher_reference_regeneration).
 
 ### Running the comparison
 
@@ -732,6 +777,39 @@ Cocoa.
 Use `--plot-only /path/to/run` to redraw a completed result. The
 [archived ΛCDM figure](figures/emulator_precision.png) belongs to the
 ΛCDM version of this benchmark.
+
+### Regenerating the saved reference <a name="fisher_reference_regeneration"></a>
+
+`check_fom_convergence.py --save-fisher-contours` rebuilds the saved
+reference of the CPL benchmark. It runs the [quick FoM screen](#fom-convergence)
+and then draws both point tables anew:
+
+| Table | How the run draws it |
+| --- | --- |
+| `prior_50.txt` | 50 uniform draws, seed 137, inside the test box (support caps included), with $`\Omega_b h^2 < 0.035`$, inside the EMUL2 support cuts and with CAMB $`\sigma_8`$ in $`[0.6, 1.0]`$ |
+| `focused_25.txt` | 25 draws from the bounded samples of the new Fisher matrix, seed 10137 |
+
+`reference.json` records the physics of the run and how both tables were
+drawn. The run refuses `--ladder` and does not use a `--points` or
+`--local-points` table. E5 comparisons read the saved tables; only this
+run replaces them.
+
+Use the activated `Cocoa/` directory and the thread settings of
+[FoM convergence](#fom-convergence). The commands below use the macOS
+launcher; on Linux, use the `mpirun` options of that section.
+
+**Step :one:** Compute a candidate reference.
+
+      mpirun -n 2 --bind-to none python -m mpi4py \
+        projects/des_cluster/tests/check_fom_convergence.py --mpi \
+        --save-fisher-contours \
+        --output projects/des_cluster/chains/fisher_reference_candidate/w0wa
+
+The run writes the candidate to `reference/` inside the output folder;
+`tests/fisher_reference/` is not changed.
+
+**Step :two:** Review the candidate's tables and contours, then replace
+the files of `tests/fisher_reference/w0wa/` with them.
 
 ## FoM convergence <a name="fom-convergence"></a>
 
@@ -849,6 +927,16 @@ below and passes when the estimated FoM change between the last two
 at its example value, so it cannot find the Fisher setting for probes
 with galaxy clustering; it is a quick check only. The Fisher setting
 comes from the `--ladder` runs above.
+
+Right after Default, the screen (and every `--ladder` run) computes
+"MCMC (as run)": the full Fisher matrix at the example settings with the
+yaml's non-Limber early exit, as an MCMC runs them. Its row in
+`fom_accuracy.tsv` gives the exact FoM ratio to Default for each target
+and has no verdict. The row is the Default calculation, not recomputed,
+where the early exit cannot act: cosmic shear alone, Fourier-space
+spectra, or a benchmark with both tolerances at 0;
+the row says which. The screen reports the three targets of the Result
+block and passes only when every target passes.
 
 | Control | Default | Higher | Highest | Highest+1 |
 | --- | ---: | ---: | ---: | ---: |

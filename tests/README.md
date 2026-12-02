@@ -253,9 +253,13 @@ dark energy. The actual provider option and its field/state tests are
 explained in the emulator-code README.
 
 - [Hybrid-emulator accuracy test](data_vector/README.md#hybrid-emulator-accuracy-test)
-  covers the fixed comparison and its plots.
+  covers the comparison at the saved cosmologies and its plots. It refuses the saved reference
+  until they are
+  [regenerated](data_vector/README.md#fisher_reference_regeneration)
+  at the examples' physics.
 - [FoM convergence](data_vector/README.md#fom-convergence)
   gives the numerical setting every Fisher forecast uses, measured with
-  `--ladder` runs, and a quick screen of four settings that passes when
-  the estimated Fisher figure of merit changes by less than 1% between
-  the last two.
+  `--ladder` runs, and a quick screen: the example settings as an MCMC
+  runs them, then four settings, passing when each of the three
+  estimated Fisher figures of merit changes by less than 1% between the
+  last two.
