@@ -271,8 +271,7 @@ def configure(**overrides):
     if "nonlimber_zmax" in overrides:
         endpoint = float(overrides["nonlimber_zmax"])
         if not np.isfinite(endpoint) or endpoint < 4.0:
-            raise ValueError(
-                f"nonlimber_zmax = {endpoint}; choose a finite value >= 4.0")
+            raise ValueError(f"nonlimber_zmax = {endpoint}; choose a finite value >= 4.0")
 
     if overrides.get("photoz_histogram_akima", 0) not in (0, 1):
         raise ValueError("photoz_histogram_akima must be 0 or 1")
@@ -281,13 +280,18 @@ def configure(**overrides):
         if name not in _CONFIG:
             raise KeyError(
                 f"configure() got unknown option '{name}'; valid options: "
-                + ", ".join(sorted(_CONFIG)))
+                + ", ".join(sorted(_CONFIG)),
+            )
         _CONFIG[name] = value
     if "nonlimber_zmax" in overrides:
         ci.init_nonlimber_zmax(zmax=endpoint)
 
 
-def _ini_list(ini, key, tp):
+def _ini_list(
+    ini,  # getdist IniFile holding the .dataset entries
+    key,  # the entry name
+    tp,   # conversion applied to each piece (float or int)
+):
     """Read one list-valued .dataset entry, e.g. `richness_edges = 20, 30, 45`.
 
     Commas become spaces, the text is split at whitespace, and the list
@@ -322,7 +326,11 @@ def _vector(x):
     return np.array(x, dtype=np.float64)
 
 
-def init_cosmolike(CLprobe="6x2pt_N", with_data=False, lmax=None):
+def init_cosmolike(
+    CLprobe="6x2pt_N",  # probe name of ci.init_probes_cluster ("6x2pt_N", ...)
+    with_data=False,    # True also loads covariance, mask and data vector
+    lmax=None,          # base lmax of the C_ell tables; None = _CONFIG
+):
     """One-time interface setup, in the order the likelihood runs it.
 
     The init chain of likelihood/_cosmolike_prototype_base.py
@@ -355,8 +363,7 @@ def init_cosmolike(CLprobe="6x2pt_N", with_data=False, lmax=None):
     """
     if lmax is None:
         lmax = _CONFIG["lmax"]
-    ini = IniFile(os.path.normpath(
-        os.path.join(_CONFIG["path"], _CONFIG["data_file"])))
+    ini = IniFile(os.path.normpath(os.path.join(_CONFIG["path"], _CONFIG["data_file"])))
 
     _DATASET.clear()
     _DATASET.update(
@@ -366,37 +373,60 @@ def init_cosmolike(CLprobe="6x2pt_N", with_data=False, lmax=None):
         lens_ntomo=int(ini.int("lens_ntomo")),
         source_ntomo=int(ini.int("source_ntomo")),
         cluster_ntomo=int(ini.int("cluster_ntomo")),
-        cluster_zbin_edges=np.array(_ini_list(ini, "cluster_zbin_edges", float)),
-        richness_edges=np.array(_ini_list(ini, "richness_edges", float)),
+        cluster_zbin_edges=np.array(
+            _ini_list(
+                ini,
+                "cluster_zbin_edges",
+                float,
+            ),
+        ),
+        richness_edges=np.array(
+            _ini_list(
+                ini,
+                "richness_edges",
+                float,
+            ),
+        ),
         survey_area_deg2=ini.float("survey_area_deg2"),
-        cg_lens_bins=_ini_list(ini, "cg_lens_bins", int))
+        cg_lens_bins=_ini_list(
+            ini,
+            "cg_lens_bins",
+            int,
+        ),
+    )
 
     ci.initial_setup()
     ci.init_nonlimber_zmax(zmax=float(_CONFIG["nonlimber_zmax"]))
     ci.init_nonlimber_tolerance(
         gg_tol=float(_CONFIG["nonlimber_tolerance_gg"]),
-        gs_tol=float(_CONFIG["nonlimber_tolerance_gs"]))
+        gs_tol=float(_CONFIG["nonlimber_tolerance_gs"]),
+    )
     ci.init_lmax_nonlimber(lmax=int(_CONFIG["lmax_nonlimber"]))
     ci.init_nonlimber_accuracy_boost(
-        nonlimber_boost=float(_CONFIG["nonlimber_accuracyboost"]))
+        nonlimber_boost=float(_CONFIG["nonlimber_accuracyboost"]),
+    )
     ci.init_lowrank_nonlimber_gg(
         flag=int(_CONFIG["nonlimber_lowrank_gg"]),
         nrank=int(_CONFIG["nonlimber_lowrank_rank"]),
-        lmax=int(_CONFIG["nonlimber_lowrank_lmax"]))
+        lmax=int(_CONFIG["nonlimber_lowrank_lmax"]),
+    )
     ci.reset_cluster()  # cluster defaults + fresh cluster cache keys
     ci.init_probes_cluster(possible_probes=CLprobe)
-    ci.init_binning(_DATASET["ntheta"],
-                    _DATASET["theta_min_arcmin"],
-                    _DATASET["theta_max_arcmin"])
+    ci.init_binning(
+        _DATASET["ntheta"],
+        _DATASET["theta_min_arcmin"],
+        _DATASET["theta_max_arcmin"],
+    )
     ci.set_log_level_info()
     ci.init_photoz_histogram_akima(
         enabled=int(_CONFIG["photoz_histogram_akima"]),
-        preparation_factor=int(_CONFIG["photoz_histogram_akima_factor"]))
+        preparation_factor=int(_CONFIG["photoz_histogram_akima_factor"]),
+    )
     ci.init_photoz_conventions(
         interpolation_type=int(_CONFIG["photoz_interpolation_type"]),
-        zmid_convention=int(_CONFIG["photoz_zmid_convention"]))
-    ci.init_fpt_internal_boost(
-        internal_boost=float(_CONFIG["internal_accuracyboost"]))
+        zmid_convention=int(_CONFIG["photoz_zmid_convention"]),
+    )
+    ci.init_fpt_internal_boost(internal_boost=float(_CONFIG["internal_accuracyboost"]))
     ci.init_adopt_limber_gs(adopt_limber_gs=int(_CONFIG["adopt_limber_gs"]))
     ci.init_adopt_limber_gg(adopt_limber_gg=int(_CONFIG["adopt_limber_gg"]))
     ci.init_include_HOD_GX(include_HOD_GX=int(_CONFIG["include_HOD_GX"]))
@@ -405,53 +435,64 @@ def init_cosmolike(CLprobe="6x2pt_N", with_data=False, lmax=None):
     ci.init_ntable_lmax(lmax=int(lmax))
     ci.init_accuracy_boost(
         accuracy_boost=float(_CONFIG["accuracyboost"]),
-        integration_accuracy=int(_CONFIG["integration_accuracy"]))
+        integration_accuracy=int(_CONFIG["integration_accuracy"]),
+    )
     ci.init_cosmo_runmode(is_linear=False)
     ci.init_redshift_distributions_from_files(
         lens_multihisto_file=ini.relativeFileName('nz_lens_file'),
         lens_ntomo=_DATASET["lens_ntomo"],
         source_multihisto_file=ini.relativeFileName('nz_source_file'),
-        source_ntomo=_DATASET["source_ntomo"])
+        source_ntomo=_DATASET["source_ntomo"],
+    )
 
     # cluster model, richness bins, selection kernels and pairs: they
     # fix the block sizes of the joint vector (init_cluster_related of
     # the likelihood)
     # survey area (deg^2) of the counts, eq (16); sigma_e is read only
     # by the covariance code
-    ci.init_survey_parameters(surveyname="DES",
-                              area=_DATASET["survey_area_deg2"],
-                              sigma_e=ini.float("sigma_e", 0.0))
+    ci.init_survey_parameters(
+        surveyname="DES",
+        area=_DATASET["survey_area_deg2"],
+        sigma_e=ini.float("sigma_e", 0.0),
+    )
     ci.init_cluster_model(
         mor_model=0,  # lognormal, eqs (18)-(19)
         kernel_mode=int(_CONFIG["cluster_kernel_mode"]),
         selection_model=int(_CONFIG["cluster_selection_model"]),
         ytransform=int(_CONFIG["cluster_ytransform"]),
         include_ia=int(_CONFIG["cluster_include_ia"]),
-        magnification=float(_CONFIG["cluster_magnification"]))
-    ci.init_cluster_hmf_alpha_mode(
-        hmf_alpha_mode=int(_CONFIG["cluster_hmf_alpha_mode"]))
+        magnification=float(_CONFIG["cluster_magnification"]),
+    )
+    ci.init_cluster_hmf_alpha_mode(hmf_alpha_mode=int(_CONFIG["cluster_hmf_alpha_mode"]))
     ci.init_cluster_adopt_limber(
         adopt_limber_cc=int(_CONFIG["cluster_adopt_limber_cc"]),
-        adopt_limber_cg=int(_CONFIG["cluster_adopt_limber_cg"]))
+        adopt_limber_cg=int(_CONFIG["cluster_adopt_limber_cg"]),
+    )
     ci.init_cluster_richness_bins(
         lambda_min=_DATASET["richness_edges"][:-1].copy(),
-        lambda_max=_DATASET["richness_edges"][1:].copy())
+        lambda_max=_DATASET["richness_edges"][1:].copy(),
+    )
     # columns: z, then <phi_i|z> of each cluster redshift bin
     nz_cluster = np.loadtxt(ini.relativeFileName('nz_cluster_file'))
     ci.set_cluster_zdist(
         nofz=nz_cluster,
         zbin_min=_DATASET["cluster_zbin_edges"][:-1].copy(),
-        zbin_max=_DATASET["cluster_zbin_edges"][1:].copy())
+        zbin_max=_DATASET["cluster_zbin_edges"][1:].copy(),
+    )
     ci.init_cluster_pairs(cg_lens_bin=_DATASET["cg_lens_bins"])
 
     if with_data:
-        ci.init_data_cluster(ini.relativeFileName('cov_file'),
-                             ini.relativeFileName('mask_file'),
-                             ini.relativeFileName('data_file'))
+        ci.init_data_cluster(
+            ini.relativeFileName('cov_file'),
+            ini.relativeFileName('mask_file'),
+            ini.relativeFileName('data_file'),
+        )
 
-    ci.init_IA(ia_model=int(_CONFIG["IA_model"]),
-               ia_redshift_evolution=int(_CONFIG["IA_redshift_evolution"]),
-               ia_code=int(_CONFIG["IA_code"]))
+    ci.init_IA(
+        ia_model=int(_CONFIG["IA_model"]),
+        ia_redshift_evolution=int(_CONFIG["IA_redshift_evolution"]),
+        ia_code=int(_CONFIG["IA_code"]),
+    )
     ci.init_bias(bias_model=_CONFIG["bias_model"])
     return ini
 
@@ -494,7 +535,11 @@ def _camb_cosmology(**kwargs):
     return _CAMB_CACHE["value"]
 
 
-def _apply_baryon_suppression(lnPNL, z_interp_2D, sup):
+def _apply_baryon_suppression(
+    lnPNL,        # ln P_nonlinear flattened (n_z*n_k entries)
+    z_interp_2D,  # the n_z redshift nodes of the table
+    sup,          # {z node: S over the n_k wavenumbers}
+):
     """Returns a copy of the nonlinear ln P table with ln S(k, z) added.
 
     This is the operation the likelihood applies when
@@ -535,13 +580,15 @@ def _apply_baryon_suppression(lnPNL, z_interp_2D, sup):
                 f"sup has no suppression at z = {float(z_val)!r}, a node of "
                 "the CAMB redshift grid; compute sup with "
                 "get_baryon_suppression on the z_grid that compute_probes "
-                "returns (the lookup needs exactly equal redshifts)")
+                "returns (the lookup needs exactly equal redshifts)",
+            )
         suppression = np.asarray(sup[z_val])
         if not (np.all(np.isfinite(suppression)) and np.all(suppression > 0.0)):
             raise ValueError(
                 f"sup at z = {float(z_val)!r} holds a value of S that is not "
                 "positive and finite; ln S needs 0 < S < infinity: check "
-                "the feedback parameters handed to get_baryon_suppression")
+                "the feedback parameters handed to get_baryon_suppression",
+            )
     # a private copy of ln P_nonlinear, modified in place below
     lnPNL = np.array(lnPNL, copy=True)
     for i, z_val in enumerate(z_interp_2D):
@@ -553,14 +600,40 @@ def _apply_baryon_suppression(lnPNL, z_interp_2D, sup):
     return lnPNL
 
 
-def _set_state(omegam, omegab, H0, ns, As_1e9, w, w0pwa, mnu,
-               AccuracyBoost, kmax, k_per_logint, CAMBAccuracyBoost,
-               CLAccuracyBoost, CLIntegrationAccuracy, non_linear_emul,
-               binning=None, M=None, shear_photoz_bias=None,
-               A1=None, A2=None, BTA=None,
-               lens_photoz_bias=None, lens_photoz_stretch=None,
-               B1=None, B2=None, B_MAG=None, B3nl=None, BK=None, PM=None,
-               MOR=None, SEL=None, sup=None):
+def _set_state(
+    omegam,                    # total matter density today, Omega_m
+    omegab,                    # baryon density today, Omega_b
+    H0,                        # Hubble constant today [km/s/Mpc]
+    ns,                        # primordial spectral index, n_s
+    As_1e9,                    # 10^9 A_s, primordial amplitude
+    w,                         # dark-energy equation of state today, w0
+    w0pwa,                     # w0 + wa (equal to w when wa = 0)
+    mnu,                       # sum of the neutrino masses [eV]
+    AccuracyBoost,             # overall accuracy multiplier (CAMB and CosmoLike)
+    kmax,                      # largest wavenumber of the CAMB P(k) table [1/Mpc]
+    k_per_logint,              # CAMB wavenumbers per log interval
+    CAMBAccuracyBoost,         # CAMB accuracy multiplier
+    CLAccuracyBoost,           # CosmoLike table-density multiplier
+    CLIntegrationAccuracy,     # CosmoLike integration-accuracy level
+    non_linear_emul,           # nonlinear P(k): 1 = EE2, 2 = halofit
+    binning=None,              # (ntheta, theta_min, theta_max); None = dataset's
+    M=None,                    # shear calibration m per source bin; None = fiducial
+    shear_photoz_bias=None,    # source photo-z shifts per bin; None = fiducial
+    A1=None,                   # IA amplitude slots; None = A1_FID
+    A2=None,                   # TATT tidal-torquing slots; None = A2_FID
+    BTA=None,                  # TATT density-weighting slots b_TA; None = BTA_FID
+    lens_photoz_bias=None,     # lens photo-z shifts per bin; None = fiducial
+    lens_photoz_stretch=None,  # lens photo-z stretches, one per bin; None = fiducial
+    B1=None,                   # linear galaxy bias b1 per lens bin; None = B1_FID
+    B2=None,                   # second-order bias b2 per lens bin; None = zeros
+    B_MAG=None,                # magnification bias per lens bin; None = BMAG_FID
+    B3nl=None,                 # third-order nonlocal bias per lens bin; None = zeros
+    BK=None,                   # k^2 (derivative) bias per lens bin; None = zeros
+    PM=None,                   # point-mass amplitudes per lens bin; None = PM_FID
+    MOR=None,                  # mass-observable relation [ln lambda_0, A, sigma, B]
+    SEL=None,                  # selection bias [b_s1, b_s2, r_0 (Mpc/h), s3]
+    sup=None,                  # baryon suppression {z: S over k}, or None
+):
     """Runs CAMB and pushes one complete state into the interface.
 
     This is the body every wrapper shares: the accuracy folds and
@@ -606,22 +679,42 @@ def _set_state(omegam, omegab, H0, ns, As_1e9, w, w0pwa, mnu,
       the redshift grid.
     """
     ci.init_nonlimber_zmax(zmax=float(_CONFIG["nonlimber_zmax"]))
-    (log10k_interp_2D, z_interp_2D, lnPL, lnPNL,
-     G_growth, z_growth, z_interp_1D, chi,
-     omegan2, lnPL_cb) = _camb_cosmology(
-        omegam=omegam, omegab=omegab, H0=H0, ns=ns, As_1e9=As_1e9,
-        w=w, w0pwa=w0pwa, mnu=mnu, AccuracyBoost=AccuracyBoost,
-        kmax=kmax, k_per_logint=k_per_logint,
+    (
+        log10k_interp_2D,
+        z_interp_2D,
+        lnPL,
+        lnPNL,
+        G_growth,
+        z_growth,
+        z_interp_1D,
+        chi,
+        omegan2,
+        lnPL_cb,
+    ) = _camb_cosmology(
+        omegam=omegam,
+        omegab=omegab,
+        H0=H0,
+        ns=ns,
+        As_1e9=As_1e9,
+        w=w,
+        w0pwa=w0pwa,
+        mnu=mnu,
+        AccuracyBoost=AccuracyBoost,
+        kmax=kmax,
+        k_per_logint=k_per_logint,
         CAMBAccuracyBoost=CAMBAccuracyBoost,
         CLAccuracyBoost=CLAccuracyBoost,
-        non_linear_emul=non_linear_emul)
+        non_linear_emul=non_linear_emul,
+    )
     if sup is not None:
         # only the nonlinear table changes: lnPL and lnPL_cb, the linear
         # spectra of the halo model and the cluster counts, stay as CAMB
         # returned them
-        lnPNL = _apply_baryon_suppression(lnPNL=lnPNL,
-                                          z_interp_2D=z_interp_2D,
-                                          sup=sup)
+        lnPNL = _apply_baryon_suppression(
+            lnPNL=lnPNL,
+            z_interp_2D=z_interp_2D,
+            sup=sup,
+        )
     # CAMB (and other libraries) may call omp_set_num_threads: restore
     # the thread count of cosmolike's parallel regions, as the
     # likelihood does before every interface call
@@ -631,27 +724,27 @@ def _set_state(omegam, omegab, H0, ns, As_1e9, w, w0pwa, mnu,
     # overall boost multiplies the cosmolike boost, and the integration
     # accuracy and the C_ell table length grow with it
     CLAccuracyBoost = CLAccuracyBoost * AccuracyBoost
-    CLIntegrationAccuracy = max(
-        0, CLIntegrationAccuracy + abs(3*(CLAccuracyBoost - 1.0)))
-    ci.init_ntable_lmax(
-        lmax=int(_CONFIG["lmax"] + 20000*(CLAccuracyBoost - 1)))
+    CLIntegrationAccuracy = max(0, CLIntegrationAccuracy + abs(3*(CLAccuracyBoost - 1.0)))
+    ci.init_ntable_lmax(lmax=int(_CONFIG["lmax"] + 20000*(CLAccuracyBoost - 1)))
     # init_accuracy_boost sets the C-FAST-PT internal grid to the accuracy
     # boost times the internal boost it saw at its first call in the
     # process (init_cosmolike sets that one first). Called after it,
     # init_fpt_internal_boost would overwrite the product with the bare
     # internal boost, so the order is the likelihood's: internal boost,
     # then accuracy boost.
-    ci.init_fpt_internal_boost(
-        internal_boost=float(_CONFIG["internal_accuracyboost"]))
+    ci.init_fpt_internal_boost(internal_boost=float(_CONFIG["internal_accuracyboost"]))
     ci.init_accuracy_boost(
         accuracy_boost=CLAccuracyBoost,
-        integration_accuracy=int(CLIntegrationAccuracy))
+        integration_accuracy=int(CLIntegrationAccuracy),
+    )
     ci.init_photoz_histogram_akima(
         enabled=int(_CONFIG["photoz_histogram_akima"]),
-        preparation_factor=int(_CONFIG["photoz_histogram_akima_factor"]))
+        preparation_factor=int(_CONFIG["photoz_histogram_akima_factor"]),
+    )
     ci.init_photoz_conventions(
         interpolation_type=int(_CONFIG["photoz_interpolation_type"]),
-        zmid_convention=int(_CONFIG["photoz_zmid_convention"]))
+        zmid_convention=int(_CONFIG["photoz_zmid_convention"]),
+    )
     if binning is None:
         binning = (_DATASET["ntheta"], _DATASET["theta_min_arcmin"],
                    _DATASET["theta_max_arcmin"])
@@ -659,59 +752,85 @@ def _set_state(omegam, omegab, H0, ns, As_1e9, w, w0pwa, mnu,
     # of angular bins and the table key, not by the angular range: the
     # new key drawn by init_accuracy_boost above is what makes a new
     # range with the same number of bins take effect
-    ci.init_binning(int(binning[0]), binning[1], binning[2])
+    ci.init_binning(
+        int(binning[0]),
+        binning[1],
+        binning[2],
+    )
     ci.init_bias(bias_model=_CONFIG["bias_model"])
 
     # Halo statistics need the cold spectrum at every redshift, together
     # with Omega_nu h^2 for their cold-matter mass-radius relation.
-    ci.set_cosmology(omegam=omegam,
-                     omegab=omegab,
-                     H0=H0,
-                     log10k_2D=log10k_interp_2D,
-                     z_2D=z_interp_2D,
-                     lnP_linear=lnPL,
-                     lnP_nonlinear=lnPNL,
-                     G=G_growth,
-                     z_G=z_growth,
-                     z_1D=z_interp_1D,
-                     chi=chi,
-                     omegan2=omegan2,
-                     lnP_linear_cb=lnPL_cb)
+    ci.set_cosmology(
+        omegam=omegam,
+        omegab=omegab,
+        H0=H0,
+        log10k_2D=log10k_interp_2D,
+        z_2D=z_interp_2D,
+        lnP_linear=lnPL,
+        lnP_nonlinear=lnPNL,
+        G=G_growth,
+        z_G=z_growth,
+        z_1D=z_interp_1D,
+        chi=chi,
+        omegan2=omegan2,
+        lnP_linear_cb=lnPL_cb,
+    )
 
     # lens, source and cluster nuisances, in the likelihood's order
     ci.set_point_mass(PMV=PM_FID if PM is None else PM)
-    ci.set_nuisance_bias(B1=B1_FID if B1 is None else B1,
-                         B2=ZEROS6 if B2 is None else B2,
-                         B_MAG=BMAG_FID if B_MAG is None else B_MAG,
-                         B3nl=ZEROS6 if B3nl is None else B3nl,
-                         BK=ZEROS6 if BK is None else BK)
+    ci.set_nuisance_bias(
+        B1=B1_FID if B1 is None else B1,
+        B2=ZEROS6 if B2 is None else B2,
+        B_MAG=BMAG_FID if B_MAG is None else B_MAG,
+        B3nl=ZEROS6 if B3nl is None else B3nl,
+        BK=ZEROS6 if BK is None else BK,
+    )
     ci.set_nuisance_clustering_photoz(
         bias=LENS_PHOTOZ_FID if lens_photoz_bias is None else lens_photoz_bias,
         stretch=(LENS_STRETCH_FID if lens_photoz_stretch is None
-                 else lens_photoz_stretch))
+                 else lens_photoz_stretch),
+    )
     ci.set_nuisance_shear_calib(M=M_FID if M is None else M)
     ci.set_nuisance_shear_photoz(
         bias=SHEAR_PHOTOZ_FID if shear_photoz_bias is None
-        else shear_photoz_bias)
-    ci.set_nuisance_ia(A1=A1_FID if A1 is None else A1,
-                       A2=A2_FID if A2 is None else A2,
-                       B_TA=BTA_FID if BTA is None else BTA)
+        else shear_photoz_bias,
+    )
+    ci.set_nuisance_ia(
+        A1=A1_FID if A1 is None else A1,
+        A2=A2_FID if A2 is None else A2,
+        B_TA=BTA_FID if BTA is None else BTA,
+    )
     ci.set_nuisance_cluster_mor(MOR=MOR_FID if MOR is None else MOR)
-    ci.set_nuisance_cluster_selection(
-        SEL=SELECTION_FID if SEL is None else SEL)
+    ci.set_nuisance_cluster_selection(SEL=SELECTION_FID if SEL is None else SEL)
     ci.reset_bary_struct()
     # the grids of the tables just installed: compute_probes hands them
     # on to get_baryon_suppression
     return (z_interp_2D, log10k_interp_2D)
 
 
-def _state(ntheta=None, theta_min_arcmin=None, theta_max_arcmin=None,
-           omegam=omegam, omegab=omegab, H0=H0, ns=ns, As_1e9=As_1e9,
-           w=w, w0pwa=w0pwa, mnu=mnu,
-           AccuracyBoost=1.0, kmax=10.0, k_per_logint=12,
-           CAMBAccuracyBoost=1.0, CLAccuracyBoost=None,
-           CLIntegrationAccuracy=None, non_linear_emul=None, sup=None,
-           **nuisance):
+def _state(
+    ntheta=None,                 # number of log-spaced angular bins; None = dataset's
+    theta_min_arcmin=None,       # smallest angular bin edge [arcmin]; None = dataset's
+    theta_max_arcmin=None,       # largest angular bin edge [arcmin]; None = dataset's
+    omegam=omegam,               # total matter density today, Omega_m
+    omegab=omegab,               # baryon density today, Omega_b
+    H0=H0,                       # Hubble constant today [km/s/Mpc]
+    ns=ns,                       # primordial spectral index, n_s
+    As_1e9=As_1e9,               # 10^9 A_s, primordial amplitude
+    w=w,                         # dark-energy equation of state today, w0
+    w0pwa=w0pwa,                 # w0 + wa (equal to w when wa = 0)
+    mnu=mnu,                     # sum of the neutrino masses [eV]
+    AccuracyBoost=1.0,           # overall accuracy multiplier (CAMB and CosmoLike)
+    kmax=10.0,                   # largest wavenumber of the CAMB P(k) table [1/Mpc]
+    k_per_logint=12,             # CAMB wavenumbers per log interval
+    CAMBAccuracyBoost=1.0,       # CAMB accuracy multiplier
+    CLAccuracyBoost=None,        # CosmoLike table-density multiplier; None = _CONFIG
+    CLIntegrationAccuracy=None,  # CosmoLike integration level; None = _CONFIG
+    non_linear_emul=None,        # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
+    sup=None,                    # baryon suppression {z: S over k}, or None
+    **nuisance,                  # nuisance vectors of _set_state (M, A1, B1, MOR, ...)
+):
     """The keyword interface every public wrapper shares.
 
     Fills the defaults that live in _CONFIG or in the dataset and
@@ -753,10 +872,26 @@ def _state(ntheta=None, theta_min_arcmin=None, theta_max_arcmin=None,
                 else theta_min_arcmin),
                (_DATASET["theta_max_arcmin"] if theta_max_arcmin is None
                 else theta_max_arcmin))
-    return _set_state(omegam, omegab, H0, ns, As_1e9, w, w0pwa, mnu,
-                      AccuracyBoost, kmax, k_per_logint, CAMBAccuracyBoost,
-                      CLAccuracyBoost, CLIntegrationAccuracy,
-                      non_linear_emul, binning=binning, sup=sup, **nuisance)
+    return _set_state(
+        omegam,
+        omegab,
+        H0,
+        ns,
+        As_1e9,
+        w,
+        w0pwa,
+        mnu,
+        AccuracyBoost,
+        kmax,
+        k_per_logint,
+        CAMBAccuracyBoost,
+        CLAccuracyBoost,
+        CLIntegrationAccuracy,
+        non_linear_emul,
+        binning=binning,
+        sup=sup,
+        **nuisance,
+    )
 
 
 # ----------------------------------------------------------------------
@@ -818,7 +953,11 @@ def sigma_cluster(**kwargs):
             np.array(ci.w_sigma_cluster_tomo()))
 
 
-def w_cc(selection_bias=False, limber=None, **kwargs):
+def w_cc(
+    selection_bias=False,  # True multiplies by B(theta)^2 (selection bias)
+    limber=None,           # None = configured; 1 = Limber, 0 = non-Limber + RSD
+    **kwargs,              # binning, cosmology, accuracy, nuisance args of _state
+):
     """Cluster-cluster angular correlation w_cc on the theta grid.
 
     Arguments:
@@ -850,7 +989,11 @@ def w_cc(selection_bias=False, limber=None, **kwargs):
     return (np.array(ci.get_binning_real_space()), wcc)
 
 
-def w_cg(selection_bias=False, limber=None, **kwargs):
+def w_cg(
+    selection_bias=False,  # True multiplies by B(theta) (selection bias)
+    limber=None,           # None = configured; 1 = Limber, 0 = non-Limber + RSD
+    **kwargs,              # binning, cosmology, accuracy, nuisance args of _state
+):
     """Cluster x galaxy angular correlation w_cg on the theta grid.
 
     Arguments:
@@ -885,7 +1028,10 @@ def w_cg(selection_bias=False, limber=None, **kwargs):
 # ----------------------------------------------------------------------
 # Cluster observables (Fourier space, Limber)
 # ----------------------------------------------------------------------
-def C_cs_tomo_limber(ell, **kwargs):
+def C_cs_tomo_limber(
+    ell,       # 1D array of multipoles
+    **kwargs,  # cosmology, accuracy and nuisance arguments of _state
+):
     """Cluster-lensing spectra C_cs at multipoles ell (exact Limber).
 
     Arguments:
@@ -899,7 +1045,10 @@ def C_cs_tomo_limber(ell, **kwargs):
     return np.array(ci.C_cs_tomo_limber(l=_vector(ell)))
 
 
-def C_cc_tomo_limber(ell, **kwargs):
+def C_cc_tomo_limber(
+    ell,       # 1D array of multipoles
+    **kwargs,  # cosmology, accuracy and nuisance arguments of _state
+):
     """Cluster-clustering spectra C_cc at multipoles ell (exact Limber).
 
     Arguments:
@@ -913,7 +1062,10 @@ def C_cc_tomo_limber(ell, **kwargs):
     return np.array(ci.C_cc_tomo_limber(l=_vector(ell)))
 
 
-def C_cg_tomo_limber(ell, **kwargs):
+def C_cg_tomo_limber(
+    ell,       # 1D array of multipoles
+    **kwargs,  # cosmology, accuracy and nuisance arguments of _state
+):
     """Cluster x galaxy spectra C_cg at multipoles ell (exact Limber).
 
     Arguments:
@@ -991,7 +1143,11 @@ def w_theta(**kwargs):
 # return number densities in (h/Mpc)^3 and power spectra in (Mpc/h)^3;
 # the compiled functions work with the scale factor and with c/H0 as
 # the unit of length (COVERH0 converts).
-def prob_richness_bin_given_m(M, z, **kwargs):
+def prob_richness_bin_given_m(
+    M,         # 1D array of halo masses M200m [Msun/h]
+    z,         # 1D array of redshifts
+    **kwargs,  # arguments of _state (only MOR matters)
+):
     """P(richness bin | M, z) of the mass-observable relation.
 
     Arguments:
@@ -1005,11 +1161,13 @@ def prob_richness_bin_given_m(M, z, **kwargs):
       mass M at redshift z has observed richness in each bin.
     """
     _state(**kwargs)
-    return np.array(ci.prob_richness_bin_given_m(
-        lnM=np.log(_vector(M)), z=_vector(z)))
+    return np.array(ci.prob_richness_bin_given_m(lnM=np.log(_vector(M)), z=_vector(z)))
 
 
-def ncl_richness(z, **kwargs):
+def ncl_richness(
+    z,         # 1D array of redshifts
+    **kwargs,  # cosmology, accuracy and nuisance arguments of _state
+):
     """Comoving number density of the clusters of each richness bin.
 
     Arguments:
@@ -1025,7 +1183,10 @@ def ncl_richness(z, **kwargs):
     return np.array(ci.ncl_richness(a=a))/COVERH0**3
 
 
-def bcl_richness(z, **kwargs):
+def bcl_richness(
+    z,         # 1D array of redshifts
+    **kwargs,  # cosmology, accuracy and nuisance arguments of _state
+):
     """Richness-weighted linear bias of each richness bin (eq 21).
 
     Arguments:
@@ -1041,7 +1202,11 @@ def bcl_richness(z, **kwargs):
     return np.array(ci.bcl_richness(a=a))
 
 
-def pcm_1h_richness(k, z, **kwargs):
+def pcm_1h_richness(
+    k,         # 1D array of wavenumbers [h/Mpc]
+    z,         # 1D array of redshifts
+    **kwargs,  # cosmology, accuracy and nuisance arguments of _state
+):
     """One-halo cluster-matter power spectrum of each richness bin.
 
     Arguments:
@@ -1075,7 +1240,10 @@ def phi_cluster(z):
     return np.array(ci.phi_cluster(z=_vector(z)))
 
 
-def nz_cluster(z, **kwargs):
+def nz_cluster(
+    z,         # 1D array of redshifts
+    **kwargs,  # cosmology, accuracy and nuisance arguments of _state
+):
     """Normalized true-redshift distribution of the cluster bins.
 
     n(z) ~ dV/dz <phi_i|z> (times n_richness(z) for the
@@ -1093,7 +1261,10 @@ def nz_cluster(z, **kwargs):
     return np.array(ci.nz_cluster(z=_vector(z)))
 
 
-def W_cluster(z, **kwargs):
+def W_cluster(
+    z,         # 1D array of redshifts, z > 0
+    **kwargs,  # cosmology, accuracy and nuisance arguments of _state
+):
     """Radial kernels of the cluster bins at redshifts z > 0.
 
     Arguments:
@@ -1136,12 +1307,16 @@ def get_datavector(**kwargs):
         if name in kwargs:
             raise TypeError(
                 f"get_datavector() does not take '{name}': the data "
-                "vector uses the binning of the dataset")
+                "vector uses the binning of the dataset",
+            )
     _state(**kwargs)
     return np.array(ci.compute_data_vector_cluster_masked())
 
 
-def get_fisher_datavector(param, AccuracyBoost=1.0):
+def get_fisher_datavector(
+    param,              # shape (2,) array [10^9 A_s, Omega_m], positive
+    AccuracyBoost=1.0,  # accuracy multiplier, applied once (docstring)
+):
     """Return a joint vector for a two-parameter conditional Fisher example.
 
     Only the primordial amplitude and matter density vary. All remaining
@@ -1180,18 +1355,23 @@ def get_fisher_datavector(param, AccuracyBoost=1.0):
     if param.shape != (2,) or not np.all(np.isfinite(param)):
         raise ValueError(
             "param must contain two finite values [10^9 A_s, Omega_m]; "
-            "supply the conditional Fisher parameter vector")
+            "supply the conditional Fisher parameter vector",
+        )
     if np.any(param <= 0.0):
         raise ValueError(
             "10^9 A_s and Omega_m must be positive; choose a physical "
-            "conditional Fisher point")
+            "conditional Fisher point",
+        )
     with nonlimber_derivative_mode(
-            interface=ci,
-            production_gg=_CONFIG["nonlimber_tolerance_gg"],
-            production_gs=_CONFIG["nonlimber_tolerance_gs"]):
+        interface=ci,
+        production_gg=_CONFIG["nonlimber_tolerance_gg"],
+        production_gs=_CONFIG["nonlimber_tolerance_gs"],
+    ):
         return get_datavector(
-            As_1e9=float(param[0]), omegam=float(param[1]),
-            AccuracyBoost=AccuracyBoost)
+            As_1e9=float(param[0]),
+            omegam=float(param[1]),
+            AccuracyBoost=AccuracyBoost,
+        )
 
 
 def get_chi2(**kwargs):
@@ -1259,7 +1439,11 @@ def cluster_blocks(vector):
 
     # cs block: [(cluster z, source) pair][richness bin][theta]
     cs = np.full((ntheta, nrichness, ncluster, nsource), np.nan)
-    rows = block["cs"].reshape(len(cs_pairs), nrichness, ntheta)
+    rows = block["cs"].reshape(
+        len(cs_pairs),
+        nrichness,
+        ntheta,
+    )
     # n counts the pairs; (ni, ns_) = (cluster z bin, source bin) of pair n;
     # rows[n].T turns [richness][theta] into [theta][richness]
     for n, (ni, ns_) in enumerate(cs_pairs):
@@ -1267,14 +1451,22 @@ def cluster_blocks(vector):
 
     # cc block: [cluster z bin][richness pair (nl1 <= nl2)][theta]
     cc = np.full((ntheta, nrichness, nrichness, ncluster), np.nan)
-    rows = block["cc"].reshape(ncluster, len(cc_pairs), ntheta)
+    rows = block["cc"].reshape(
+        ncluster,
+        len(cc_pairs),
+        ntheta,
+    )
     for n, (nl1, nl2) in enumerate(cc_pairs):
         cc[:, nl1, nl2, :] = rows[:, n, :].T
         cc[:, nl2, nl1, :] = rows[:, n, :].T
 
     # cg block: [(cluster z, lens) pair][richness bin][theta]
     cg = np.full((ntheta, nrichness, ncluster, nlens), np.nan)
-    rows = block["cg"].reshape(len(cg_pairs), nrichness, ntheta)
+    rows = block["cg"].reshape(
+        len(cg_pairs),
+        nrichness,
+        ntheta,
+    )
     for n, (ni, ng) in enumerate(cg_pairs):
         cg[:, :, ni, ng] = rows[n].T
 
@@ -1303,7 +1495,12 @@ def data_cluster_blocks():
 # ----------------------------------------------------------------------
 # Baryonic feedback via the bfmt theory block
 # ----------------------------------------------------------------------
-def get_baryon_suppression(theory_options, point, z_grid, log10k_grid):
+def get_baryon_suppression(
+    theory_options,  # bfmt options dict, e.g. {"baryon_model": 2}
+    point,           # {name: value} of the feedback parameters
+    z_grid,          # redshifts of the evaluation grid
+    log10k_grid,     # log10 of the wavenumbers, k in [1/Mpc]
+):
     """Return the suppression S(k, z) of the bfmt theory block on a grid.
 
     S = P(k) with baryonic feedback / P(k) without it. Builds a minimal
@@ -1340,24 +1537,31 @@ def get_baryon_suppression(theory_options, point, z_grid, log10k_grid):
                                     "num_massive_neutrinos": 1,
                                     "nnu": 3.046,
                                     "standard_neutrino_neff": 3.046}},
-            "bfmt": dict({"python_path": os.environ["ROOTDIR"]
-                          + "/external_modules/code/baryon_suppression"},
-                         **theory_options),
+            "bfmt": dict(
+                {"python_path": os.environ["ROOTDIR"]
+                 + "/external_modules/code/baryon_suppression"},
+                **theory_options,
+            ),
         },
-        "params": dict({
-            "As": {"value": As_1e9*1e-9},
-            "ns": ns, "H0": H0, "mnu": mnu, "tau": 0.0543,
-            "w": w,
-            "ombh2": omegab*(H0/100)**2,
-            "omch2": (omegam-omegab)*(H0/100)**2
-                     - (mnu*(3.046/3)**0.75)/94.0708,
-            "omegam": {"derived": True, "latex": r"\Omega_m"},
-        }, **point),
+        "params": dict(
+            {
+ "As": {"value": As_1e9*1e-9},
+ "ns": ns, "H0": H0, "mnu": mnu, "tau": 0.0543,
+ "w": w,
+ "ombh2": omegab*(H0/100)**2,
+ "omch2": (omegam-omegab)*(H0/100)**2
+          - (mnu*(3.046/3)**0.75)/94.0708,
+ "omegam": {"derived": True, "latex": r"\Omega_m"},
+},
+            **point,
+        ),
         "debug": 50,
     }
     model = get_model(info)
-    model.add_requirements({"baryon_suppression": {
-        "z": z_grid, "k": np.power(10.0, log10k_grid)}})
+    model.add_requirements(
+        {"baryon_suppression": {
+"z": z_grid, "k": np.power(10.0, log10k_grid)}},
+    )
     # every parameter is fixed, so the point to evaluate is the empty
     # dictionary; the call runs CAMB and bfmt once
     model.logposterior({})
@@ -1430,13 +1634,11 @@ def compute_probes(sup=None):
     # w_cc takes B^2 and w_cg takes B, as the wrappers w_cc and w_cg
     # return them with selection_bias = True
     selection = np.array(ci.get_cluster_selection_factor())
-    wcc_model = np.array(ci.w_cc_tomo(
-        limber=int(_CONFIG["cluster_adopt_limber_cc"])))
+    wcc_model = np.array(ci.w_cc_tomo(limber=int(_CONFIG["cluster_adopt_limber_cc"])))
     # selection.T is (theta, cluster z bin); the None axes let it
     # broadcast over the two richness axes (1 and 2) of wcc_model
     wcc = wcc_model * (selection.T ** 2)[:, None, None, :]
-    wcg_model = np.array(ci.w_cg_tomo(
-        limber=int(_CONFIG["cluster_adopt_limber_cg"])))
+    wcg_model = np.array(ci.w_cg_tomo(limber=int(_CONFIG["cluster_adopt_limber_cg"])))
     # the None axes broadcast selection.T over the richness axis (1)
     # and the lens axis (3) of wcg_model
     wcg = wcg_model * selection.T[:, None, :, None]
