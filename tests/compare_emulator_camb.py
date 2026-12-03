@@ -316,7 +316,7 @@ def main(
             configuration.write_text(yaml_dump(info))
         if mpi_comm is not None:
             mpi_comm.Barrier()
-    # The shared test (cocoa_testing.py). The EMUL2 candidate supplies the
+    # The shared test (cocoa_testing/). The EMUL2 candidate supplies the
     # cold dark matter + baryon power of the halo statistics through the
     # Eisenstein-Hu ratio with one massive species; get_precision reads
     # the masked inverse covariance of the joint cluster vector.

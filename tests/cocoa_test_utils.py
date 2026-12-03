@@ -6,7 +6,7 @@ stored configuration, evaluate chi2 and compare it with a stored
 reference value. The machinery itself (frozen-state verification, the
 chi2 pipeline, worker-subprocess isolation, the race check, and the
 terminal reports) lives in
-external_modules/code/cosmolike_core/cocoa_testing.py. A worker
+external_modules/code/cosmolike_core/cocoa_testing/. A worker
 subprocess is a separate Python process started for one evaluation, so
 the C globals of one configuration never meet another; the race check
 evaluates the fiducial point, nine other cosmologies and the fiducial
@@ -75,13 +75,13 @@ _CORE_DIR = os.path.abspath(
 if _CORE_DIR not in sys.path:
     sys.path.insert(0, _CORE_DIR)
 import cocoa_testing as _cct
-# cocoa_testing_suites holds the factories that build whole shared
+# cocoa_testing.suites holds the factories that build whole shared
 # test classes bound to this module; the project's test files assign
 # their return values to the module-level names pytest collects
-import cocoa_testing_suites as _cct_suites
-# cocoa_testing_freeze is the shared machinery behind the
+from cocoa_testing import suites as _cct_suites
+# cocoa_testing.freeze is the shared machinery behind the
 # maintainer tool generate_frozen_reference.py
-import cocoa_testing_freeze as _cct_freeze
+from cocoa_testing import freeze as _cct_freeze
 
 # ---- the project data ------------------------------------------------------
 
@@ -319,7 +319,7 @@ cfastpt_vs_fastpt_chi2s = _H.cfastpt_vs_fastpt_chi2s
 
 # ---- one data set per process -----------------------------------------------
 
-# The mechanism and its documentation live in cocoa_testing.py: a
+# The mechanism and its documentation live in cocoa_testing/: a
 # process may initialize only one data-vector layout, and this suite
 # holds two - the cluster examples (the 2812-entry joint vector, six
 # lens bins) and the galaxy-only examples (900 entries, five lens
