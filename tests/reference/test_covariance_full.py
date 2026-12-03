@@ -601,9 +601,7 @@ def test_reduction_to_ref_covariance(setup):
         n_lens_arcmin2=[ref.settings["n_lens_arcmin2"][g] for g in cg],
         n_src_arcmin2=ref.settings["n_src_arcmin2"],
         sigma_e=ref.settings["sigma_e"],
-        lens_bins=list(
-            range(len(cg)),
-        ),
+        lens_bins=list(range(len(cg))),
     )
     c2, obs = gc.twopoint(y_transform=True)
 

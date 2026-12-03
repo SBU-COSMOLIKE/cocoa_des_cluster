@@ -105,8 +105,7 @@ def test_required_failures_raise_after_recording(
         validation,
         "compare_all",
         lambda c, r, *a, **k: (
-            [dict(name="known target", status="MISS"
-            if failure == r["label"] else "ok")],
+            [dict(name="known target", status="MISS" if failure == r["label"] else "ok")],
             {},
         ),
     )

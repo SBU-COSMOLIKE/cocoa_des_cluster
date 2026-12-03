@@ -304,12 +304,7 @@ def fkem_corrections(
     # f = dln D/dln a = -(1 + z) dln D/dz, by central differences
     h = 1e-4
     f = -(1.0 + z) * (np.log(cosmo.growth(z + h)) - np.log(
-        cosmo.growth(
-            np.maximum(
-                z - h,
-                0.0,
-            ),
-        ),
+        cosmo.growth(np.maximum(z - h, 0.0)),
     )) \
         / (z + h - np.maximum(z - h, 0.0))
     ns = SimpleNamespace(

@@ -113,10 +113,7 @@ def test_tinker_alpha_normalization():
         ]
         val = sum(
             quad(
-                lambda nu: tinker_bias(nu) * tinker_alpha(aa) * tinker_f_shape(
-                    nu,
-                    aa,
-                ),
+                lambda nu: tinker_bias(nu) * tinker_alpha(aa) * tinker_f_shape(nu, aa),
                 a,
                 b,
                 limit=200,

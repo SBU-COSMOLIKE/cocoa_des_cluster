@@ -803,10 +803,7 @@ def main():
   )
   parser.add_argument(
       "--counts-file",
-      default=os.path.join(
-          DATA_DIR,
-          "y3_redmapper_counts.txt",
-      ),
+      default=os.path.join(DATA_DIR, "y3_redmapper_counts.txt"),
   )
   parser.add_argument(
       "--area",

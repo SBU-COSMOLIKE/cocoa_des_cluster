@@ -307,12 +307,7 @@ def main():
     ap.add_argument(
         "--threads",
         type=int,
-        default=int(
-            os.environ.get(
-                "OMP_NUM_THREADS",
-                4,
-            ),
-        ),
+        default=int(os.environ.get("OMP_NUM_THREADS", 4)),
     )
     ap.add_argument(
         "--child",
@@ -368,9 +363,7 @@ def main():
                 "--child",
                 label,
                 str(boost),
-                str(
-                    hdi,
-                ),
+                str(hdi),
                 str(lmax),
                 out,
             ],

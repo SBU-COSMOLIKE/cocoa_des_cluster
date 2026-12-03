@@ -287,10 +287,7 @@ def main_variant():
     rawr = raw.reshape(-1, NT)
     res["gamma_c_TpT_python"] = (rawr @ (Tp @ T).T).ravel()
     res["Tfull_cs_block_check"] = np.array(
-        [[lh.T_Ytransform_full(
-            lh.layout()[0][-1][1] + i,
-            lh.layout()[0][-1][1] + j,
-        )
+        [[lh.T_Ytransform_full(lh.layout()[0][-1][1] + i, lh.layout()[0][-1][1] + j)
                                              for j in range(NT)] for i in range(NT)],
     )
 
@@ -383,9 +380,7 @@ def main_variant():
             for il, ll in enumerate(lam):
                 dens[iz, im, il] = lh.int_probability_observed_richness_given_mass(
                     ll,
-                    ctypes_cast(
-                        p,
-                    ),
+                    ctypes_cast(p),
                 )
     res["mor_lambda"] = lam
     res["mor_z"] = zM
@@ -431,22 +426,16 @@ def main_variant():
     )
     res["clz_z"] = zc
     res["n_A_exact"] = np.array(
-        [[lh.n_lambda_obs_z(il, zz) for zz in zc] for il in range(
-            NL,
-        )],
+        [[lh.n_lambda_obs_z(il, zz) for zz in zc] for il in range(NL)],
     )
     res["n_A_tab"] = np.array(
-        [[lh.n_lambda_obs_z_tab(il, zz) for zz in zc] for il in range(
-            NL,
-        )],
+        [[lh.n_lambda_obs_z_tab(il, zz) for zz in zc] for il in range(NL)],
     )
     res["b_A_tab"] = np.array(
         [[lh.weighted_bias(il, zz) for zz in zc] for il in range(NL)],
     )
     res["b_A_exact"] = np.array(
-        [[lh.weighted_bias_exact(il, zz) for zz in zc] for il in range(
-            NL,
-        )],
+        [[lh.weighted_bias_exact(il, zz) for zz in zc] for il in range(NL)],
     )
     res["mass_mean_A"] = np.array(
         [[lh.mass_mean(il, zz) for zz in zc] for il in range(NL)],
@@ -456,14 +445,10 @@ def main_variant():
     )
     res["zc_centers"] = zcen
     res["b_A_at_centers_tab"] = np.array(
-        [[lh.weighted_bias(il, zz) for zz in zcen] for il in range(
-            NL,
-        )],
+        [[lh.weighted_bias(il, zz) for zz in zcen] for il in range(NL)],
     )
     res["b_A_at_centers_exact"] = np.array(
-        [[lh.weighted_bias_exact(il, zz) for zz in zcen] for il in range(
-            NL,
-        )],
+        [[lh.weighted_bias_exact(il, zz) for zz in zcen] for il in range(NL)],
     )
     res["N_counts"] = np.array(
         [[lh.N_Delta_lambda_obs(il, iz) for il in range(NL)] for iz in range(
@@ -471,9 +456,7 @@ def main_variant():
         )],
     )
     res["mean_mass_bin"] = np.array(
-        [[lh.mean_mass_Delta_lambda_obs(il, iz) for il in range(
-            NL,
-        )] for iz in range(
+        [[lh.mean_mass_Delta_lambda_obs(il, iz) for il in range(NL)] for iz in range(
             NZC,
         )],
     )
@@ -501,9 +484,7 @@ def main_variant():
             x,
             iz,
             il,
-        ) for x in af] for il in range(
-            NL,
-        )] for iz in range(
+        ) for x in af] for il in range(NL)] for iz in range(
             NZC,
         )],
     )
@@ -550,28 +531,20 @@ def main_variant():
     )
     res["nz_z"] = zg
     res["pf_photoz_lens"] = np.array(
-        [[lh.pf_photoz(zz, j) for zz in zg] for j in range(
-            cfg["ntomo_lens"],
-        )],
+        [[lh.pf_photoz(zz, j) for zz in zg] for j in range(cfg["ntomo_lens"])],
     )
     res["zdistr_photoz_source"] = np.array(
-        [[lh.zdistr_photoz(zz, j) for zz in zg] for j in range(
-            cfg["ntomo_source"],
-        )],
+        [[lh.zdistr_photoz(zz, j) for zz in zg] for j in range(cfg["ntomo_source"])],
     )
     res["zmean_lens"] = np.array([lh.zmean(j) for j in range(cfg["ntomo_lens"])])
     res["zmean_source"] = np.array(
         [lh.zmean_source(j) for j in range(cfg["ntomo_source"])],
     )
     res["clustering_zmax"] = np.array(
-        [lh.get_tomo_clustering_zmax(j) for j in range(
-            cfg["ntomo_lens"],
-        )],
+        [lh.get_tomo_clustering_zmax(j) for j in range(cfg["ntomo_lens"])],
     )
     res["g_tomo_source"] = np.array(
-        [[lh.g_tomo(x, j) for x in aw] for j in range(
-            cfg["ntomo_source"],
-        )],
+        [[lh.g_tomo(x, j) for x in aw] for j in range(cfg["ntomo_source"])],
     )
 
     # ---------------- Limber C_ell (and linear), 1-halo, 2-halo P
@@ -647,9 +620,7 @@ def main_variant():
             zc_,
             zg_,
             0.0,
-        ) for l in ells] for il in range(
-            NL,
-        )] for (zc_, zg_) in cg],
+        ) for l in ells] for il in range(NL)] for (zc_, zg_) in cg],
     )
     res["C_cg_limber_lin_exact"] = np.array(
         [[[lh.C_cg(
@@ -659,9 +630,7 @@ def main_variant():
             zc_,
             zg_,
             1.0,
-        ) for l in ells] for il in range(
-            NL,
-        )] for (zc_, zg_) in cg],
+        ) for l in ells] for il in range(NL)] for (zc_, zg_) in cg],
     )
     res["C_cg_limber_nl_tab"] = np.array(
         [[[lh.C_cg_tab(
@@ -670,9 +639,7 @@ def main_variant():
             -1,
             zc_,
             zg_,
-        ) for l in ells] for il in range(
-            NL,
-        )] for (zc_, zg_) in cg],
+        ) for l in ells] for il in range(NL)] for (zc_, zg_) in cg],
     )
     t0 = time.time()
     res["C_cs_limber_exact"] = np.array(
@@ -682,9 +649,7 @@ def main_variant():
             -1,
             zc_,
             zs_,
-        ) for l in ells] for il in range(
-            NL,
-        )] for (zc_, zs_) in pairs],
+        ) for l in ells] for il in range(NL)] for (zc_, zs_) in pairs],
     )
     res["C_cs_limber_tab"] = np.array(
         [[[lh.C_cs_tab(
@@ -693,9 +658,7 @@ def main_variant():
             -1,
             zc_,
             zs_,
-        ) for l in ells] for il in range(
-            NL,
-        )] for (zc_, zs_) in pairs],
+        ) for l in ells] for il in range(NL)] for (zc_, zs_) in pairs],
     )
     print("C_cs: %.1f s" % (time.time() - t0), flush=True)
     kk = np.array([

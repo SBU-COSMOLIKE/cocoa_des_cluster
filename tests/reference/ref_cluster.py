@@ -381,9 +381,7 @@ class ClusterModel:
         # trailing length-1 axis per axis of mu, so they broadcast against
         # mu: cdf has shape (nA + 1,) + mu.shape
         cdf = 0.5 * (1.0 + erf(
-            (ll.reshape((-1,) + (1,) * np.ndim(mu)) - mu) / (np.sqrt(
-                2.0,
-            ) * s),
+            (ll.reshape((-1,) + (1,) * np.ndim(mu)) - mu) / (np.sqrt(2.0) * s),
         ))
         # upper-edge minus lower-edge value of every bin
         return cdf[1:] - cdf[:-1]

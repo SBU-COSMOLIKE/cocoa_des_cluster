@@ -537,9 +537,7 @@ def cosmology_inputs(
             lk10[0],
             lk10[-1],
             DENSE_K_FACTOR * lk10.size,
-        ) - np.log10(
-            h,
-        )
+        ) - np.log10(h)
         z_2D = np.array(cosmo.z_pk)
     k_h = 10.0 ** log10k_h
     ZMAX_TAB = cosmo.z_pk[-1]
@@ -932,9 +930,7 @@ def init_c(
     )
     ci.init_IA(
         ia_model=int(lk["IA_model"]),
-        ia_redshift_evolution=int(
-            lk["IA_redshift_evolution"],
-        ),
+        ia_redshift_evolution=int(lk["IA_redshift_evolution"]),
         ia_code=int(lk["IA_code"]),
     )
     ci.init_bias(bias_model=np.array(lk["bias_model"], dtype=float))
@@ -1019,9 +1015,7 @@ def set_nuisance_c(
         B2=np.zeros(nl),
         B_MAG=np.array(P["lens_bmag"], float),
         B3nl=np.zeros(nl),
-        BK=np.zeros(
-            nl,
-        ),
+        BK=np.zeros(nl),
     )
     ci.set_nuisance_clustering_photoz(
         bias=np.array(P["lens_dz"], float),
@@ -1165,9 +1159,7 @@ def c_evaluate(
                 1.0 / (1.0 + z),
                 i,
                 0,
-            ) for z in zg] for i in range(
-                nzc,
-            )],
+            ) for z in zg] for i in range(nzc)],
         )
         for tag in ("nodes", "mid"):
             a = R["val_a_" + tag]
@@ -1176,9 +1168,7 @@ def c_evaluate(
                                        for A in range(nA)],
             ) / COVERH0**3
             C["bA_" + tag] = np.array(
-                [[ci.bcl_richness(x, A) for x in a] for A in range(
-                    nA,
-                )],
+                [[ci.bcl_richness(x, A) for x in a] for A in range(nA)],
             )
         kp, zp = R["val_k_p1h"], R["val_z_p1h"]
         C["p1h"] = np.array(
@@ -1654,9 +1644,7 @@ def compare_all(
         [[R["val_C_cs"][i, A, s] for A in range(nA)] for (i, s) in pairs_cs],
     )
     Ccc_ref = np.array(
-        [[R["val_C_cc"][i, A, i, B] for (A, B) in pairs_cc] for i in range(
-            nzc,
-        )],
+        [[R["val_C_cc"][i, A, i, B] for (A, B) in pairs_cc] for i in range(nzc)],
     )
     Ccg_ref = np.array(
         [[R["val_C_cg"][i, A, lens_bins.index(g)] for A in range(nA)]
@@ -1674,9 +1662,7 @@ def compare_all(
             "C_cs_tomo_limber (exact l)",
             C["C_cs"],
             Ccs_ref,
-            labels=lab_cs(
-                ells,
-            ),
+            labels=lab_cs(ells),
         )
     if "cc" in blocks:
         compare(
@@ -1684,9 +1670,7 @@ def compare_all(
             "C_cc_tomo_limber (exact l)",
             C["C_cc"],
             Ccc_ref,
-            labels=lab_cc(
-                ells,
-            ),
+            labels=lab_cc(ells),
         )
     if "cg" in blocks:
         compare(
@@ -1694,9 +1678,7 @@ def compare_all(
             "C_cg_tomo_limber (exact l)",
             C["C_cg"],
             Ccg_ref,
-            labels=lab_cg(
-                ells,
-            ),
+            labels=lab_cg(ells),
         )
 
     lab_t = (
@@ -1746,9 +1728,7 @@ def compare_all(
             )
     if "cc" in blocks:
         wcc_ref = np.array(
-            [[R["w_cc"][i, A, B] for (A, B) in pairs_cc] for i in range(
-                nzc,
-            )],
+            [[R["w_cc"][i, A, B] for (A, B) in pairs_cc] for i in range(nzc)],
         )
         compare(
             rows,
@@ -2518,22 +2498,14 @@ def main(argv=None):
         "--cache-dir",
         default=os.environ.get(
             "DES_CLUSTER_VALIDATION_CACHE",
-            os.path.join(
-                tempfile.gettempdir(),
-                "des_cluster_validation",
-            ),
+            os.path.join(tempfile.gettempdir(), "des_cluster_validation"),
         ),
     )
     ap.add_argument("--recompute-reference", action="store_true")
     ap.add_argument(
         "--threads",
         type=int,
-        default=int(
-            os.environ.get(
-                "OMP_NUM_THREADS",
-                4,
-            ),
-        ),
+        default=int(os.environ.get("OMP_NUM_THREADS", 4)),
     )
     ap.add_argument(
         "--hmf-alpha-mode",
