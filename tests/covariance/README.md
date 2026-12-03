@@ -85,10 +85,10 @@ cluster $`6\times2\mathrm{pt}+N`$ covariance.
 `test_spectra_cluster.py` checks the all-pairs Limber projection. Its
 mean-spectrum model and finite input tables do not certify a full
 cluster covariance or its survey accuracy.
-`test_moments_cluster.py` checks selected mass integrals with explicit
+`test_spectra_cluster.py` checks selected mass integrals with explicit
 input profiles and weights. It does not choose the mass function,
 selection response or angular normalization of a full cluster forecast.
-`test_counts_matter_cross.py` checks the non-SSC count–matter cross block;
+`test_counts.py` checks the non-SSC count–matter cross block;
 it does not cover discrete cluster partners or a full joint generator.
 `test_transform_cluster.py` checks the propagation of the mean model's
 angular localization through a supplied covariance. It retains the known
