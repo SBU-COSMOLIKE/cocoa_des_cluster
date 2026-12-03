@@ -10,7 +10,7 @@ Tests 17-19 use the frozen cosmic-shear, 3×2pt and 2×2pt configurations
 of the DES Y3 placeholder data set, with their masks and covariance; the
 cluster likelihoods use NLA and do not enter. The cosmology stays at
 the frozen fiducial while the shared sweep moves the TATT parameters
-over 30 points (cocoa_testing.fastpt_comparison_points). At each point
+over 30 points (shared_test_units.fastpt_comparison_points). At each point
 the CFASTPT vector is the reference, so its own Delta chi^2 is zero.
 The test reports Delta chi^2 = delta^T C^-1 delta of the Python vector
 on the default grids (FASTPT_LOW_SETTINGS) and on doubled grids
@@ -42,7 +42,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import cocoa_test_utils as u
 
 
-# fastpt_sweep_suite (cocoa_testing_suites.py) builds a unittest class
+# fastpt_sweep_suite (shared_test_units/suites.py) builds a unittest class
 # with one method per row: (method name, printed test number, key of
 # u.EXAMPLES, opening of the report label). pytest collects the class
 # through this module-level name.

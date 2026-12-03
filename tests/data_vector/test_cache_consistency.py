@@ -126,7 +126,7 @@ import os
 # load, so this must run before ANY cobaya/cosmolike import in the
 # process. os.environ is this process's environment, which the
 # processes it starts inherit (the fresh-evaluation worker of
-# assertion 7 among them). 4 = cocoa_testing.REQUIRED_OMP_THREADS, the
+# assertion 7 among them). 4 = shared_test_units.REQUIRED_OMP_THREADS, the
 # thread count of every test process.
 os.environ["OMP_NUM_THREADS"] = os.environ.get("COCOA_TEST_OMP_THREADS", "4")
 

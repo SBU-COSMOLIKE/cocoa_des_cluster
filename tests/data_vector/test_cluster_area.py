@@ -78,7 +78,7 @@ sys.path.insert(
     ),
 )
 import cocoa_test_utils as u
-from cocoa_testing import assert_aborts
+from shared_test_units import assert_aborts
 
 # Checks 2-3: the area enters inside the z sum instead of multiplying the
 # finished sum, so the counts agree to rounding, not bit by bit.

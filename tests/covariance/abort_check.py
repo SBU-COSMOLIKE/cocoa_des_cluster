@@ -1,7 +1,7 @@
 """Check that a compiled covariance call refuses a malformed input.
 
 The implementation and its documentation live in
-cosmolike_core/cocoa_testing/ (assert_aborts): the compiled layer
+cosmolike_core/shared_test_units/ (assert_aborts): the compiled layer
 refuses a malformed input by printing one [critical] line and ending
 the whole process, so the check must fork and watch the child's exit
 status. The covariance tests import this module by name from their
@@ -32,4 +32,4 @@ sys.path.insert(
 )
 # the from-import binds the shared function as this module's own
 # name, so `from abort_check import assert_aborts` keeps working
-from cocoa_testing import assert_aborts
+from shared_test_units import assert_aborts

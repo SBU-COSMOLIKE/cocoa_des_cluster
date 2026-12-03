@@ -85,7 +85,7 @@ import cocoa_test_utils as u
 # The folder path ./projects/des_cluster/tests/data_vector in place of
 # the file runs the whole data-vector sector.
 
-# The shared factory (cosmolike_core/cocoa_testing_suites.py) builds
+# The shared factory (cosmolike_core/shared_test_units/suites.py) builds
 # the chi2 + race test class for one frozen example; assigning its
 # return value to the usual module-level name is what makes pytest
 # collect it here, under the original test class names. The numbers name the
@@ -169,7 +169,7 @@ TestExample1Combo4x2ptN = u.example_suite(
 # The folder path ./projects/des_cluster/tests/data_vector in place of
 # the file runs the whole data-vector sector.
 
-# The shared factory (cosmolike_core/cocoa_testing_suites.py) builds
+# The shared factory (cosmolike_core/shared_test_units/suites.py) builds
 # the chi2 + race test class for one frozen example; assigning its
 # return value to the usual module-level name is what makes pytest
 # collect it here, under the original test class names. The numbers name the
@@ -261,7 +261,7 @@ TestExample2Combo6x2ptN = u.example_suite(
 # The folder path ./projects/des_cluster/tests/data_vector in place of
 # the file runs the whole data-vector sector.
 
-# The shared factory (cosmolike_core/cocoa_testing_suites.py) builds
+# The shared factory (cosmolike_core/shared_test_units/suites.py) builds
 # the chi2 + race test class for one frozen example; assigning its
 # return value to the usual module-level name is what makes pytest
 # collect it here, under the original test class names. The numbers name the
@@ -353,7 +353,7 @@ TestExample3CosmicShear = u.example_suite(
 # The folder path ./projects/des_cluster/tests/data_vector in place of
 # the file runs the whole data-vector sector.
 
-# The shared factory (cosmolike_core/cocoa_testing_suites.py) builds
+# The shared factory (cosmolike_core/shared_test_units/suites.py) builds
 # the chi2 + race test class for one frozen example; assigning its
 # return value to the usual module-level name is what makes pytest
 # collect it here, under the original test class names. The numbers name the
@@ -447,7 +447,7 @@ TestExample4ThreeXTwo = u.example_suite(
 # The folder path ./projects/des_cluster/tests/data_vector in place of
 # the file runs the whole data-vector sector.
 
-# The shared factory (cosmolike_core/cocoa_testing_suites.py) builds
+# The shared factory (cosmolike_core/shared_test_units/suites.py) builds
 # the chi2 + race test class for one frozen example; assigning its
 # return value to the usual module-level name is what makes pytest
 # collect it here, under the original test class names. The numbers name the

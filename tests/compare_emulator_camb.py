@@ -61,7 +61,7 @@ sys.path.insert(0, str(root / "cobaya"))
 
 import numpy as np
 import cosmolike_des_cluster_interface as ci
-from cocoa_testing import (
+from shared_test_units import (
     run_matter_emulator_prior_check,
     plot_matter_emulator_fisher,
 )
@@ -316,7 +316,7 @@ def main(
             configuration.write_text(yaml_dump(info))
         if mpi_comm is not None:
             mpi_comm.Barrier()
-    # The shared test (cocoa_testing/). The EMUL2 candidate supplies the
+    # The shared test (shared_test_units/). The EMUL2 candidate supplies the
     # cold dark matter + baryon power of the halo statistics through the
     # Eisenstein-Hu ratio with one massive species; get_precision reads
     # the masked inverse covariance of the joint cluster vector.

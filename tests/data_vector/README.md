@@ -558,7 +558,7 @@ stays at the cosmolike default, `lmax_nonlimber: 150`.
 
 `test_nonlimber.py` builds the `example4` (3x2pt, NLA) model
 once and runs the shared checks of `nonlimber_tolerance_suite`
-(`cosmolike_core/cocoa_testing_suites.py`): the frozen $\chi^2$, the
+(`cosmolike_core/shared_test_units/suites.py`): the frozen $\chi^2$, the
 documented defaults and a bit-for-bit tolerance round trip (tests 1-2);
 tolerance 0 moves only $\gamma_t$ and $w(\theta)$, and by a bounded
 $\delta^T C^{-1} \delta$ (test 3); the stencil noise of the $w_0$, $w_a$

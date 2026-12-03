@@ -6,7 +6,7 @@ stored configuration, evaluate chi2 and compare it with a stored
 reference value. The machinery itself (frozen-state verification, the
 chi2 pipeline, worker-subprocess isolation, the race check, and the
 terminal reports) lives in
-external_modules/code/cosmolike_core/cocoa_testing/. A worker
+external_modules/code/cosmolike_core/shared_test_units/. A worker
 subprocess is a separate Python process started for one evaluation, so
 the C globals of one configuration never meet another; the race check
 evaluates the fiducial point, nine other cosmologies and the fiducial
@@ -23,7 +23,7 @@ placeholder data set), the TATT point and the generated data vectors
 of the galaxy-only examples, the high-accuracy settings of the
 accuracy checks, and the process isolation of the galaxy tests that
 build their models in process. It binds all of it to ONE
-cocoa_testing.CocoaTestHarness instance whose methods are re-exported
+shared_test_units.CocoaTestHarness instance whose methods are re-exported
 here under the names the test modules use, so the test modules and
 generate_frozen_reference.py import everything from this module.
 
@@ -74,14 +74,14 @@ _CORE_DIR = os.path.abspath(
 )
 if _CORE_DIR not in sys.path:
     sys.path.insert(0, _CORE_DIR)
-import cocoa_testing as _cct
-# cocoa_testing.suites holds the factories that build whole shared
+import shared_test_units as _cct
+# shared_test_units.suites holds the factories that build whole shared
 # test classes bound to this module; the project's test files assign
 # their return values to the module-level names pytest collects
-from cocoa_testing import suites as _cct_suites
-# cocoa_testing.freeze is the shared machinery behind the
+from shared_test_units import suites as _cct_suites
+# shared_test_units.freeze is the shared machinery behind the
 # maintainer tool generate_frozen_reference.py
-from cocoa_testing import freeze as _cct_freeze
+from shared_test_units import freeze as _cct_freeze
 
 # ---- the project data ------------------------------------------------------
 
@@ -135,7 +135,7 @@ TATT_POINT = {
 # (test_accuracy.py): the same physics evaluated with the numerical
 # knobs pushed far beyond the defaults (the CAMB side,
 # HIGH_ACCURACY_CAMB_EXTRA_ARGS, is shared by every project and lives
-# in cocoa_testing).
+# in shared_test_units).
 HIGH_ACCURACY_LIKELIHOOD = {
     # boost 3, not higher: the examples warn that the integration
     # tables of the project this one was created from (desy1xplanck)
@@ -308,7 +308,7 @@ _ten_in_a_row_impl = _H._ten_in_a_row_impl
 single_model_chi2 = _H.single_model_chi2
 ten_in_a_row_chi2 = _H.ten_in_a_row_chi2
 # the worker subprocess loads this file by path and calls _worker by
-# name (cocoa_testing._WORKER_DRIVER), so this re-export is
+# name (shared_test_units._WORKER_DRIVER), so this re-export is
 # load-bearing even though no test module calls it
 _worker = _H._worker
 # the setting-sequence worker (setting_sequence_suite spawns it)
@@ -319,7 +319,7 @@ cfastpt_vs_fastpt_chi2s = _H.cfastpt_vs_fastpt_chi2s
 
 # ---- one data set per process -----------------------------------------------
 
-# The mechanism and its documentation live in cocoa_testing/: a
+# The mechanism and its documentation live in shared_test_units/: a
 # process may initialize only one data-vector layout, and this suite
 # holds two - the cluster examples (the 2812-entry joint vector, six
 # lens bins) and the galaxy-only examples (900 entries, five lens

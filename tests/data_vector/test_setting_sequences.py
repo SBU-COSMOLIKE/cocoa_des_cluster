@@ -6,7 +6,7 @@ in one process and compares the result, bit for bit, with a process
 that saw only the final settings, or expects the named error where the
 change is refused. The shared sequences come from common_sequences and
 the class from setting_sequence_suite (both in
-cosmolike_core/cocoa_testing_suites.py, which documents every sequence
+cosmolike_core/shared_test_units/suites.py, which documents every sequence
 and the two worker legs); the project adds the sequences of its own
 features below them.
 

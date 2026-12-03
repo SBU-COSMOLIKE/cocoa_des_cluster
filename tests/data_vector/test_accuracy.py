@@ -8,7 +8,7 @@ far beyond the defaults (cosmolike: accuracyboost 3,
 internal_accuracyboost 2, integration_accuracy 10, lmax 200000,
 kmax_boltzmann 40; CAMB: AccuracyBoost 2.0, k_per_logint 50, kmax 50;
 the exact values live in cocoa_test_utils.HIGH_ACCURACY_LIKELIHOOD and
-cocoa_testing.HIGH_ACCURACY_CAMB_EXTRA_ARGS) and reports
+shared_test_units.HIGH_ACCURACY_CAMB_EXTRA_ARGS) and reports
 
     delta chi2 = chi2(high accuracy) - chi2(default, frozen)
 
@@ -111,7 +111,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
 import cocoa_test_utils as u
 
-# The shared factory (cosmolike_core/cocoa_testing_suites.py) builds
+# The shared factory (cosmolike_core/shared_test_units/suites.py) builds
 # the advisory class; assigning its return value to the usual
 # module-level name is what makes pytest collect it here, with
 # unchanged test ids. Each roster row is (method name, advisory

@@ -71,7 +71,7 @@ import cocoa_test_utils as u
 # (the likelihood defaults): see assertion 4 of the module docstring.
 DCHI2_MEASURED = 1.83898048e-05
 
-# The shared factory (cosmolike_core/cocoa_testing_suites.py) builds
+# The shared factory (cosmolike_core/shared_test_units/suites.py) builds
 # the class; assigning its return value to the usual module-level name
 # is what makes pytest collect it here, under the original test class names.
 # example4 overrides the factory's default example2, which in this
@@ -95,7 +95,7 @@ TestNonLimberLowrankGG = u.lowrank_gg_suite(
 # finite-difference derivatives. init_nonlimber_tolerance sets the
 # tolerances (likelihood keys nonlimber_tolerance_gg = 0.002 and
 # nonlimber_tolerance_gs = 0.01 by default; 0 = no early exit). The
-# shared factory (cosmolike_core/cocoa_testing_suites.py,
+# shared factory (cosmolike_core/shared_test_units/suites.py,
 # nonlimber_tolerance_suite) documents the checks. On example4:
 #
 #     This project's 3x2pt data vector is in real space: w(theta)

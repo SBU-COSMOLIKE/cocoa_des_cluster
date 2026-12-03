@@ -20,7 +20,7 @@ def pytest_configure():
     force when it first loads, so the interface is imported with
     OPENBLAS_NUM_THREADS (and its MKL and Accelerate equivalents) at 1.
     CosmoLike's own loops then get REQUIRED_OMP_THREADS = 4 OpenMP threads
-    (cocoa_testing/), the count the race checks need.
+    (shared_test_units/), the count the race checks need.
 
     Arguments:
       none (pytest calls this hook without arguments).
