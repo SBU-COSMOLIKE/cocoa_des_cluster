@@ -82,12 +82,28 @@ def default_pk_redshifts(z_max=4.0):
       (dz = 0.0125), 20 on (1, 2] (dz = 0.05) and 20 on (2, z_max]
       (dz = (z_max - 2)/20, 0.1 for the default).
     """
-    z1 = np.linspace(0.0, 1.0, 81)                  # dz = 0.0125
+    z1 = np.linspace(
+        0.0,
+        1.0,
+        81,
+    )                  # dz = 0.0125
     # [1:] drops the first node of a segment: it is the last node of the
     # segment before
-    z2 = np.linspace(1.0, 2.0, 21)[1:]              # dz = 0.05
-    z3 = np.linspace(2.0, z_max, 21)[1:]            # dz = 0.1
-    return np.concatenate([z1, z2, z3])
+    z2 = np.linspace(
+        1.0,
+        2.0,
+        21,
+    )[1:]              # dz = 0.05
+    z3 = np.linspace(
+        2.0,
+        z_max,
+        21,
+    )[1:]            # dz = 0.1
+    return np.concatenate([
+        z1,
+        z2,
+        z3,
+    ])
 
 
 class Cosmology:
@@ -107,9 +123,17 @@ class Cosmology:
     factor D(z). The constructor arguments are documented in __init__.
     """
 
-    def __init__(self, params, kmax=100.0, halofit="mead2020",
-                 num_massive_nu=3, z_nodes=None, accuracy_boost=1.0,
-                 k_per_logint=None, nl_z_order=3):
+    def __init__(
+        self,
+        params,  # background cosmology parameter dictionary
+        kmax=100.0,  # largest sampled wavenumber in h/Mpc
+        halofit="mead2020",  # CAMB halofit_version for nonlinear matter power
+        num_massive_nu=3,  # number of degenerate massive neutrino species
+        z_nodes=None,  # redshift nodes of the matter power tables
+        accuracy_boost=1.0,  # CAMB AccuracyBoost
+        k_per_logint=None,  # CAMB wavenumbers per logarithmic interval
+        nl_z_order=3,  # redshift spline order for the log nonlinear power
+    ):
         """Run CAMB once and tabulate ln P(k, z) and the background.
 
         Omega_c h^2 is derived as Omega_m h^2 - Omega_b h^2 - Omega_nu h^2,
@@ -184,41 +208,70 @@ class Cosmology:
         mnu = 0.06
         # nnu = standard_neutrino_neff = 3.046 as the likelihood's CAMB blocks
         # (CAMB's default is 3.044)
-        pars.set_cosmology(H0=100.0 * h, ombh2=ombh2, omch2=omch2, omk=0.0,
-                           mnu=mnu, num_massive_neutrinos=num_massive_nu, nnu=3.046,
-                           standard_neutrino_neff=3.046,
-                           neutrino_hierarchy="degenerate",
-                           tau=float(p.get("tau", 0.0697186)))
+        pars.set_cosmology(
+            H0=100.0 * h,
+            ombh2=ombh2,
+            omch2=omch2,
+            omk=0.0,
+            mnu=mnu,
+            num_massive_neutrinos=num_massive_nu,
+            nnu=3.046,
+            standard_neutrino_neff=3.046,
+            neutrino_hierarchy="degenerate",
+            tau=float(p.get("tau", 0.0697186)),
+        )
         if self.omnuh2 > 0:
             # omnuh2 is linear in mnu: rescale to hit the target exactly
             mnu = mnu * self.omnuh2 / pars.omnuh2
-            pars.set_cosmology(H0=100.0 * h, ombh2=ombh2, omch2=omch2, omk=0.0,
-                               mnu=mnu, num_massive_neutrinos=num_massive_nu, nnu=3.046,
-                               standard_neutrino_neff=3.046,
-                               neutrino_hierarchy="degenerate",
-                               tau=float(p.get("tau", 0.0697186)))
+            pars.set_cosmology(
+                H0=100.0 * h,
+                ombh2=ombh2,
+                omch2=omch2,
+                omk=0.0,
+                mnu=mnu,
+                num_massive_neutrinos=num_massive_nu,
+                nnu=3.046,
+                standard_neutrino_neff=3.046,
+                neutrino_hierarchy="degenerate",
+                tau=float(p.get("tau", 0.0697186)),
+            )
             assert abs(pars.omnuh2 / self.omnuh2 - 1) < 1e-10
         else:
             # Omega_nu h^2 = 0: every neutrino species massless
-            pars.set_cosmology(H0=100.0 * h, ombh2=ombh2, omch2=omch2, omk=0.0,
-                               mnu=0.0, num_massive_neutrinos=0, nnu=3.046,
-                               standard_neutrino_neff=3.046,
-                               tau=float(p.get("tau", 0.0697186)))
+            pars.set_cosmology(
+                H0=100.0 * h,
+                ombh2=ombh2,
+                omch2=omch2,
+                omk=0.0,
+                mnu=0.0,
+                num_massive_neutrinos=0,
+                nnu=3.046,
+                standard_neutrino_neff=3.046,
+                tau=float(p.get("tau", 0.0697186)),
+            )
         self.mnu = mnu
         pars.InitPower.set_params(As=self.A_s, ns=self.n_s)
         # w0-wa dark energy through CAMB's PPF module (parametrized
         # post-Friedmann), which lets w cross -1; at w0 = -1, wa = 0 CAMB
         # keeps its cosmological constant
         if self.w0 != -1.0 or self.wa != 0.0:
-            pars.set_dark_energy(w=self.w0, wa=self.wa, dark_energy_model="ppf")
+            pars.set_dark_energy(
+                w=self.w0,
+                wa=self.wa,
+                dark_energy_model="ppf",
+            )
         pars.set_accuracy(AccuracyBoost=accuracy_boost)
         # Matter power at every z node. z_pk[::-1] is the node array
         # reversed (decreasing z); table() below sorts CAMB's output rows
         # back to increasing z. CAMB's kmax is in 1/Mpc, hence kmax * h.
-        pars.set_matter_power(redshifts=list(self.z_pk[::-1]), kmax=self.kmax * h,
-                              nonlinear=True, k_per_logint=k_per_logint,
-                              accurate_massive_neutrino_transfers=True,
-                              silent=True)
+        pars.set_matter_power(
+            redshifts=list(self.z_pk[::-1]),
+            kmax=self.kmax * h,
+            nonlinear=True,
+            k_per_logint=k_per_logint,
+            accurate_massive_neutrino_transfers=True,
+            silent=True,
+        )
         # Halofit (version `halofit`) for the nonlinear matter power;
         # WantCls = False skips the CMB (cosmic microwave background)
         # spectra
@@ -228,7 +281,10 @@ class Cosmology:
         self.camb_pars = pars
         self.results = res = camb.get_results(pars)
 
-        def table(var, nonlinear):
+        def table(
+            var,  # CAMB transfer variable for both density fields
+            nonlinear,  # use the nonlinear matter spectrum
+        ):
             """Return one CAMB matter-power table, rows sorted by increasing z.
 
             A function defined inside __init__: it reads the CAMB results
@@ -246,48 +302,102 @@ class Cosmology:
               in (Mpc/h)^3 (hubble_units and k_hunit select h units).
             """
             if nonlinear:
-                k, z, pk = res.get_nonlinear_matter_power_spectrum(
-                    var1=var, var2=var, hubble_units=True, k_hunit=True)
+                (
+                    k,
+                    z,
+                    pk,
+                ) = res.get_nonlinear_matter_power_spectrum(
+                    var1=var,
+                    var2=var,
+                    hubble_units=True,
+                    k_hunit=True,
+                )
             else:
-                k, z, pk = res.get_linear_matter_power_spectrum(
-                    var1=var, var2=var, hubble_units=True, k_hunit=True)
+                (
+                    k,
+                    z,
+                    pk,
+                ) = res.get_linear_matter_power_spectrum(
+                    var1=var,
+                    var2=var,
+                    hubble_units=True,
+                    k_hunit=True,
+                )
             z = np.asarray(z)
             order = np.argsort(z)
-            return np.asarray(k), z[order], np.asarray(pk)[order]
+            return (
+                np.asarray(k),
+                z[order],
+                np.asarray(pk)[order],
+            )
 
         # The three spectra of the class docstring, each (nz, nk); the `_`
         # names discard the k and z arrays the first call already returned.
-        k, z, plin = table("delta_tot", False)
-        _, _, pnl = table("delta_tot", True)
-        _, _, pcb = table("delta_nonu", False)
-        assert np.allclose(z, self.z_pk, atol=1e-8)
+        (
+            k,
+            z,
+            plin,
+        ) = table("delta_tot", False)
+        (
+            _,
+            _,
+            pnl,
+        ) = table("delta_tot", True)
+        (
+            _,
+            _,
+            pcb,
+        ) = table("delta_nonu", False)
+        assert np.allclose(
+            z,
+            self.z_pk,
+            atol=1e-8,
+        )
         self.k_pk = k
         self.lnk_pk = np.log(k)
-        self._tabs = {"lin": np.log(plin), "nl": np.log(pnl), "cb": np.log(pcb)}
+        self._tabs = {
+            "lin": np.log(plin),
+            "nl": np.log(pnl),
+            "cb": np.log(pcb),
+        }
         # One 2-D spline of ln P over (z, ln k) per kind, built by a dict
         # comprehension ({key: value for ...}): cubic in ln k (ky = 3),
         # cubic in z (kx = 3) except "nl", which uses nl_z_order.
-        self._spl = {key: RectBivariateSpline(self.z_pk, self.lnk_pk, tab,
-                                              kx=(nl_z_order if key == "nl" else 3), ky=3)
+        self._spl = {key: RectBivariateSpline(
+            self.z_pk,
+            self.lnk_pk,
+            tab,
+            kx=(nl_z_order if key == "nl" else 3),
+            ky=3,
+        )
                      for key, tab in self._tabs.items()}
         # End slopes d ln P/d ln k at every z node, from the first two and
         # from the last two k nodes: one array of length nz per kind. lnP
         # continues ln P along them outside the CAMB k range.
         self._slope_lo = {key: (tab[:, 1] - tab[:, 0]) / (self.lnk_pk[1] - self.lnk_pk[0])
                           for key, tab in self._tabs.items()}
-        self._slope_hi = {key: (tab[:, -1] - tab[:, -2]) / (self.lnk_pk[-1] - self.lnk_pk[-2])
+        self._slope_hi = {key: (tab[:, -1] - tab[:, -2])
+            / (self.lnk_pk[-1] - self.lnk_pk[-2])
                           for key, tab in self._tabs.items()}
 
         # Normalization of growth(): ln P_lin(k0, z = 0), with k0 =
         # 0.0005/Mpc converted to h/Mpc (module docstring).
         k0 = K0_GROWTH_INV_MPC / h
-        self._lnP0_k0 = float(self.lnP(np.array([k0]), np.array([0.0]), "lin")[0])
+        self._lnP0_k0 = float(self.lnP(
+            np.array([k0]),
+            np.array([0.0]),
+            "lin",
+        )[0])
         self._k0 = k0
 
         # z(chi): a cubic spline through the points (chi(z), z) on 20001
         # nodes z in [0, 5] (dz = 2.5e-4); chi grows with z, so swapping
         # the two axes inverts chi(z).
-        zz = np.linspace(0.0, 5.0, 20001)
+        zz = np.linspace(
+            0.0,
+            5.0,
+            20001,
+        )
         self._chi_tab = self.chi(zz)
         self._z_of_chi = CubicSpline(self._chi_tab, zz)
 
@@ -321,7 +431,9 @@ class Cosmology:
           100 h).
         """
         z = np.asarray(z, dtype=float)
-        out = np.asarray(self.results.hubble_parameter(np.atleast_1d(z))) / (100.0 * self.h)
+        out = (
+            np.asarray(self.results.hubble_parameter(np.atleast_1d(z))) / (100.0 * self.h)
+        )
         return out.reshape(z.shape)
 
     def dchi_dz(self, z):
@@ -363,13 +475,22 @@ class Cosmology:
           array of length 1).
         """
         z = np.atleast_1d(np.asarray(z, dtype=float))
-        lnp = self.lnP(np.full(z.shape, self._k0), z, "lin")
+        lnp = self.lnP(
+            np.full(z.shape, self._k0),
+            z,
+            "lin",
+        )
         return np.exp(0.5 * (lnp - self._lnP0_k0))
 
     # ------------------------------------------------------------------
     # power spectra
     # ------------------------------------------------------------------
-    def lnP(self, k, z, kind="nl"):
+    def lnP(
+        self,
+        k,  # wavenumber in h/Mpc (> 0), scalar or array
+        z,  # redshift, scalar or array
+        kind="nl",  # nonlinear total, linear total or linear cold-matter spectrum
+    ):
         """Return ln P(k, z) of one tabulated spectrum, P in (Mpc/h)^3.
 
         Inside the CAMB k range the value is the 2-D spline of the table.
@@ -404,7 +525,11 @@ class Cosmology:
         lo, hi = self.lnk_pk[0], self.lnk_pk[-1]
         # points outside the CAMB k range are read at the nearest end node
         # (np.clip) and then moved along the end slope below
-        lnk_c = np.clip(lnk, lo, hi)
+        lnk_c = np.clip(
+            lnk,
+            lo,
+            hi,
+        )
         out = self._spl[kind].ev(zr, lnk_c)
         # boolean masks of the points below and above the k range;
         # out[below] selects only those entries
@@ -413,14 +538,27 @@ class Cosmology:
         if below.any() or above.any():
             # end slopes interpolated linearly in z
             if below.any():
-                s = np.interp(zr[below], self.z_pk, self._slope_lo[kind])
+                s = np.interp(
+                    zr[below],
+                    self.z_pk,
+                    self._slope_lo[kind],
+                )
                 out[below] += s * (lnk[below] - lo)
             if above.any():
-                s = np.interp(zr[above], self.z_pk, self._slope_hi[kind])
+                s = np.interp(
+                    zr[above],
+                    self.z_pk,
+                    self._slope_hi[kind],
+                )
                 out[above] += s * (lnk[above] - hi)
         return out.reshape(shape)
 
-    def P_lin(self, k, z, kind="lin"):
+    def P_lin(
+        self,
+        k,  # wavenumber in h/Mpc, scalar or array
+        z,  # redshift, broadcast against k (lnP)
+        kind="lin",  # total or cold-matter linear spectrum
+    ):
         """Return a linear power spectrum P(k, z) in (Mpc/h)^3.
 
         Arguments:
@@ -432,9 +570,17 @@ class Cosmology:
         Returns:
           numpy array of the broadcast shape of (k, z): exp(lnP).
         """
-        return np.exp(self.lnP(k, z, kind))
+        return np.exp(self.lnP(
+            k,
+            z,
+            kind,
+        ))
 
-    def P_nl(self, k, z):
+    def P_nl(
+        self,
+        k,  # wavenumber in h/Mpc, scalar or array
+        z,  # redshift, broadcast against k (lnP)
+    ):
         """Return the Halofit nonlinear total-matter P(k, z) in (Mpc/h)^3.
 
         Arguments:
@@ -444,7 +590,11 @@ class Cosmology:
         Returns:
           numpy array of the broadcast shape of (k, z).
         """
-        return np.exp(self.lnP(k, z, "nl"))
+        return np.exp(self.lnP(
+            k,
+            z,
+            "nl",
+        ))
 
     def export_tables(self):
         """Return the CAMB tables and the background as a flat dict.
@@ -460,12 +610,20 @@ class Cosmology:
           step 0.001) cosmo_chi (Mpc/h), cosmo_E = H/H0 and cosmo_D (the
           growth factor).
         """
-        zb = np.linspace(0.0, 4.0, 4001)
+        zb = np.linspace(
+            0.0,
+            4.0,
+            4001,
+        )
         return {
-            "cosmo_z_pk": self.z_pk, "cosmo_k_pk": self.k_pk,
-            "cosmo_lnP_lin": self._tabs["lin"], "cosmo_lnP_nl": self._tabs["nl"],
+            "cosmo_z_pk": self.z_pk,
+            "cosmo_k_pk": self.k_pk,
+            "cosmo_lnP_lin": self._tabs["lin"],
+            "cosmo_lnP_nl": self._tabs["nl"],
             "cosmo_lnP_cb": self._tabs["cb"],
-            "cosmo_z_bg": zb, "cosmo_chi": self.chi(zb), "cosmo_E": self.E(zb),
+            "cosmo_z_bg": zb,
+            "cosmo_chi": self.chi(zb),
+            "cosmo_E": self.E(zb),
             "cosmo_D": self.growth(zb),
         }
 
@@ -480,7 +638,12 @@ class NzBins:
     evaluates bin i (__call__).
     """
 
-    def __init__(self, path, convention="z_low", norm="rect"):
+    def __init__(
+        self,
+        path,  # path to a redshift distribution table, redshift in column zero
+        convention="z_low",  # whether the redshift column gives lower edges or centers
+        norm="rect",  # redshift normalization by rectangle sum or spline integral
+    ):
         """Read an n(z) file and build one normalized spline per bin.
 
         Arguments:
@@ -524,20 +687,38 @@ class NzBins:
         self.norm_rect = norm_rect
         self.splines = []
         for i in range(self.nbin):
-            spl = CubicSpline(self.z_nodes, raw[:, i] / norm_rect[i], bc_type="natural")
+            spl = CubicSpline(
+                self.z_nodes,
+                raw[:, i] / norm_rect[i],
+                bc_type="natural",
+            )
             if norm == "spline":
                 tot = spl.integrate(self.z_nodes[0], self.z_nodes[-1])
-                spl = CubicSpline(self.z_nodes, raw[:, i] / norm_rect[i] / tot,
-                                  bc_type="natural")
+                spl = CubicSpline(
+                    self.z_nodes,
+                    raw[:, i] / norm_rect[i] / tot,
+                    bc_type="natural",
+                )
             self.splines.append(spl)
         # zmean[i] = int z n_i dz/int n_i dz, trapezoid rule on 30001 points
         # between the first and the last node, one entry per bin (a list
         # comprehension over the splines); the lens stretch pivots about it
-        zz = np.linspace(self.z_nodes[0], self.z_nodes[-1], 30001)
-        self.zmean = np.array([np.trapz(zz * s(zz), zz) / np.trapz(s(zz), zz)
-                               for s in self.splines])
+        zz = np.linspace(
+            self.z_nodes[0],
+            self.z_nodes[-1],
+            30001,
+        )
+        self.zmean = np.array(
+            [np.trapz(zz * s(zz), zz) / np.trapz(s(zz), zz)
+                               for s in self.splines],
+        )
 
-    def support(self, i, shift=0.0, stretch=1.0):
+    def support(
+        self,
+        i,  # bin index, 0 <= i < nbin
+        shift=0.0,  # photo-z shift dz of the bin (default 0)
+        stretch=1.0,  # photo-z stretch s of the bin (default 1; lenses only)
+    ):
         """Return the ends (z_lo, z_hi) of the open interval outside which
         n_i(z; shift, stretch) is zero.
 
@@ -557,7 +738,13 @@ class NzBins:
         # first (j = 0) and to the last (j = -1) node
         return tuple(zb + stretch * (self.z_nodes[j] - zb) + shift for j in (0, -1))
 
-    def __call__(self, z, i, shift=0.0, stretch=1.0):
+    def __call__(
+        self,
+        z,  # redshift, scalar or array
+        i,  # bin index, 0 <= i < nbin
+        shift=0.0,  # photo-z shift dz (default 0)
+        stretch=1.0,  # photo-z stretch s (default 1)
+    ):
         """Return the shifted and stretched n_i(z), per unit redshift.
 
         Calling the object, nz(z, i, shift, stretch), runs this method:
@@ -579,4 +766,8 @@ class NzBins:
         zz = (z - shift - self.zmean[i]) / stretch + self.zmean[i]
         out = self.splines[i](zz) / stretch
         inside = (zz > self.z_nodes[0]) & (zz < self.z_nodes[-1])
-        return np.where(inside, out, 0.0)
+        return np.where(
+            inside,
+            out,
+            0.0,
+        )

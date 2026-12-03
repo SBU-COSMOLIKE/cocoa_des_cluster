@@ -58,12 +58,18 @@ class TestHybridEmulator(unittest.TestCase):
 
         project = Path(__file__).resolve().parents[2]
         root = project.parents[1]
-        code = Path(os.environ.get(
-            "EMULATOR_CODE_DIR", root / "external_modules/code/emulators/emultrf",
-        ))
-        data = Path(os.environ.get(
-            "EMULATOR_DATA_DIR", root / "external_modules/data/emultrf",
-        ))
+        code = Path(
+            os.environ.get(
+                "EMULATOR_CODE_DIR",
+                root / "external_modules/code/emulators/emultrf",
+            ),
+        )
+        data = Path(
+            os.environ.get(
+                "EMULATOR_DATA_DIR",
+                root / "external_modules/data/emultrf",
+            ),
+        )
         # The CLI uses the installed linear network and the selected hybrid
         # nonlinear network. Missing installations are a skip, while an
         # installed but broken numerical pipeline is a failed test.
@@ -79,19 +85,29 @@ class TestHybridEmulator(unittest.TestCase):
         ]
         missing = [str(path) for path in required if not path.is_file()]
         if missing:
-            self.skipTest("Hybrid emulator inputs are not installed: " + ", ".join(missing))
+            self.skipTest(
+                "Hybrid emulator inputs are not installed: " + ", ".join(
+                    missing,
+                ),
+            )
 
         # Each invocation gets its own output folder, named by the UTC
         # time and the process id, so a run never overwrites the results
         # of an earlier run, including failed draws and their inputs.
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-        output = project / "chains/hybrid_emulator_tests" / (stamp + "_" + str(os.getpid()))
+        output = project / "chains/hybrid_emulator_tests" / (stamp + "_" + str(
+            os.getpid(),
+        ))
         # one BLAS thread in the child: OpenMP alone sets the parallelism
         environment = os.environ.copy()
         environment["OPENBLAS_NUM_THREADS"] = "1"
         environment["MKL_NUM_THREADS"] = "1"
         environment["VECLIB_MAXIMUM_THREADS"] = "1"
-        print("E5 hybrid emulator vector accuracy:", output, flush=True)
+        print(
+            "E5 hybrid emulator vector accuracy:",
+            output,
+            flush=True,
+        )
         frozen = project / "tests/fisher_reference/w0wa"
         prior = frozen / "prior_50.txt"
         focused = frozen / "focused_25.txt"
@@ -100,20 +116,37 @@ class TestHybridEmulator(unittest.TestCase):
         # silently, so the row counts are checked first. Rows that are
         # blank or start with # (the column header) are not points.
         for path, count in ((prior, 50), (focused, 25)):
-            rows = [s for s in path.read_text().splitlines() if s.strip() and not s.startswith("#")]
-            self.assertEqual(len(rows), count, str(path))
+            rows = [
+                s
+                for s in path.read_text().splitlines()
+                if s.strip() and not s.startswith("#")
+            ]
+            self.assertEqual(
+                len(rows),
+                count,
+                str(path),
+            )
         # check=False: a nonzero exit status is returned, not raised, so
         # the assertion below can name the output folder to inspect
         result = subprocess.run(
-            [sys.executable, str(project / "tests/compare_emulator_camb.py"),
-             "--points", str(prior), "--local-points", str(focused),
-             "--advisory", "--output", str(output)],
+            [
+                sys.executable,
+                str(project / "tests/compare_emulator_camb.py"),
+                "--points",
+                str(prior),
+                "--local-points",
+                str(focused),
+                "--advisory",
+                "--output",
+                str(output),
+            ],
             cwd=root,
             env=environment,
             check=False,
         )
         self.assertEqual(
-            result.returncode, 0,
+            result.returncode,
+            0,
             "Emulator vector comparison failed; inspect " + str(output),
         )
 

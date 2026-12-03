@@ -65,15 +65,50 @@ sys.path.insert(0, os.path.join(TESTS_DIR, "reference"))
 import cocoa_test_utils as u
 
 # angular bins of check 2 (20 log bins over 2.5-250 arcmin)
-THETA_BINS = (8, 12, 16, 18)
+THETA_BINS = (
+    8,
+    12,
+    16,
+    18,
+)
 # non-Limber/Limber - 1 at THETA_BINS, per (block, row)
 MEASURED = {
-    ("w_cg", 0):  (0.00474, 0.01049, 0.03593, 0.08820),
-    ("w_cg", 7):  (0.00600, 0.01543, 0.07493, 0.26429),
-    ("w_cg", 11): (0.00924, 0.02647, 0.16257, 0.67301),
-    ("w_cc", 0):  (0.00348, 0.00786, 0.02943, 0.08132),
-    ("w_cc", 14): (0.00362, 0.00972, 0.05808, 0.25560),
-    ("w_cc", 29): (-0.00278, -0.00197, 0.09257, 0.50187),
+    ("w_cg", 0):  (
+        0.00474,
+        0.01049,
+        0.03593,
+        0.08820,
+    ),
+    ("w_cg", 7):  (
+        0.00600,
+        0.01543,
+        0.07493,
+        0.26429,
+    ),
+    ("w_cg", 11): (
+        0.00924,
+        0.02647,
+        0.16257,
+        0.67301,
+    ),
+    ("w_cc", 0):  (
+        0.00348,
+        0.00786,
+        0.02943,
+        0.08132,
+    ),
+    ("w_cc", 14): (
+        0.00362,
+        0.00972,
+        0.05808,
+        0.25560,
+    ),
+    ("w_cc", 29): (
+        -0.00278,
+        -0.00197,
+        0.09257,
+        0.50187,
+    ),
 }
 RTOL = 0.05
 ATOL = 1.0e-4
@@ -101,17 +136,39 @@ def build_state():
 
     cfg = cr.load_config()
     workdir = tempfile.mkdtemp(prefix="des_cluster_nonlimber_")
-    ci, info = cr.init_c(cfg, workdir, threads=4)
+    ci, info = cr.init_c(
+        cfg,
+        workdir,
+        threads=4,
+    )
     ones = np.ones(info["ndata"], dtype=int)
-    ci.init_data_cluster(info["covf"], cr.write_mask(workdir, "ones.mask", ones),
-                         info["dvf"])
-    cr.set_nuisance_c(ci, cfg, dict(FIDUCIAL))
+    ci.init_data_cluster(
+        info["covf"],
+        cr.write_mask(
+            workdir,
+            "ones.mask",
+            ones,
+        ),
+        info["dvf"],
+    )
+    cr.set_nuisance_c(
+        ci,
+        cfg,
+        dict(FIDUCIAL),
+    )
     params = {key: FIDUCIAL[key] for key in COSMO_KEYS}
-    cr.set_cosmology_c(ci, cr.cosmology_inputs(Cosmology(params), cfg, "production"))
+    cr.set_cosmology_c(ci, cr.cosmology_inputs(
+        Cosmology(params),
+        cfg,
+        "production",
+    ))
     return ci
 
 
-def vector(ci, limber):
+def vector(
+    ci,  # compiled cluster interface
+    limber,  # Limber switch for cluster-cluster and cluster-galaxy spectra
+):
     """The full data vector with w_cc and w_cg in Limber (1) or not (0)."""
     import numpy as np
     ci.init_cluster_adopt_limber(adopt_limber_cc=limber, adopt_limber_cg=limber)
@@ -142,31 +199,50 @@ class TestNonLimberCluster(unittest.TestCase):
         dv_nl = vector(ci, 0)
 
         # --- 1. ONLY w_cg AND w_cc MOVE ---
-        self.assertTrue(np.array_equal(dv_nl[~moved], dv_lim[~moved]),
-                        "the switch moved an entry outside w_cg and w_cc")
+        self.assertTrue(
+            np.array_equal(dv_nl[~moved], dv_lim[~moved]),
+            "the switch moved an entry outside w_cg and w_cc",
+        )
 
         # --- 2. AND 3. THE MEASURED RATIOS ---
         for (block, row), values in MEASURED.items():
             s = int(starts[BLOCK_INDEX[block]]) + NTHETA * row
             ratio = np.array([dv_nl[s + t] / dv_lim[s + t] - 1 for t in THETA_BINS])
             print(f"  {block} row {row:2d}: " + " ".join(f"{r:+.5f}" for r in ratio))
-            np.testing.assert_allclose(ratio, values, rtol=RTOL, atol=ATOL,
-                                       err_msg=f"{block} row {row}")
-            self.assertGreater(ratio[-1], 0.0, f"{block} row {row}: no RSD boost")
+            np.testing.assert_allclose(
+                ratio,
+                values,
+                rtol=RTOL,
+                atol=ATOL,
+                err_msg=f"{block} row {row}",
+            )
+            self.assertGreater(
+                ratio[-1],
+                0.0,
+                f"{block} row {row}: no RSD boost",
+            )
 
         # --- 4. SERIAL, PARALLEL, AND RESTORED THREAD COUNT ---
         parallel_threads = int(os.environ.get("COCOA_TEST_OMP_THREADS", "8"))
         original_threads = int(os.environ["OMP_NUM_THREADS"])
-        for threads in (1, parallel_threads, original_threads):
+        for threads in (
+            1,
+            parallel_threads,
+            original_threads,
+        ):
             ci.set_omp_threads(threads)
             vector(ci, 1)  # back to Limber, so the next call refills
             dv = vector(ci, 0)
-            self.assertTrue(np.array_equal(dv, dv_nl),
-                            f"non-Limber blocks differ at {threads} threads")
+            self.assertTrue(
+                np.array_equal(dv, dv_nl),
+                f"non-Limber blocks differ at {threads} threads",
+            )
 
         # --- 5. BACK TO LIMBER ---
-        self.assertTrue(np.array_equal(vector(ci, 1), dv_lim),
-                        "the Limber vector did not come back")
+        self.assertTrue(
+            np.array_equal(vector(ci, 1), dv_lim),
+            "the Limber vector did not come back",
+        )
 
 
 if __name__ == "__main__":

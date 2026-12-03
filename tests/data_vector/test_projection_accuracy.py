@@ -66,7 +66,15 @@ import cocoa_test_utils as u
 # cosmic shear, galaxy-galaxy lensing, galaxy clustering, cluster x
 # galaxy, cluster counts, cluster clustering, cluster lensing. Each
 # label is also the suffix of that block's integration_accuracy_<label>.
-probes = ("ss", "gs", "gg", "cg", "n", "cc", "cs")
+probes = (
+    "ss",
+    "gs",
+    "gg",
+    "cg",
+    "n",
+    "cc",
+    "cs",
+)
 
 
 def _configuration(example):
@@ -89,7 +97,10 @@ def _configuration(example):
     return info, center
 
 
-def _points(model, center):
+def _points(
+    model,  # the Cobaya model, which names the sampled parameters
+    center,  # the evaluate override point of the yaml
+):
     """Use the fiducial and move sampled parameters on either side of it.
 
     Three points: the fiducial, and two points where every sampled
@@ -144,10 +155,22 @@ def _survey(ci):
     assert mask[start:stop].any(), "This example must retain galaxy clustering."
     data = np.array(ci.get_dv_masked_cluster())[mask]
     precision = np.array(ci.get_inv_cov_masked_cluster())[np.ix_(mask, mask)]
-    return mask, data, precision, blocks
+    return (
+        mask,
+        data,
+        precision,
+        blocks,
+    )
 
 
-def _prediction(model, ci, point, mask, data, precision):
+def _prediction(
+    model,  # initialized Cobaya model
+    ci,  # compiled cluster interface
+    point,  # sampled parameter values
+    mask,  # retained data-vector rows
+    data,  # observations on the retained rows
+    precision,  # inverse covariance on the retained rows
+):
     """Verify the native vector reproduces the likelihood at this point.
 
     The likelihood's chi-squared, -2 log L, must equal the chi-squared
@@ -164,11 +187,22 @@ def _prediction(model, ci, point, mask, data, precision):
     assert vector.shape == mask.shape and np.isfinite(vector).all()
     score = -2. * result.loglike
     residual = vector[mask] - data
-    np.testing.assert_allclose(score, residual @ precision @ residual, rtol=1e-12, atol=1e-9)
+    np.testing.assert_allclose(
+        score,
+        residual @ precision @ residual,
+        rtol=1e-12,
+        atol=1e-9,
+    )
     return vector, score
 
 
-def _report(label, baseline, refined, mask, precision):
+def _report(
+    label,  # the printed description of the comparison
+    baseline,  # (vector, chi2) at the ordinary settings
+    refined,  # (vector, chi2) at the refined settings
+    mask,  # retained data-vector rows
+    precision,  # inverse covariance on the retained rows
+):
     """Report the prediction distance and baseline-minus-refined fit change.
 
     Arguments:
@@ -202,7 +236,11 @@ def _native_settings(like):
     }
     for probe in probes:
         name = f"integration_accuracy_{probe}"
-        settings[name] = getattr(like, name, 1.)
+        settings[name] = getattr(
+            like,
+            name,
+            1.,
+        )
     return settings
 
 
@@ -229,9 +267,21 @@ def _check_native(example):
         like = model.likelihood[like_name]
         assert like.use_emulator == 0 and like.integration_accuracy == 1
         native = _native_settings(like)
-        mask, data, precision, blocks = _survey(ci)
+        (
+            mask,
+            data,
+            precision,
+            blocks,
+        ) = _survey(ci)
         for label, point in _points(model, center).items():
-            baseline = _prediction(model, ci, point, mask, data, precision)
+            baseline = _prediction(
+                model,
+                ci,
+                point,
+                mask,
+                data,
+                precision,
+            )
             for probe, (start, stop) in blocks.items():
                 # a block the mask removes entirely is absent from this
                 # likelihood (4×2pt+N has no cosmic shear, for example)
@@ -246,18 +296,35 @@ def _check_native(example):
                 np.testing.assert_array_equal(changed[stop:], baseline[0][stop:])
                 assert not np.array_equal(changed[start:stop], baseline[0][start:stop])
                 refined = changed, ci.compute_chi2_cluster(changed)
-                _report(f"EX{example} {label} {probe} doubled order",
-                        baseline, refined, mask, precision)
+                _report(
+                    f"EX{example} {label} {probe} doubled order",
+                    baseline,
+                    refined,
+                    mask,
+                    precision,
+                )
 
-            ci.init_accuracy_boost(**dict(
-                native, integration_accuracy=3, integration_accuracy_n=2.,
-            ))
+            ci.init_accuracy_boost(
+                **dict(
+                    native,
+                    integration_accuracy=3,
+                    integration_accuracy_n=2.,
+                ),
+            )
             vector = np.array(ci.compute_data_vector_cluster_masked(), copy=True)
             reference = vector, ci.compute_chi2_cluster(vector)
-            _report(f"EX{example} {label} ordinary vs higher native orders",
-                    baseline, reference, mask, precision)
+            _report(
+                f"EX{example} {label} ordinary vs higher native orders",
+                baseline,
+                reference,
+                mask,
+                precision,
+            )
             ci.init_accuracy_boost(**native)
-            np.testing.assert_array_equal(ci.compute_data_vector_cluster_masked(), baseline[0])
+            np.testing.assert_array_equal(
+                ci.compute_data_vector_cluster_masked(),
+                baseline[0],
+            )
 
 
 def _check_camb(example):
@@ -294,12 +361,15 @@ def _check_camb(example):
         "transfer boost": ({"AccuracyBoost": 1.5}, None),
         "coverage": ({"kmax": 20.}, 20.),
         "neutrino momenta": ({"Accuracy.neutrino_q_boost": 1.25}, None),
-        "joint": ({
-            "k_per_logint": 25,
-            "AccuracyBoost": 1.5,
-            "kmax": 20.,
-            "Accuracy.neutrino_q_boost": 1.25,
-        }, 20.),
+        "joint": (
+            {
+                "k_per_logint": 25,
+                "AccuracyBoost": 1.5,
+                "kmax": 20.,
+                "Accuracy.neutrino_q_boost": 1.25,
+            },
+            20.,
+        ),
     }
     survey_metric = None
     results = {}
@@ -317,15 +387,39 @@ def _check_camb(example):
             with get_model(info) as model:
                 like = model.likelihood[like_name]
                 assert like.use_emulator == 0 and like.integration_accuracy == 1
-                mask, data, precision, _ = _survey(ci)
+                (
+                    mask,
+                    data,
+                    precision,
+                    _,
+                ) = _survey(ci)
                 native = _native_settings(like)
                 if survey_metric is None:
-                    survey_metric = mask, data, precision
+                    survey_metric = (
+                        mask,
+                        data,
+                        precision,
+                    )
                 else:
-                    for values, reference in zip((mask, data, precision), survey_metric, strict=True):
+                    for values, reference in zip(
+                        (
+                            mask,
+                            data,
+                            precision,
+                        ),
+                        survey_metric,
+                        strict=True,
+                    ):
                         np.testing.assert_array_equal(values, reference)
                 for label, point in _points(model, center).items():
-                    prediction = _prediction(model, ci, point, mask, data, precision)
+                    prediction = _prediction(
+                        model,
+                        ci,
+                        point,
+                        mask,
+                        data,
+                        precision,
+                    )
                     _, transfers = model.theory["camb.transfers"].get_CAMB_transfers()
                     params = transfers.Params
                     boost = params.Accuracy.AccuracyBoost
@@ -338,35 +432,65 @@ def _check_camb(example):
                     # likelihood's own request kmax_boltzmann x accuracyboost
                     # and, with nonlinear lensing on, CAMB's lensing kmax of
                     # 5 x AccuracyBoost x NonlinSourceBoost.
-                    effective_kmax = max(requested["kmax"], like.kmax_boltzmann * like.accuracyboost)
+                    effective_kmax = max(
+                        requested["kmax"],
+                        like.kmax_boltzmann * like.accuracyboost,
+                    )
                     if params.NonLinear in ("NonLinear_lens", "NonLinear_both") and params.DoLensing:
-                        effective_kmax = max(effective_kmax, 5. * boost * params.Accuracy.NonlinSourceBoost)
+                        effective_kmax = max(
+                            effective_kmax,
+                            5. * boost * params.Accuracy.NonlinSourceBoost,
+                        )
                     assert params.Transfer.kmax == effective_kmax
-                    print(f"EX{example} {label} {trial}: CAMB boost={boost:g} "
-                          f"k_per_logint={params.Transfer.k_per_logint} "
-                          f"effective kmax={effective_kmax:g} neutrino_q_boost={q_boost:g}")
+                    print(
+                        f"EX{example} {label} {trial}: CAMB boost={boost:g} "
+                        f"k_per_logint={params.Transfer.k_per_logint} "
+                        f"effective kmax={effective_kmax:g} neutrino_q_boost={q_boost:g}",
+                    )
                     results[trial][label] = prediction
                     if trial == "joint":
                         # Reuse the higher CAMB fields for the native refinement.
-                        ci.init_accuracy_boost(**dict(
-                            native, integration_accuracy=3, integration_accuracy_n=2.,
-                        ))
-                        vector = np.array(ci.compute_data_vector_cluster_masked(), copy=True)
+                        ci.init_accuracy_boost(
+                            **dict(
+                                native,
+                                integration_accuracy=3,
+                                integration_accuracy_n=2.,
+                            ),
+                        )
+                        vector = np.array(
+                            ci.compute_data_vector_cluster_masked(),
+                            copy=True,
+                        )
                         combined[label] = vector, ci.compute_chi2_cluster(vector)
                         ci.init_accuracy_boost(**native)
 
     for label, prediction in combined.items():
-        distance = _report(f"EX{example} {label} combined native and CAMB",
-                           results["ordinary"][label], prediction, mask, precision)
+        distance = _report(
+            f"EX{example} {label} combined native and CAMB",
+            results["ordinary"][label],
+            prediction,
+            mask,
+            precision,
+        )
         assert distance < 0.2, f"EX{example} {label}: combined E = {distance:.6g} must be below 0.2"
     for trial, predictions in results.items():
         for label, prediction in predictions.items():
             if trial != "ordinary":
-                _report(f"EX{example} {label} CAMB ordinary → {trial}",
-                        results["ordinary"][label], prediction, mask, precision)
+                _report(
+                    f"EX{example} {label} CAMB ordinary → {trial}",
+                    results["ordinary"][label],
+                    prediction,
+                    mask,
+                    precision,
+                )
             if trial not in ("ordinary", "joint"):
-                _report(f"EX{example} {label} CAMB {trial} → joint",
-                        prediction, results["joint"][label], mask, precision)
+                _report(
+                    f"EX{example} {label} CAMB {trial} → joint",
+                    prediction,
+                    results["joint"][label],
+                    mask,
+                    precision,
+                )
 
 
 class TestProjectionAccuracy(unittest.TestCase):

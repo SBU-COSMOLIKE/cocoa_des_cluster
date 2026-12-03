@@ -25,8 +25,12 @@ import des_cluster_covariance as galaxy_survey
 from cosmolike_notebook_utils.covariance.forecast_cluster import compute_forecast
 
 
-def configuration(accuracy_boost=None, ytransform=True, gaussian=None,
-                  **accuracy_overrides):
+def configuration(
+    accuracy_boost=None,  # common covariance accuracy multiplier; None reads default.yaml
+    ytransform=True,  # whether to localize cluster lensing as the DES mean does
+    gaussian=None,  # Gaussian covariance options for projection and alignments
+    **accuracy_overrides,  # per-setting overrides for default.yaml
+):
     """Return DES physical choices and one resolved covariance accuracy boost.
 
     Starts from the galaxy/shear settings of des_cluster_covariance.py and
@@ -54,30 +58,61 @@ def configuration(accuracy_boost=None, ytransform=True, gaussian=None,
         ValueError when gaussian asks for intrinsic alignment.
     """
     if gaussian is None:
-        gaussian = {"nonlimber": True, "rsd": True, "ia": "none"}
+        gaussian = {
+            "nonlimber": True,
+            "rsd": True,
+            "ia": "none",
+        }
     settings = galaxy_survey.configuration(
-        accuracy_boost=accuracy_boost, gaussian=gaussian, **accuracy_overrides,
+        accuracy_boost=accuracy_boost,
+        gaussian=gaussian,
+        **accuracy_overrides,
     )
     model = settings["gaussian"]
     if model["ia"] != "none":
-        raise ValueError("joint selected-cluster covariance still requires "
-                         "gaussian.ia=none; use the galaxy/shear adapter "
-                         "for Gaussian IA")
+        raise ValueError(
+            "joint selected-cluster covariance still requires "
+            "gaussian.ia=none; use the galaxy/shear adapter "
+            "for Gaussian IA",
+        )
     # the joint forecast's Limber spectra carry no RSD: its Kaiser term
     # enters only through the exact projection
     if model["rsd"] and not model["nonlimber"]:
-        raise ValueError("joint selected-cluster covariance: gaussian.rsd "
-                         "needs gaussian.nonlimber, because the Kaiser term "
-                         "enters through the exact projection")
-    settings.update({
-        'cluster_file': 'data/des_y6_cluster.nz',
-        'cluster_richness_edges': np.array([20., 30., 45., 60., 500.]),
-        'cluster_redshift_edges': np.array([0.2, 0.4, 0.55, 0.65]),
-        'cluster_mor': [4.26, 0.943, 0.15, 0.207],
-        'cluster_hmf_alpha_mode': 0,
-        'cluster_lnm_bounds': np.log(np.array([1.e12, 1.e16])),
-        'cluster_ytransform': ytransform,
-        'cg_lens_bin': [0, 1, 2],
+        raise ValueError(
+            "joint selected-cluster covariance: gaussian.rsd "
+            "needs gaussian.nonlimber, because the Kaiser term "
+            "enters through the exact projection",
+        )
+    settings.update(
+        {
+            'cluster_file': 'data/des_y6_cluster.nz',
+            'cluster_richness_edges': np.array([
+                20.,
+                30.,
+                45.,
+                60.,
+                500.,
+            ]),
+            'cluster_redshift_edges': np.array([
+                0.2,
+                0.4,
+                0.55,
+                0.65,
+            ]),
+            'cluster_mor': [
+                4.26,
+                0.943,
+                0.15,
+                0.207,
+            ],
+            'cluster_hmf_alpha_mode': 0,
+            'cluster_lnm_bounds': np.log(np.array([1.e12, 1.e16])),
+            'cluster_ytransform': ytransform,
+            'cg_lens_bin': [
+                0,
+                1,
+                2,
+            ],
         # cluster_mor = ln lambda_0, A_lambda, sigma_int, B_lambda (Table I
         # fiducials); cluster_lnm_bounds = ln of the cluster mass range
         # 1e12 to 1e16 M_sun/h; cg_lens_bin[i] = the lens bin (zero-based)
@@ -87,13 +122,31 @@ def configuration(accuracy_boost=None, ytransform=True, gaussian=None,
         # kernels (z = 0.1565 to 0.7095, the range of des_y6_cluster.nz) and
         # at the cluster bin edges 0.2, 0.4, 0.55, 0.65, so no kink of the
         # integrand falls inside a panel.
-        'a_edges': 1.0/(1.0+np.array([3.1, 2., 1.5, 1., .7095, .65,
-                                     .55, .4, .2, .1565, .1, 1.e-5])),
-    })
+            'a_edges': 1.0/(1.0+np.array(
+                [
+                    3.1,
+                    2.,
+                    1.5,
+                    1.,
+                    .7095,
+                    .65,
+                    .55,
+                    .4,
+                    .2,
+                    .1565,
+                    .1,
+                    1.e-5,
+                ],
+            )),
+        },
+    )
     return settings
 
 
-def initialize(interface, settings):
+def initialize(
+    interface,  # imported cosmolike_des_cluster_interface
+    settings,  # survey, cosmology and accuracy settings from configuration()
+):
     """Initialize the forecast without reading a likelihood covariance or mask.
 
     The angular edges are checked first: the mean Y operator needs at least
@@ -122,38 +175,68 @@ def initialize(interface, settings):
     if (angles.ndim != 1 or len(angles) < 6 or np.any(angles <= 0.0)
             or not np.all(np.isfinite(angles)) or np.any(np.diff(angles) <= 0.0)):
         raise ValueError(
-            "cluster angular bins need at least five finite positive intervals"
+            "cluster angular bins need at least five finite positive intervals",
         )
     steps = np.diff(np.log(angles))
-    if not np.allclose(steps, steps[0], rtol=1.e-12, atol=0.0):
+    if not np.allclose(
+        steps,
+        steps[0],
+        rtol=1.e-12,
+        atol=0.0,
+    ):
         raise ValueError("the cluster mean Y operator requires logarithmic angular bins")
 
     tables = galaxy_survey.initialize(interface=interface, settings=settings)
     interface.reset_cluster()
-    interface.init_binning(ntheta_bins=len(angles)-1,
-                            theta_min_arcmin=angles[0], theta_max_arcmin=angles[-1])
-    interface.init_cluster_probes(N=1, cs=1, cc=1, cg=1)
-    interface.init_survey_parameters(surveyname='DES cluster covariance forecast',
-                                     area=settings['area_deg2'], sigma_e=0.0)
-    interface.init_cluster_model(mor_model=0, kernel_mode=1, selection_model=0,
-                                 ytransform=int(settings['cluster_ytransform']),
-                                 include_ia=0, magnification=0.0)
+    interface.init_binning(
+        ntheta_bins=len(angles)-1,
+        theta_min_arcmin=angles[0],
+        theta_max_arcmin=angles[-1],
+    )
+    interface.init_cluster_probes(
+        N=1,
+        cs=1,
+        cc=1,
+        cg=1,
+    )
+    interface.init_survey_parameters(
+        surveyname='DES cluster covariance forecast',
+        area=settings['area_deg2'],
+        sigma_e=0.0,
+    )
+    interface.init_cluster_model(
+        mor_model=0,
+        kernel_mode=1,
+        selection_model=0,
+        ytransform=int(settings['cluster_ytransform']),
+        include_ia=0,
+        magnification=0.0,
+    )
     interface.init_cluster_hmf_alpha_mode(
         hmf_alpha_mode=settings['cluster_hmf_alpha_mode'],
     )
     richness = settings['cluster_richness_edges']
     redshift = settings['cluster_redshift_edges']
-    interface.init_cluster_richness_bins(lambda_min=richness[:-1].copy(),
-                                         lambda_max=richness[1:].copy())
-    interface.set_cluster_zdist(nofz=np.loadtxt(cluster_file),
-                                zbin_min=redshift[:-1].copy(),
-                                zbin_max=redshift[1:].copy())
+    interface.init_cluster_richness_bins(
+        lambda_min=richness[:-1].copy(),
+        lambda_max=richness[1:].copy(),
+    )
+    interface.set_cluster_zdist(
+        nofz=np.loadtxt(cluster_file),
+        zbin_min=redshift[:-1].copy(),
+        zbin_max=redshift[1:].copy(),
+    )
     interface.init_cluster_pairs(cg_lens_bin=settings['cg_lens_bin'])
     interface.set_nuisance_cluster_mor(MOR=settings['cluster_mor'])
     return tables
 
 
-def compute(interface, settings, progress=None, backend=None):
+def compute(
+    interface,  # project initialized with these settings
+    settings,  # survey, cosmology and accuracy settings from configuration()
+    progress=None,  # optional callback receiving the stage and elapsed seconds
+    backend=None,  # direct covariance bindings; None uses the notebook wrappers
+):
     """Compute the shared angular forecast in the full DES 2812-entry order.
 
     Arguments:
@@ -171,5 +254,8 @@ def compute(interface, settings, progress=None, backend=None):
         Physical scale cuts and inference convergence are separate steps.
     """
     return compute_forecast(
-        interface=interface, settings=settings, progress=progress, backend=backend,
+        interface=interface,
+        settings=settings,
+        progress=progress,
+        backend=backend,
     )

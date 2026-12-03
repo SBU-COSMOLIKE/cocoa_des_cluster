@@ -10,7 +10,10 @@ it the probe name "xi". start_cocoa.sh links this folder into Cobaya as
 the package cobaya.likelihoods.des_cluster, so a YAML names the
 likelihood des_cluster.cosmic_shear (file name = class name).
 """
-from cobaya.likelihoods.des_cluster._cosmolike_prototype_base import _cosmolike_prototype_base, survey
+from cobaya.likelihoods.des_cluster._cosmolike_prototype_base import (
+    _cosmolike_prototype_base,
+    survey,
+)
 import cosmolike_des_cluster_interface as ci
 import numpy as np
 

@@ -148,7 +148,13 @@ SECTORS = (
 )
 
 # Ladder phases (sector order of the forward walk).
-PHASES = ("cosmo", "ia", "dz_source", "dz_lens", "m")
+PHASES = (
+    "cosmo",
+    "ia",
+    "dz_source",
+    "dz_lens",
+    "m",
+)
 # Per-step offsets: a moved parameter takes the value fiducial + step *
 # offset (deterministic). A key is either a parameter name (a str) or a
 # compiled pattern that every parameter of a family matches (all four
@@ -161,10 +167,18 @@ PHASES = ("cosmo", "ia", "dz_source", "dz_lens", "m")
 # a prior evaluates to -inf, which u.evaluate_chi2 turns into a test
 # failure.
 DELTAS = {
-    "cosmo": {"omegam": 0.002, "H0": 0.2, "As_1e9": 0.02},
-    "ia": {re.compile(r"_A1_1$"): 0.05, re.compile(r"_A1_2$"): 0.05,
-           re.compile(r"_A2_1$"): 0.05, re.compile(r"_A2_2$"): 0.05,
-           re.compile(r"_BTA_1$"): 0.05},
+    "cosmo": {
+        "omegam": 0.002,
+        "H0": 0.2,
+        "As_1e9": 0.02,
+    },
+    "ia": {
+        re.compile(r"_A1_1$"): 0.05,
+        re.compile(r"_A1_2$"): 0.05,
+        re.compile(r"_A2_1$"): 0.05,
+        re.compile(r"_A2_2$"): 0.05,
+        re.compile(r"_BTA_1$"): 0.05,
+    },
     "dz_source": {re.compile(r"_DZ_S"): 0.001},
     "dz_lens": {re.compile(r"_DZ2?_L"): 0.001},
     "m": {re.compile(r"_M[0-9]+$"): 0.005},
@@ -212,7 +226,10 @@ def _sector_of(name):
     return "other"
 
 
-def _deltas_for(sector, names):
+def _deltas_for(
+    sector,  # parameter sector whose step sizes are requested
+    names,  # sampled parameter names in this sector
+):
     """Collect the per-step offsets of one sector's sampled parameters.
 
     DELTAS[sector] maps keys to offsets; a key is either an exact
@@ -284,7 +301,11 @@ class TestCacheConsistencyTATT(unittest.TestCase):
         u.require_cocoa_environment()
         u.verify_frozen()
 
-    def _point_at(self, fid, steps):
+    def _point_at(
+        self,
+        fid,  # {parameter: value}, the frozen fiducial point
+        steps,  # step count by sector, zero at the fiducial point
+    ):
         """Build the ladder point with each sector moved by its step count.
 
         Every moved parameter of a sector takes fiducial + step x offset
@@ -305,7 +326,11 @@ class TestCacheConsistencyTATT(unittest.TestCase):
                 point[n] = fid[n] + step * d
         return point
 
-    def _mpairs(self, like, np_):
+    def _mpairs(
+        self,
+        like,  # initialized Cobaya cluster likelihood
+        np_,  # NumPy module used by the test
+    ):
         """Assign each 3x2pt entry the source bins of its calibration.
 
         Rows follow cosmolike's 3x2pt layout: cosmic shear (xi+ of
@@ -349,7 +374,11 @@ class TestCacheConsistencyTATT(unittest.TestCase):
         # tuples; the list comprehension keeps, in cosmolike's order
         # (lens outer, source inner), the pairs not excluded
         excluded = {(int(a), int(b)) for a, b in
-                    (getattr(like, "ggl_exclude", None) or [])}
+                    (getattr(
+                        like,
+                        "ggl_exclude",
+                        None,
+                    ) or [])}
         gglpairs = [(zl, zs) for zl in range(int(like.lens_ntomo))
                     for zs in range(nsrc) if (zl, zs) not in excluded]
         # sum(sizes) = ndata; zeros(...) - 1 fills an array with -1, the
@@ -362,12 +391,20 @@ class TestCacheConsistencyTATT(unittest.TestCase):
             for t in range(nlen):
                 fac[k] = (i, j)
                 k += 1
-        self.assertEqual(k, sizes[0], "cosmic shear block layout")
+        self.assertEqual(
+            k,
+            sizes[0],
+            "cosmic shear block layout",
+        )
         for (zl, zs) in gglpairs:
             for t in range(nlen):
                 fac[k] = (-1, zs)
                 k += 1
-        self.assertEqual(k, sizes[0] + sizes[1], "ggl block layout")
+        self.assertEqual(
+            k,
+            sizes[0] + sizes[1],
+            "ggl block layout",
+        )
         return fac
 
     def _run_ladder(self, tatt):
@@ -422,7 +459,11 @@ class TestCacheConsistencyTATT(unittest.TestCase):
             # build_point returns the frozen point after checking that
             # it names exactly the model's sampled parameters, with the
             # sampled TATT values replaced; dict() makes a private copy
-            fid = dict(u.build_point(model, EXAMPLE, tatt=tatt))
+            fid = dict(u.build_point(
+                model,
+                EXAMPLE,
+                tatt=tatt,
+            ))
             # a comprehension with a condition: the sampled names that
             # no named sector claims. An empty list counts as false, so
             # assertFalse passes only when every name has a sector
@@ -437,8 +478,10 @@ class TestCacheConsistencyTATT(unittest.TestCase):
                 s: _deltas_for(s, [n for n in fid if _sector_of(n) == s])
                 for s, _ in SECTORS}
             for s in PHASES:
-                self.assertTrue(self.sector_deltas[s],
-                                f"no sampled parameters in sector {s}")
+                self.assertTrue(
+                    self.sector_deltas[s],
+                    f"no sampled parameters in sector {s}",
+                )
 
             phases = PHASES if order == "forward" else tuple(reversed(PHASES))
             # every sector at step 0: the fiducial point
@@ -460,7 +503,8 @@ class TestCacheConsistencyTATT(unittest.TestCase):
                     self.assertFalse(
                         np.array_equal(dv, prev),
                         f"{order}: {sector} step {r} left the data vector "
-                        "unchanged (dead sector flag or stale cache)")
+                        "unchanged (dead sector flag or stale cache)",
+                    )
                     if sector == "m":
                         # the M values after the step (a dictionary
                         # comprehension: one name: value entry per M)
@@ -487,9 +531,11 @@ class TestCacheConsistencyTATT(unittest.TestCase):
                         nz = prev != 0
                         rel = np.abs(dv[nz]/(prev[nz]*ratio[nz]) - 1.0)
                         self.assertLess(
-                            rel.max(), RESCALE_RTOL,
+                            rel.max(),
+                            RESCALE_RTOL,
                             f"{order}: M step {r} is not the analytic "
-                            f"(1+m_i)(1+m_j) rescale (max {rel.max():.2e})")
+                            f"(1+m_i)(1+m_j) rescale (max {rel.max():.2e})",
+                        )
                     # the next step is compared with this one
                     prev = dv
 
@@ -504,7 +550,8 @@ class TestCacheConsistencyTATT(unittest.TestCase):
             self.assertTrue(
                 np.array_equal(np.array(ci.compute_data_vector_masked()),
                                final_dv),
-                f"{order}: a no-op re-evaluation changed the data vector")
+                f"{order}: a no-op re-evaluation changed the data vector",
+            )
 
             # scramble: every sector at once, bias and point mass included
             # (the dictionary comprehension puts every sector at
@@ -518,21 +565,28 @@ class TestCacheConsistencyTATT(unittest.TestCase):
             self.assertTrue(
                 np.array_equal(back_dv, final_dv),
                 f"{order}: returning after the scramble did not reproduce "
-                "the data vector bit for bit (stale sector cache)")
+                "the data vector bit for bit (stale sector cache)",
+            )
             self.assertEqual(
-                back_chi2, final_chi2,
-                f"{order}: chi2 after the scramble return differs")
+                back_chi2,
+                final_chi2,
+                f"{order}: chi2 after the scramble return differs",
+            )
             results[order] = final_dv
             # the f-string field {'TATT' if tatt else 'NLA'} inserts the
             # name of the IA model the ladder ran
-            print(f"  {order} ladder ({EXAMPLE}, "
-                  f"{'TATT' if tatt else 'NLA'}): "
-                  f"final chi2 = {final_chi2:.6f}", flush=True)
+            print(
+                f"  {order} ladder ({EXAMPLE}, "
+                f"{'TATT' if tatt else 'NLA'}): "
+                f"final chi2 = {final_chi2:.6f}",
+                flush=True,
+            )
 
         self.assertTrue(
             np.array_equal(results["forward"], results["mirrored"]),
             "the mirrored-order ladder landed on a different data vector: "
-            "the answer depends on the invalidation history")
+            "the answer depends on the invalidation history",
+        )
 
     # the ladder builds its models in process: see the module docstring
     # for why it must not share pytest's process. The decorator

@@ -34,29 +34,58 @@ import cocoa_test_utils as u
 # The shared sequences on this project's examples: example 3 computes
 # cosmic shear (4 source bins), example 4 has 5 lens bins.
 SEQUENCES = u.common_sequences(
-    "real", shear_example="example3", lens_example="example4", nsource=4,
-    nlens=5, tatt=True, rebuild_example="example3")
+    "real",
+    shear_example="example3",
+    lens_example="example4",
+    nsource=4,
+    nlens=5,
+    tatt=True,
+    rebuild_example="example3",
+)
 
 # The cluster layout: a probe flag or the Y transform changed after
 # init_data_cluster must stop with a named error, and so must a cluster
 # evaluation after initial_setup alone (the binding also resets the
 # cluster state).
 CLUSTER = [
-    {"name": "C1_cluster_probe_flip_after_init_data", "base": "example1",
-     "steps": [[("call", {"name": "init_cluster_probes", "N": 1, "cs": 0,
-                          "cc": 0, "cg": 0})]],
-     "evaluate": "cluster", "expect": "fatal:call init_data_cluster again"},
-    {"name": "C1_cluster_ytransform_flip_after_init_data", "base": "example1",
-     "steps": [[("cluster_ytransform", {})]],
-     "evaluate": "cluster", "expect": "fatal:call init_data_cluster again"},
-    {"name": "C2_initial_setup_then_cluster_evaluation", "base": "example1",
-     "steps": [[("call", {"name": "initial_setup"})]],
-     "evaluate": "cluster", "expect": "fatal:init_data_cluster"},
+    {
+        "name": "C1_cluster_probe_flip_after_init_data",
+        "base": "example1",
+        "steps": [[(
+            "call",
+            {
+                "name": "init_cluster_probes",
+                "N": 1,
+                "cs": 0,
+                "cc": 0,
+                "cg": 0,
+            },
+        )]],
+        "evaluate": "cluster",
+        "expect": "fatal:call init_data_cluster again",
+    },
+    {
+        "name": "C1_cluster_ytransform_flip_after_init_data",
+        "base": "example1",
+        "steps": [[("cluster_ytransform", {})]],
+        "evaluate": "cluster",
+        "expect": "fatal:call init_data_cluster again",
+    },
+    {
+        "name": "C2_initial_setup_then_cluster_evaluation",
+        "base": "example1",
+        "steps": [[("call", {"name": "initial_setup"})]],
+        "evaluate": "cluster",
+        "expect": "fatal:init_data_cluster",
+    },
 ]
 SEQUENCES = CLUSTER + SEQUENCES
 
 TestSettingSequences = u.setting_sequence_suite(
-    u, name="TestSettingSequences", sequences=SEQUENCES)
+    u,
+    name="TestSettingSequences",
+    sequences=SEQUENCES,
+)
 
 # __name__ is "__main__" only when this file runs directly as a
 # script; pytest imports the module instead, so this block stays

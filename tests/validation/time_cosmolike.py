@@ -34,7 +34,15 @@ from cobaya.model import get_model
 # to single cluster blocks.
 ROOT = os.environ["ROOTDIR"]
 NEVAL = int(os.environ.get("NEVAL", "10"))
-PROBES = ["6x2pt_N", "4x2pt_N", "3x2pt", "N", "cc", "cg", "cs"]
+PROBES = [
+    "6x2pt_N",
+    "4x2pt_N",
+    "3x2pt",
+    "N",
+    "cc",
+    "cg",
+    "cs",
+]
 
 info = yaml_load_file(ROOT + "/projects/des_cluster/EXAMPLE_EVALUATE2.yaml")
 info["likelihood"] = {"des_cluster.combo_6x2pt_N": {
@@ -56,11 +64,27 @@ theory = list(model.theory.values())[0]
 # pairs each name with its value and dict() builds {name: value}
 names = list(model.parameterization.sampled_params())
 point = dict(zip(names, model.prior.reference(random_state=1)))
-point.update({"As_1e9": 2.19, "ns": 0.96859, "H0": 69.0, "omegab": 0.048,
-              "omegam": 0.3, "w": -1.0, "w0pwa": -1.0, "mnu": 0.06})
-fid_cl = {"DES_CL_LNLAMBDA0": 4.26, "DES_CL_A_LAMBDA": 0.943,
-          "DES_CL_SIGMA_INT": 0.15, "DES_CL_B_LAMBDA": 0.207,
-          "DES_CL_BS1": 1.1, "DES_CL_BS2": 0.2, "DES_CL_R0": 30.0}
+point.update(
+    {
+        "As_1e9": 2.19,
+        "ns": 0.96859,
+        "H0": 69.0,
+        "omegab": 0.048,
+        "omegam": 0.3,
+        "w": -1.0,
+        "w0pwa": -1.0,
+        "mnu": 0.06,
+    },
+)
+fid_cl = {
+    "DES_CL_LNLAMBDA0": 4.26,
+    "DES_CL_A_LAMBDA": 0.943,
+    "DES_CL_SIGMA_INT": 0.15,
+    "DES_CL_B_LAMBDA": 0.207,
+    "DES_CL_BS1": 1.1,
+    "DES_CL_BS2": 0.2,
+    "DES_CL_R0": 30.0,
+}
 for p in names:
   if p in fid_cl:
     point[p] = fid_cl[p]
@@ -90,7 +114,10 @@ def jittered(step):
   return q
 
 
-def run(probe, offset):
+def run(
+    probe,  # a probe name of ci.init_probes_cluster, e.g. "6x2pt_N"
+    offset,  # initial step for the warm-up evaluation
+):
   """Time NEVAL evaluations of one probe set after one warm-up.
 
   ci.init_probes_cluster switches the blocks the compiled library
@@ -117,7 +144,15 @@ def run(probe, offset):
   model.logposterior(jittered(offset), cached=False)  # warm-up
   t_like, t_camb = [], []
   for i in range(1, NEVAL + 1):
-    l0, c0, n0 = lik.timer.time_sum, theory.timer.time_sum, lik.timer.n
+    (
+        l0,
+        c0,
+        n0,
+    ) = (
+        lik.timer.time_sum,
+        theory.timer.time_sum,
+        lik.timer.n,
+    )
     lp = model.logposterior(jittered(offset + i), cached=False)
     if lik.timer.n != n0 + 1 or not np.isfinite(lp.logpost):
       raise RuntimeError("step %d of %s did not evaluate the likelihood"
@@ -130,11 +165,31 @@ def run(probe, offset):
 rows = []
 for k, probe in enumerate(PROBES):
   t_like, t_camb = run(probe, 10*(k + 1))
-  rows.append((probe, t_like.mean(), t_like.std(), t_camb.mean()))
+  rows.append((
+      probe,
+      t_like.mean(),
+      t_like.std(),
+      t_camb.mean(),
+  ))
 
-print("OMP_NUM_THREADS =", os.environ.get("OMP_NUM_THREADS"),
-      " NEVAL =", NEVAL,
-      " block sizes", ci.compute_data_vector_cluster_sizes())
-for probe, mean, std, camb in rows:
+print(
+    "OMP_NUM_THREADS =",
+    os.environ.get("OMP_NUM_THREADS"),
+    " NEVAL =",
+    NEVAL,
+    " block sizes",
+    ci.compute_data_vector_cluster_sizes(),
+)
+for (
+    probe,
+    mean,
+    std,
+    camb,
+) in rows:
   print("%-8s cosmolike %7.3f +- %5.3f s   CAMB %7.3f s"
-        % (probe, mean, std, camb))
+        % (
+            probe,
+            mean,
+            std,
+            camb,
+        ))

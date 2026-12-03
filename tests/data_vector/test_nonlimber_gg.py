@@ -289,14 +289,21 @@ class TestNonLimberGG(unittest.TestCase):
             # build_point returns the frozen point after checking that
             # it names exactly the parameters the model samples
             model = u.make_model(info)
-            point = u.build_point(model, EXAMPLE, tatt=False)
+            point = u.build_point(
+                model,
+                EXAMPLE,
+                tatt=False,
+            )
             # perf_counter is a clock in seconds: the report shows the
             # time of the first evaluation of each model
             start = time.perf_counter()
             chi2s[tag] = u.evaluate_chi2(model, point)
             elapsed = time.perf_counter() - start
-            print(f"    chi2 = {chi2s[tag]:.6f}  ({elapsed:.1f} s, "
-                  "first evaluation of the model)", flush=True)
+            print(
+                f"    chi2 = {chi2s[tag]:.6f}  ({elapsed:.1f} s, "
+                "first evaluation of the model)",
+                flush=True,
+            )
             # full-precision model vector (the printed one keeps 9 digits):
             # compute_data_vector_masked returns the 900 entries at the
             # state of the evaluation just made, zero at masked entries,
@@ -340,8 +347,10 @@ class TestNonLimberGG(unittest.TestCase):
                     if DCHI2_MEASURED is None
                     else f"measured {DCHI2_MEASURED:.4f}")
         print(f"\n  delta chi2 report ({EXAMPLE}, NLA):")
-        print(f"    {SETTINGS[0][0]}: chi2 = {chi2s[SETTINGS[0][0]]:.6f} "
-              f"(frozen reference {self.reference[REFERENCE_KEY]:.6f})")
+        print(
+            f"    {SETTINGS[0][0]}: chi2 = {chi2s[SETTINGS[0][0]]:.6f} "
+            f"(frozen reference {self.reference[REFERENCE_KEY]:.6f})",
+        )
         print(f"    {SETTINGS[1][0]}: chi2 = {chi2s[SETTINGS[1][0]]:.6f}")
         print(f"    delta^T C^-1 delta = {dchi2:.4f} ({measured})")
         print("    per lens bin (the bin's block alone):")
@@ -368,10 +377,12 @@ class TestNonLimberGG(unittest.TestCase):
 
         # assertion 1: the flag reached the C code (dead-flag floor)
         self.assertGreater(
-            dchi2, DCHI2_FLOOR,
+            dchi2,
+            DCHI2_FLOOR,
             "non-Limber clustering did not change the data vector: the "
             "adopt_limber_gg flag did not reach the C code, or the "
-            "clustering cache did not rebuild")
+            "clustering cache did not rebuild",
+        )
 
         # assertion 2: np.concatenate joins the entries before and after
         # the clustering block into one array; every one of them must be
@@ -380,7 +391,8 @@ class TestNonLimberGG(unittest.TestCase):
         self.assertTrue(
             np.all(outside == 0.0),
             "entries outside the clustering block changed with "
-            "adopt_limber_gg")
+            "adopt_limber_gg",
+        )
 
         # assertion 3: np.array_equal is True when the two vectors agree
         # in every entry; SETTINGS[-1] is the last setting, the default
@@ -389,15 +401,18 @@ class TestNonLimberGG(unittest.TestCase):
             np.array_equal(vectors[SETTINGS[-1][0]], dv_default),
             "returning to the default did not reproduce the first data "
             "vector bit for bit; the clustering cache did not rebuild "
-            "cleanly")
+            "cleanly",
+        )
 
         # assertion 4, active once DCHI2_MEASURED holds a value; in the
         # message, {DCHI2_RTOL:.0%} prints 0.05 as 5%
         if DCHI2_MEASURED is not None:
             self.assertLess(
-                abs(dchi2/DCHI2_MEASURED - 1.0), DCHI2_RTOL,
+                abs(dchi2/DCHI2_MEASURED - 1.0),
+                DCHI2_RTOL,
                 f"delta chi2 = {dchi2:.4f} differs from the measured "
-                f"{DCHI2_MEASURED:.4f} by more than {DCHI2_RTOL:.0%}")
+                f"{DCHI2_MEASURED:.4f} by more than {DCHI2_RTOL:.0%}",
+            )
 
         # assertion 5, last, so that a frozen reference that no longer
         # matches the code does not hide the four checks above
@@ -405,7 +420,8 @@ class TestNonLimberGG(unittest.TestCase):
             abs(chi2s[SETTINGS[0][0]] - self.reference[REFERENCE_KEY]),
             u.CHI2_TOLERANCE,
             f"{SETTINGS[0][0]}: chi2 = {chi2s[SETTINGS[0][0]]:.6f} vs frozen "
-            f"reference {self.reference[REFERENCE_KEY]:.6f}")
+            f"reference {self.reference[REFERENCE_KEY]:.6f}",
+        )
 
 
 # __name__ is "__main__" only when this file runs as a script: the

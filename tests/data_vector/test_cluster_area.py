@@ -63,8 +63,20 @@ TESTS_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, TESTS_DIR)
 sys.path.insert(0, os.path.join(TESTS_DIR, "validation"))
 sys.path.insert(0, os.path.join(TESTS_DIR, "reference"))
-sys.path.insert(0, os.path.abspath(os.path.join(
-    TESTS_DIR, "..", "..", "..", "external_modules", "code", "cosmolike_core")))
+sys.path.insert(
+    0,
+    os.path.abspath(
+        os.path.join(
+            TESTS_DIR,
+            "..",
+            "..",
+            "..",
+            "external_modules",
+            "code",
+            "cosmolike_core",
+        ),
+    ),
+)
 import cocoa_test_utils as u
 from cocoa_testing import assert_aborts
 
@@ -101,15 +113,38 @@ def build_state():
 
     cfg = cr.load_config()
     workdir = tempfile.mkdtemp(prefix="des_cluster_area_")
-    ci, info = cr.init_c(cfg, workdir, threads=4)
+    ci, info = cr.init_c(
+        cfg,
+        workdir,
+        threads=4,
+    )
     ones = np.ones(info["ndata"], dtype=int)
-    ci.init_data_cluster(info["covf"], cr.write_mask(workdir, "ones.mask", ones),
-                         info["dvf"])
-    cr.set_nuisance_c(ci, cfg, dict(FIDUCIAL))
+    ci.init_data_cluster(
+        info["covf"],
+        cr.write_mask(
+            workdir,
+            "ones.mask",
+            ones,
+        ),
+        info["dvf"],
+    )
+    cr.set_nuisance_c(
+        ci,
+        cfg,
+        dict(FIDUCIAL),
+    )
     params = {key: FIDUCIAL[key] for key in COSMO_KEYS}
-    R = cr.cosmology_inputs(Cosmology(params), cfg, "production")
+    R = cr.cosmology_inputs(
+        Cosmology(params),
+        cfg,
+        "production",
+    )
     cr.set_cosmology_c(ci, R)
-    return ci, R, float(cfg["dataset"]["survey_area_deg2"])
+    return (
+        ci,
+        R,
+        float(cfg["dataset"]["survey_area_deg2"]),
+    )
 
 
 def evaluate(ci):
@@ -127,7 +162,11 @@ def counts_slice(ci):
     return slice(int(starts[4]), int(starts[4] + sizes[4]))
 
 
-def taper_fraction(ci, R, area_fn):
+def taper_fraction(
+    ci,  # compiled cluster interface
+    R,  # redshift and distance tables for the forecast
+    area_fn,  # effective survey area as a function of redshift
+):
     """Fraction of each count's integrand weighted by area_fn(z)/area_fn(0).
 
     N_iA ~ int dz w(z) area(z) with w = chi^2 dchi/dz <phi_i|z> n_A(z); the
@@ -169,11 +208,22 @@ class TestClusterArea(unittest.TestCase):
         """Run checks 1-6 of the module docstring on one cosmolike state."""
         import numpy as np
 
-        ci, R, area0 = build_state()
+        (
+            ci,
+            R,
+            area0,
+        ) = build_state()
         nslice = counts_slice(ci)
-        others = np.ones(int(np.array(ci.compute_data_vector_cluster_sizes()).sum()), bool)
+        others = np.ones(
+            int(np.array(ci.compute_data_vector_cluster_sizes()).sum()),
+            bool,
+        )
         others[nslice] = False
-        z = np.linspace(0.0, 3.0, 3001)
+        z = np.linspace(
+            0.0,
+            3.0,
+            3001,
+        )
 
         # --- 1. EMPTY TABLE = DEFAULT ---
         dv0, N0 = evaluate(ci)
@@ -185,27 +235,58 @@ class TestClusterArea(unittest.TestCase):
         ci.set_cluster_area(area=np.column_stack([z, np.full(z.size, area0)]))
         dv, N = evaluate(ci)
         print(f"  constant table: max |N/N0 - 1| = {np.abs(N / N0 - 1).max():.1e}")
-        np.testing.assert_allclose(N, N0, rtol=REORDER_RTOL, atol=0.0)
-        self.assertTrue(np.array_equal(dv[others], dv0[others]),
-                        "a two-point entry moved with the area table")
+        np.testing.assert_allclose(
+            N,
+            N0,
+            rtol=REORDER_RTOL,
+            atol=0.0,
+        )
+        self.assertTrue(
+            np.array_equal(dv[others], dv0[others]),
+            "a two-point entry moved with the area table",
+        )
 
         # --- 3. HALF THE AREA HALVES THE COUNTS ---
         ci.set_cluster_area(area=np.column_stack([z, np.full(z.size, 0.5 * area0)]))
         dv, N = evaluate(ci)
-        np.testing.assert_allclose(N, 0.5 * N0, rtol=REORDER_RTOL, atol=0.0)
+        np.testing.assert_allclose(
+            N,
+            0.5 * N0,
+            rtol=REORDER_RTOL,
+            atol=0.0,
+        )
 
         # --- 4. SMOOTH TAPER AGAINST AN INDEPENDENT INTEGRAL ---
         def taper(zz):
             return area0 / (1.0 + np.exp((zz - TAPER_Z) / TAPER_W))
         ci.set_cluster_area(area=np.column_stack([z, taper(z)]))
         dv, N = evaluate(ci)
-        expected = taper_fraction(ci, R, taper)
-        print("  taper: N/N0 =", np.array2string(N / N0, precision=5),
-              "\n  numpy fraction =", np.array2string(expected, precision=5))
-        self.assertLess(float(np.min(N / N0)), 0.9, "the taper did not reach the counts")
-        np.testing.assert_allclose(N / N0, expected, rtol=TAPER_RTOL, atol=0.0)
-        self.assertTrue(np.array_equal(dv[others], dv0[others]),
-                        "a two-point entry moved with the area table")
+        expected = taper_fraction(
+            ci,
+            R,
+            taper,
+        )
+        print(
+            "  taper: N/N0 =",
+            np.array2string(N / N0, precision=5),
+            "\n  numpy fraction =",
+            np.array2string(expected, precision=5),
+        )
+        self.assertLess(
+            float(np.min(N / N0)),
+            0.9,
+            "the taper did not reach the counts",
+        )
+        np.testing.assert_allclose(
+            N / N0,
+            expected,
+            rtol=TAPER_RTOL,
+            atol=0.0,
+        )
+        self.assertTrue(
+            np.array_equal(dv[others], dv0[others]),
+            "a two-point entry moved with the area table",
+        )
 
         # --- 5. REMOVING THE TABLE RESTORES THE DEFAULT ---
         ci.set_cluster_area(area=np.zeros((0, 2)))
@@ -217,7 +298,11 @@ class TestClusterArea(unittest.TestCase):
         # cluster bin, so the counts must stop at their first node there.
         # The forked child inherits this process's state; the counts fill
         # runs serially and stops before any OpenMP region starts.
-        z_short = np.linspace(0.3, 3.0, 300)
+        z_short = np.linspace(
+            0.3,
+            3.0,
+            300,
+        )
         short = np.column_stack([z_short, np.full(z_short.size, area0)])
         def uncovered():
             ci.set_cluster_area(area=short)

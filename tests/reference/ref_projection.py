@@ -75,7 +75,11 @@ from scipy.interpolate import CubicSpline
 ARCMIN = np.pi / 180.0 / 60.0
 
 
-def theta_edges(ntheta=20, tmin_arcmin=2.5, tmax_arcmin=250.0):
+def theta_edges(
+    ntheta=20,  # number of angular bins (default 20)
+    tmin_arcmin=2.5,  # lower edge of the first bin in arcmin (default 2.5)
+    tmax_arcmin=250.0,  # upper edge of the last bin in arcmin (default 250)
+):
     """Bin edges in radians (cosmolike: exp of uniform steps in ln theta).
 
     t_i = exp(ln tmin + i dlnt), dlnt = ln(tmax/tmin)/ntheta.
@@ -125,7 +129,10 @@ def theta_log_centre(edges):
     return np.sqrt(edges[:-1] * edges[1:])
 
 
-def legendre_table(x, lmax):
+def legendre_table(
+    x,  # points in [-1, 1], scalar or 1-D array
+    lmax,  # highest degree, >= 0
+):
     """P_l(x) for l = 0..lmax (inclusive), shape (len(x), lmax+1).
 
     Bonnet's three-term recurrence
@@ -158,7 +165,10 @@ def legendre_table(x, lmax):
 _KERNEL_CACHE = {}
 
 
-def projection_kernels(edges, lmax):
+def projection_kernels(
+    edges,  # bin edges in radians, (Ntheta + 1,) increasing
+    lmax,  # number of multipole columns, starting at zero
+):
     """(Pw, Pg), each shape (Ntheta, lmax): column l multiplies C_l; l = 0 is 0.
 
     lmax plays the role of cosmolike's Ntable.LMAX: the sums run over
@@ -192,7 +202,11 @@ def projection_kernels(edges, lmax):
     Pmin, Pmax = P[:-1], P[1:]
     # l as floats for the arithmetic, li as integers for the column
     # lookups li - 1, li and li + 1; column 0 (l = 0) of Pw, Pg stays 0
-    l = np.arange(1, lmax, dtype=float)
+    l = np.arange(
+        1,
+        lmax,
+        dtype=float,
+    )
     li = np.arange(1, lmax)
     # a column (Ntheta, 1), broadcast against the row of l values
     dx = (xmin - xmax)[:, None]
@@ -202,13 +216,18 @@ def projection_kernels(edges, lmax):
     Pg = np.zeros_like(Pw)
     Pg[:, 1:] = ((2 * l + 1) / (4.0 * np.pi * l * (l + 1)) / dx
                  * ((l + 2.0 / (2 * l + 1)) * (Pmin[:, li - 1] - Pmax[:, li - 1])
-                    + (2 - l) * (xmin[:, None] * Pmin[:, li] - xmax[:, None] * Pmax[:, li])
+                    + (2 - l)
+                        * (xmin[:, None] * Pmin[:, li] - xmax[:, None] * Pmax[:, li])
                     - 2.0 / (2 * l + 1) * (Pmin[:, li + 1] - Pmax[:, li + 1])))
     _KERNEL_CACHE[key] = (Pw, Pg)
     return Pw, Pg
 
 
-def cl_on_integers(ells, cl, lmax):
+def cl_on_integers(
+    ells,  # node multipoles, increasing, (nb,)
+    cl,  # spectra sampled at the input multipole nodes
+    lmax,  # length of the output multipole axis
+):
     """Cubic spline in ln l of C_l (last axis) evaluated at l = 0..lmax-1
     (l = 0 set to 0). Integer nodes are reproduced exactly.
 
@@ -224,15 +243,29 @@ def cl_on_integers(ells, cl, lmax):
     Returns:
       numpy array of shape cl.shape[:-1] + (lmax,).
     """
-    l = np.arange(1, lmax, dtype=float)
-    spl = CubicSpline(np.log(ells), cl, axis=-1)
+    l = np.arange(
+        1,
+        lmax,
+        dtype=float,
+    )
+    spl = CubicSpline(
+        np.log(ells),
+        cl,
+        axis=-1,
+    )
     out = np.zeros(cl.shape[:-1] + (lmax,))
     # `...` (Ellipsis) stands for all leading axes
     out[..., 1:] = spl(np.log(l))
     return out
 
 
-def project(ells, cl, edges, lmax=75000, kind="w"):
+def project(
+    ells,  # node multipoles of the spectra, (nb,)
+    cl,  # spectra, shape (..., nb)
+    edges,  # angular bin edges in radians, (Ntheta + 1,)
+    lmax=75000,  # LMAX of the sums (default 75000)
+    kind="w",  # angular projection, w or gt
+):
     """Real-space projection of spectra given on the node multipoles `ells`
     (last axis of cl). kind = "w" (spin 0 x 0) or "gt" (spin 2 x 0).
 
@@ -253,7 +286,11 @@ def project(ells, cl, edges, lmax=75000, kind="w"):
     """
     Pw, Pg = projection_kernels(edges, lmax)
     K = Pw if kind == "w" else Pg
-    cli = cl_on_integers(ells, cl, lmax)
+    cli = cl_on_integers(
+        ells,
+        cl,
+        lmax,
+    )
     # (..., lmax) @ (lmax, Ntheta): the sum over l for every leading index
     return cli @ K.T
 
@@ -269,13 +306,31 @@ def project(ells, cl, edges, lmax=75000, kind="w"):
 _D_CENTRAL = {
     1: [0.5],
     2: [2.0 / 3.0, -1.0 / 12.0],
-    3: [3.0 / 4.0, -3.0 / 20.0, 1.0 / 60.0],
-    4: [4.0 / 5.0, -1.0 / 5.0, 4.0 / 105.0, -1.0 / 280.0],
+    3: [
+        3.0 / 4.0,
+        -3.0 / 20.0,
+        1.0 / 60.0,
+    ],
+    4: [
+        4.0 / 5.0,
+        -1.0 / 5.0,
+        4.0 / 105.0,
+        -1.0 / 280.0,
+    ],
 }
-_D_FORWARD = [-25.0 / 12.0, 4.0, -3.0, 4.0 / 3.0, -1.0 / 4.0]
+_D_FORWARD = [
+    -25.0 / 12.0,
+    4.0,
+    -3.0,
+    4.0 / 3.0,
+    -1.0 / 4.0,
+]
 
 
-def y_transform_matrices(ntheta, delta):
+def y_transform_matrices(
+    ntheta,  # number of angular bins, at least five
+    delta,  # ln(theta_max/theta_min)/N, the bin width in ln theta
+):
     """S, D and T = 2S + S D of Park+2021 (see module docstring).
 
     Arguments:
@@ -306,7 +361,11 @@ def y_transform_matrices(ntheta, delta):
     # and opposite sign (a list comprehension)
     D[N - 1, N - 5:] = [-c for c in _D_FORWARD[::-1]]
     for i in range(1, N - 1):
-        w = min(i, N - 1 - i, 4)
+        w = min(
+            i,
+            N - 1 - i,
+            4,
+        )
         # enumerate(..., start=1) yields (1, c_1), (2, c_2), ...: m is the
         # offset of coefficient c from the centre i
         for m, c in enumerate(_D_CENTRAL[w], start=1):
@@ -315,7 +374,11 @@ def y_transform_matrices(ntheta, delta):
     D /= delta
     # @ is the matrix product
     T = 2.0 * S + S @ D
-    return S, D, T
+    return (
+        S,
+        D,
+        T,
+    )
 
 
 def y_transform(edges):
@@ -333,7 +396,16 @@ def y_transform(edges):
     return y_transform_matrices(ntheta, delta)[2]
 
 
-def selection_factor(theta, D_M, s0, s1, s2, s3=0.0, z_mid=None, z_piv=1.45):
+def selection_factor(
+    theta,  # angle in radians (the bin centres), scalar or array
+    D_M,  # comoving transverse distance to z_mid, in Mpc/h
+    s0,  # b_s1 of eq. 23, the large-scale value
+    s1,  # amplitude of the exponential selection term
+    s2,  # r_0 of eq. 23, the transition scale in comoving Mpc/h
+    s3=0.0,  # power of the redshift factor (default 0, the paper's model)
+    z_mid=None,  # redshift at the center of the cluster bin
+    z_piv=1.45,  # pivot for the factor 1+z
+):
     """b_sel(theta) = [s0 + s1 exp(-theta D_M/s2)] ((1+z_mid)/z_piv)^s3.
 
     Arguments:

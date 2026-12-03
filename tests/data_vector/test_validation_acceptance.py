@@ -26,8 +26,22 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "validation"))
 import compare_reference as validation
 
 
-@pytest.mark.parametrize("failure", [None, "matched", "nuisance", "production", "determinism", "diagnostic"])
-def test_required_failures_raise_after_recording(tmp_path, monkeypatch, failure):
+@pytest.mark.parametrize(
+    "failure",
+    [
+        None,
+        "matched",
+        "nuisance",
+        "production",
+        "determinism",
+        "diagnostic",
+    ],
+)
+def test_required_failures_raise_after_recording(
+    tmp_path,  # pytest's fresh temporary folder (cache and JSON file)
+    monkeypatch,  # pytest helper for temporarily replacing the tested behavior
+    failure,  # requested failure location or None
+):
     """A bad required row or thread invariant cannot return a successful run.
 
     Arguments:
@@ -46,39 +60,97 @@ def test_required_failures_raise_after_recording(tmp_path, monkeypatch, failure)
     # the parsed command line run_validation reads; the Lighthouse
     # comparison (the original CosmoLike cluster code) is skipped
     args = SimpleNamespace(
-        cache_dir=str(tmp_path), threads=1, skip_diagnostics=False,
-        skip_production=False, skip_determinism=False, skip_lighthouse=True,
+        cache_dir=str(tmp_path),
+        threads=1,
+        skip_diagnostics=False,
+        skip_production=False,
+        skip_determinism=False,
+        skip_lighthouse=True,
         json=str(tmp_path / "result.json"),
     )
     # the few reference entries run_validation prints before comparing
-    reference = dict(cin_mnu=0.06, cin_omnuh2=0.001, cin_omegam=0.3,
-                     cin_omegab=0.05, cin_H0=70., label="matched")
+    reference = dict(
+        cin_mnu=0.06,
+        cin_omnuh2=0.001,
+        cin_omegam=0.3,
+        cin_omegab=0.05,
+        cin_H0=70.,
+        label="matched",
+    )
     # Stand-ins for the expensive steps. load_reference labels each
     # reference by the table it serves (its last argument), and
     # compare_all marks the one row of that table "MISS" exactly when
     # the label is the parametrized failure.
-    monkeypatch.setattr(validation, "init_c", lambda *a: (None, {}))
-    monkeypatch.setattr(validation, "set_nuisance_c", lambda *a: None)
-    monkeypatch.setattr(validation, "c_evaluate", lambda *a, **k: {})
-    monkeypatch.setattr(validation, "load_reference",
-                        lambda *a: (dict(reference, label=a[-1]), "unused"))
-    monkeypatch.setattr(validation, "compare_all", lambda c, r, *a, **k: (
-        [dict(name="known target", status="MISS" if failure == r["label"] else "ok")], {}))
-    monkeypatch.setattr(validation, "print_table", lambda *a: None)
-    monkeypatch.setattr(validation, "reference_in_c_layout", lambda *a: (None, None))
+    monkeypatch.setattr(
+        validation,
+        "init_c",
+        lambda *a: (None, {}),
+    )
+    monkeypatch.setattr(
+        validation,
+        "set_nuisance_c",
+        lambda *a: None,
+    )
+    monkeypatch.setattr(
+        validation,
+        "c_evaluate",
+        lambda *a, **k: {},
+    )
+    monkeypatch.setattr(
+        validation,
+        "load_reference",
+        lambda *a: (dict(reference, label=a[-1]), "unused"),
+    )
+    monkeypatch.setattr(
+        validation,
+        "compare_all",
+        lambda c, r, *a, **k: (
+            [dict(name="known target", status="MISS"
+            if failure == r["label"] else "ok")],
+            {},
+        ),
+    )
+    monkeypatch.setattr(
+        validation,
+        "print_table",
+        lambda *a: None,
+    )
+    monkeypatch.setattr(
+        validation,
+        "reference_in_c_layout",
+        lambda *a: (None, None),
+    )
     # the five Boolean thread, detour and return-to-point checks plus
     # the largest one-versus-eight-thread difference, which is
     # information only and never a failure
-    monkeypatch.setattr(validation, "run_determinism", lambda *a: {
-        "omp1_vs_omp8": failure != "determinism",
-        "omp1_back_to_point": True, "omp8_back_to_point": True,
-        "detour_changes_dv": True, "omp1_vs_omp8_detour": True,
-        "max_abs_diff_omp1_omp8": 0.0,
-    })
+    monkeypatch.setattr(
+        validation,
+        "run_determinism",
+        lambda *a: {
+            "omp1_vs_omp8": failure != "determinism",
+            "omp1_back_to_point": True,
+            "omp8_back_to_point": True,
+            "detour_changes_dv": True,
+            "omp1_vs_omp8_detour": True,
+            "max_abs_diff_omp1_omp8": 0.0,
+        },
+    )
     config = {"likelihood": {"cluster_hmf_alpha_mode": 0}}
     if failure in (None, "diagnostic"):
-        validation.run_validation(args, config, reference, "unused", str(tmp_path))
+        validation.run_validation(
+            args,
+            config,
+            reference,
+            "unused",
+            str(tmp_path),
+        )
     else:
         with pytest.raises(RuntimeError, match="Cluster validation failed"):
-            validation.run_validation(args, config, reference, "unused", str(tmp_path))
+            validation.run_validation(
+                args,
+                config,
+                reference,
+                "unused",
+                str(tmp_path),
+            )
     assert Path(args.json).is_file()

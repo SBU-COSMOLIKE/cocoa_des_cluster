@@ -155,7 +155,15 @@ import cocoa_test_utils as u
 
 # The blocks of the joint data vector, in the order of the compiled
 # interface's compute_data_vector_cluster_sizes / _starts.
-BLOCKS = ("ss", "gs", "gg", "cg", "N", "cc", "cs")
+BLOCKS = (
+    "ss",
+    "gs",
+    "gg",
+    "cg",
+    "N",
+    "cc",
+    "cs",
+)
 
 # Sector membership by sampled-parameter name. Every sampled parameter
 # must fall in a named sector (checked at run time: a parameter landing
@@ -189,23 +197,69 @@ SECTORS = (
 # two-point cluster blocks on the data vector and leaves the counts
 # alone.
 RESPONSE = {
-    "cosmo": ("ss", "gs", "gg", "cg", "N", "cc", "cs"),
-    "ia": ("ss", "gs", "cs"),
-    "dz_source": ("ss", "gs", "cs"),
-    "dz_lens": ("gs", "gg", "cg"),
-    "m": ("ss", "gs", "cs"),
-    "bias": ("gs", "gg", "cg"),
+    "cosmo": (
+        "ss",
+        "gs",
+        "gg",
+        "cg",
+        "N",
+        "cc",
+        "cs",
+    ),
+    "ia": (
+        "ss",
+        "gs",
+        "cs",
+    ),
+    "dz_source": (
+        "ss",
+        "gs",
+        "cs",
+    ),
+    "dz_lens": (
+        "gs",
+        "gg",
+        "cg",
+    ),
+    "m": (
+        "ss",
+        "gs",
+        "cs",
+    ),
+    "bias": (
+        "gs",
+        "gg",
+        "cg",
+    ),
     "pm": ("gs",),
-    "mor": ("cg", "N", "cc", "cs"),
-    "selection": ("cg", "cc", "cs"),
+    "mor": (
+        "cg",
+        "N",
+        "cc",
+        "cs",
+    ),
+    "selection": (
+        "cg",
+        "cc",
+        "cs",
+    ),
 }
 
 # Ladder phases (sector order of the forward walk). The cluster sectors
 # come last in the forward walk and first in the mirrored one, so each
 # cluster table is refilled both after and before every galaxy-side
 # sector it depends on.
-PHASES = ("cosmo", "ia", "dz_source", "dz_lens", "m", "bias", "pm",
-          "mor", "selection")
+PHASES = (
+    "cosmo",
+    "ia",
+    "dz_source",
+    "dz_lens",
+    "m",
+    "bias",
+    "pm",
+    "mor",
+    "selection",
+)
 # Sectors a combination does not sample, so its ladder has no such
 # phase: 4x2pt + N has no gs block and fixes the point masses at zero
 # (likelihood/combo_4x2pt_N.yaml). Every other sector must be sampled;
@@ -225,7 +279,11 @@ UNSAMPLED = {"example1": ("pm",)}
 # configurations: a point outside a prior evaluates to -inf, which
 # u.evaluate_chi2 turns into a test failure.
 DELTAS = {
-    "cosmo": {"omegam": 0.002, "H0": 0.2, "As_1e9": 0.02},
+    "cosmo": {
+        "omegam": 0.002,
+        "H0": 0.2,
+        "As_1e9": 0.02,
+    },
     # the amplitude and the redshift power move together: at the
     # fiducial amplitude (zero) the power alone changes nothing
     "ia": {re.compile(r"_A1_1$"): 0.05, re.compile(r"_A1_2$"): 0.05},
@@ -234,13 +292,17 @@ DELTAS = {
     "m": {re.compile(r"_M[0-9]+$"): 0.005},
     "bias": {re.compile(r"_B1_"): 0.05},
     "pm": {re.compile(r"_PM[0-9]+$"): 0.05},
-    "mor": {re.compile(r"_CL_LNLAMBDA0$"): 0.01,
-            re.compile(r"_CL_A_LAMBDA$"): 0.005,
-            re.compile(r"_CL_SIGMA_INT$"): 0.005,
-            re.compile(r"_CL_B_LAMBDA$"): 0.01},
-    "selection": {re.compile(r"_CL_BS1$"): 0.01,
-                  re.compile(r"_CL_BS2$"): 0.01,
-                  re.compile(r"_CL_R0$"): 0.5},
+    "mor": {
+        re.compile(r"_CL_LNLAMBDA0$"): 0.01,
+        re.compile(r"_CL_A_LAMBDA$"): 0.005,
+        re.compile(r"_CL_SIGMA_INT$"): 0.005,
+        re.compile(r"_CL_B_LAMBDA$"): 0.01,
+    },
+    "selection": {
+        re.compile(r"_CL_BS1$"): 0.01,
+        re.compile(r"_CL_BS2$"): 0.01,
+        re.compile(r"_CL_R0$"): 0.5,
+    },
 }
 # Steps per sector. Each step must change the vector again, so a table
 # that refills only on the first change after a build fails from the
@@ -289,7 +351,10 @@ def _sector_of(name):
     return "other"
 
 
-def _deltas_for(sector, names):
+def _deltas_for(
+    sector,  # parameter sector whose step sizes are requested
+    names,  # sampled parameter names in this sector
+):
     """Collect the per-step offsets of one sector's sampled parameters.
 
     DELTAS[sector] maps keys to offsets; a key is either an exact
@@ -322,7 +387,11 @@ def _deltas_for(sector, names):
     return out
 
 
-def _fresh_worker(example, point_path, result_path):
+def _fresh_worker(
+    example,  # a key of cocoa_test_utils.EXAMPLES
+    point_path,  # JSON file of sampled parameter values
+    result_path,  # output path for the worker chi-squared and prediction
+):
     """Worker side of the fresh evaluation: one model, one point.
 
     Runs in its own python process (this file started with
@@ -378,7 +447,10 @@ def _fresh_worker(example, point_path, result_path):
     np.save(result_path, np.concatenate(([chi2], dv)))
 
 
-def _fresh_evaluation(example, point):
+def _fresh_evaluation(
+    example,  # a key of cocoa_test_utils.EXAMPLES
+    point,  # {parameter: value} covering the sampled parameters
+):
     """Evaluate one point in a fresh process; hand back (chi2, vector).
 
     The parent side of _fresh_worker: the point travels through a
@@ -419,12 +491,20 @@ def _fresh_evaluation(example, point):
         # worker too. subprocess.run starts the child with this
         # command line and blocks until it exits
         completed = subprocess.run(
-            [sys.executable, os.path.abspath(__file__), FRESH_FLAG,
-             example, point_path, result_path])
+            [
+                sys.executable,
+                os.path.abspath(__file__),
+                FRESH_FLAG,
+                example,
+                point_path,
+                result_path,
+            ],
+        )
         if completed.returncode != 0:
             raise RuntimeError(
                 f"fresh-evaluation worker for {example} exited with "
-                f"code {completed.returncode}")
+                f"code {completed.returncode}",
+            )
         result = np.load(result_path)
     # result[0] is the chi2; result[1:] (every element after the
     # first) is the data vector
@@ -470,7 +550,11 @@ class TestCacheConsistency(unittest.TestCase):
         u.require_cocoa_environment()
         u.verify_frozen()
 
-    def _point_at(self, fid, steps):
+    def _point_at(
+        self,
+        fid,  # {parameter: value}, the frozen fiducial point
+        steps,  # step count by sector, zero at the fiducial point
+    ):
         """Build the ladder point with each sector moved by its step count.
 
         Every moved parameter of a sector takes fiducial + step x offset
@@ -491,7 +575,11 @@ class TestCacheConsistency(unittest.TestCase):
                 point[n] = fid[n] + step * d
         return point
 
-    def _layout(self, like, np_):
+    def _layout(
+        self,
+        like,  # initialized Cobaya cluster likelihood
+        np_,  # NumPy module used by the test
+    ):
         """Rebuild the block slices and the per-entry rescale factors.
 
         The row orders are those of the block fillers in
@@ -545,7 +633,15 @@ class TestCacheConsistency(unittest.TestCase):
         # size) triple per block; slice(s, s + n) is the index range
         # s .. s+n-1, so dv[blocks["gg"]] is the gg block of a vector dv
         blocks = {b: slice(s, s + n)
-                  for b, s, n in zip(BLOCKS, starts, sizes)}
+                  for (
+                      b,
+                      s,
+                      n,
+                  ) in zip(
+                      BLOCKS,
+                      starts,
+                      sizes,
+                  )}
         # angular bins per row, source bins, and richness bins (the
         # dataset lists the richness bin edges, one more than the bins)
         ntheta = int(like.ntheta)
@@ -570,7 +666,11 @@ class TestCacheConsistency(unittest.TestCase):
         for (i, j) in sspairs + sspairs:  # xi_plus + xi_minus
             mfac[k:k + ntheta] = (i, j)
             k += ntheta
-        self.assertEqual(k, blocks["ss"].stop, "ss block layout")
+        self.assertEqual(
+            k,
+            blocks["ss"].stop,
+            "ss block layout",
+        )
 
         # the gs block skips the (lens, source) pairs a likelihood
         # option ggl_exclude would list. The likelihoods of this project
@@ -580,7 +680,11 @@ class TestCacheConsistency(unittest.TestCase):
         # tuples; the list comprehension keeps, in cosmolike's order
         # (lens outer, source inner), the pairs not excluded
         excluded = {(int(a), int(b)) for a, b in
-                    (getattr(like, "ggl_exclude", None) or [])}
+                    (getattr(
+                        like,
+                        "ggl_exclude",
+                        None,
+                    ) or [])}
         gglpairs = [(zl, zs) for zl in range(int(like.lens_ntomo))
                     for zs in range(nsrc) if (zl, zs) not in excluded]
         # a gamma_t entry carries the factor of its source bin only
@@ -588,7 +692,11 @@ class TestCacheConsistency(unittest.TestCase):
         for (zl, zs) in gglpairs:
             mfac[k:k + ntheta] = (-1, zs)
             k += ntheta
-        self.assertEqual(k, blocks["gs"].stop, "gs block layout")
+        self.assertEqual(
+            k,
+            blocks["gs"].stop,
+            "gs block layout",
+        )
 
         # the pair tables of the interface, in the row order of the
         # blocks: row n holds (cluster z bin, lens bin) of cg pair n and
@@ -603,21 +711,31 @@ class TestCacheConsistency(unittest.TestCase):
         # again and again, the theta bin along every row
         nper = ntheta * nrich
         ncg = sizes[BLOCKS.index("cg")] // nper
-        self.assertEqual(ncg, cg_bins.shape[0],
-                         "cg block pairs != rows of get_cg_redshift_bins")
+        self.assertEqual(
+            ncg,
+            cg_bins.shape[0],
+            "cg block pairs != rows of get_cg_redshift_bins",
+        )
         k = blocks["cg"].start
         for n in range(ncg):
             selbin[k:k + nper] = cg_bins[n, 0]
             selpow[k:k + nper] = 1
             seltheta[k:k + nper] = np_.arange(nper) % ntheta
             k += nper
-        self.assertEqual(k, blocks["cg"].stop, "cg block layout")
+        self.assertEqual(
+            k,
+            blocks["cg"].stop,
+            "cg block layout",
+        )
 
         # cluster lensing: the same row layout as cluster x galaxy, plus
         # the shear calibration of the pair's source bin (cs_bins[n, 1])
         ncs = sizes[BLOCKS.index("cs")] // nper
-        self.assertEqual(ncs, cs_bins.shape[0],
-                         "cs block pairs != rows of get_cs_redshift_bins")
+        self.assertEqual(
+            ncs,
+            cs_bins.shape[0],
+            "cs block pairs != rows of get_cs_redshift_bins",
+        )
         k = blocks["cs"].start
         for n in range(ncs):
             selbin[k:k + nper] = cs_bins[n, 0]
@@ -625,7 +743,11 @@ class TestCacheConsistency(unittest.TestCase):
             seltheta[k:k + nper] = np_.arange(nper) % ntheta
             mfac[k:k + nper] = (-1, cs_bins[n, 1])
             k += nper
-        self.assertEqual(k, blocks["cs"].stop, "cs block layout")
+        self.assertEqual(
+            k,
+            blocks["cs"].stop,
+            "cs block layout",
+        )
 
         # cluster clustering: one cluster bin owns the rows of every
         # richness pair nl1 <= nl2 (auto redshift bins only), that is
@@ -637,10 +759,29 @@ class TestCacheConsistency(unittest.TestCase):
             selpow[k:k + nper] = 2
             seltheta[k:k + nper] = np_.arange(nper) % ntheta
             k += nper
-        self.assertEqual(k, blocks["cc"].stop, "cc block layout")
-        return blocks, mfac, selbin, selpow, seltheta
+        self.assertEqual(
+            k,
+            blocks["cc"].stop,
+            "cc block layout",
+        )
+        return (
+            blocks,
+            mfac,
+            selbin,
+            selpow,
+            seltheta,
+        )
 
-    def _assert_response(self, np_, label, sector, dv, prev, blocks, mask):
+    def _assert_response(
+        self,
+        np_,  # the numpy module (not used by the body)
+        label,  # sector, ordering and step shown in the report
+        sector,  # the sector the step moved (a key of RESPONSE)
+        dv,  # the masked data vector after the step, 1D [ndata]
+        prev,  # the masked data vector before the step, 1D [ndata]
+        blocks,  # {block name: slice of the joint vector} (_layout)
+        mask,  # data-vector mask, one for a retained entry
+    ):
         """Check assertion 1: the step moved its sector's blocks and no other.
 
         For each block with at least one unmasked entry: when the sector
@@ -688,12 +829,14 @@ class TestCacheConsistency(unittest.TestCase):
                     moved[active].all(),
                     f"{label} left {int((~moved[active]).sum())} of "
                     f"{int(active.sum())} unmasked {b} entries unchanged "
-                    "(dead sector flag or stale cache)")
+                    "(dead sector flag or stale cache)",
+                )
             else:
                 self.assertFalse(
                     moved.any(),
                     f"{label} moved {int(moved.sum())} {b} entries: the "
-                    f"{sector} sector does not enter that block")
+                    f"{sector} sector does not enter that block",
+                )
 
     def _run_ladder(self, example):
         """Walk the forward and the mirrored ladder of one combination.
@@ -746,7 +889,11 @@ class TestCacheConsistency(unittest.TestCase):
             # build_point returns the frozen point after checking that
             # it names exactly the model's sampled parameters; dict()
             # makes a private copy
-            fid = dict(u.build_point(model, example, tatt=False))
+            fid = dict(u.build_point(
+                model,
+                example,
+                tatt=False,
+            ))
             # a comprehension with a condition: the sampled names that
             # no named sector claims. An empty list counts as false, so
             # assertFalse passes only when every name has a sector
@@ -768,10 +915,13 @@ class TestCacheConsistency(unittest.TestCase):
                     self.assertFalse(
                         self.sector_deltas[s],
                         f"sector {s} is sampled in {example}, which "
-                        "UNSAMPLED says it does not sample")
+                        "UNSAMPLED says it does not sample",
+                    )
                 else:
-                    self.assertTrue(self.sector_deltas[s],
-                                    f"no sampled parameters in sector {s}")
+                    self.assertTrue(
+                        self.sector_deltas[s],
+                        f"no sampled parameters in sector {s}",
+                    )
             # the phases this combination walks, in PHASES order (the
             # generator inside tuple() skips the unsampled sectors)
             walk = tuple(s for s in PHASES if s not in unsampled)
@@ -784,7 +934,13 @@ class TestCacheConsistency(unittest.TestCase):
             # the cobaya likelihood instance; its attributes hold the
             # values the likelihood read from the dataset file
             like = model.likelihood[name]
-            blocks, mfac, selbin, selpow, seltheta = self._layout(like, np)
+            (
+                blocks,
+                mfac,
+                selbin,
+                selpow,
+                seltheta,
+            ) = self._layout(like, np)
             # the mask cosmolike applies (1 = entry used): the file's
             # mask with the switched-off blocks and the last theta bin
             # of every cs row set to 0
@@ -806,8 +962,14 @@ class TestCacheConsistency(unittest.TestCase):
                     u.evaluate_chi2(model, point)
                     dv = np.array(ci.compute_data_vector_cluster_masked())
                     self._assert_response(
-                        np, f"{order}: {sector} step {r}", sector, dv, prev,
-                        blocks, mask)
+                        np,
+                        f"{order}: {sector} step {r}",
+                        sector,
+                        dv,
+                        prev,
+                        blocks,
+                        mask,
+                    )
                     # ratio = the expected per-entry factor dv/prev of
                     # an analytic rescale (assertions 2 and 3); None for
                     # the other sectors, whose response is not a rescale
@@ -839,7 +1001,8 @@ class TestCacheConsistency(unittest.TestCase):
                         self.assertFalse(
                             np.array_equal(sel_now, sel_prev),
                             f"{order}: selection step {r} left B(theta) "
-                            "unchanged")
+                            "unchanged",
+                        )
                         # np.nonzero returns one index array per dimension;
                         # [0] takes the indices of the entries that carry
                         # a selection factor, and ** is the power
@@ -854,9 +1017,11 @@ class TestCacheConsistency(unittest.TestCase):
                         nz = prev != 0
                         rel = np.abs(dv[nz]/(prev[nz]*ratio[nz]) - 1.0)
                         self.assertLess(
-                            rel.max(), RESCALE_RTOL,
+                            rel.max(),
+                            RESCALE_RTOL,
                             f"{order}: {sector} step {r} is not the "
-                            f"analytic rescale (max {rel.max():.2e})")
+                            f"analytic rescale (max {rel.max():.2e})",
+                        )
                     # the next step is compared with this one
                     prev = dv
 
@@ -872,7 +1037,8 @@ class TestCacheConsistency(unittest.TestCase):
                 np.array_equal(
                     np.array(ci.compute_data_vector_cluster_masked()),
                     final_dv),
-                f"{order}: a no-op re-evaluation changed the data vector")
+                f"{order}: a no-op re-evaluation changed the data vector",
+            )
 
             # excursions: every sector at once (the scramble), then
             # each sector alone; after each one, the ladder's final
@@ -884,8 +1050,10 @@ class TestCacheConsistency(unittest.TestCase):
             for s in walk:
                 # dict(steps, **{s: ...}) copies the final step counts
                 # with sector s alone moved to the excursion step
-                excursions.append((f"the {s} excursion",
-                                   dict(steps, **{s: SCRAMBLE_STEP})))
+                excursions.append(
+                    (f"the {s} excursion",
+                                   dict(steps, **{s: SCRAMBLE_STEP})),
+                )
             for what, away in excursions:
                 u.evaluate_chi2(model, self._point_at(fid, away))
                 back_chi2 = u.evaluate_chi2(model, final_point)
@@ -893,35 +1061,48 @@ class TestCacheConsistency(unittest.TestCase):
                 self.assertTrue(
                     np.array_equal(back_dv, final_dv),
                     f"{order}: returning after {what} did not reproduce "
-                    "the data vector bit for bit (stale sector cache)")
+                    "the data vector bit for bit (stale sector cache)",
+                )
                 self.assertEqual(
-                    back_chi2, final_chi2,
-                    f"{order}: chi2 after the return from {what} differs")
+                    back_chi2,
+                    final_chi2,
+                    f"{order}: chi2 after the return from {what} differs",
+                )
             results[order] = final_dv
-            print(f"  {order} ladder ({example}, NLA): "
-                  f"final chi2 = {final_chi2:.6f}", flush=True)
+            print(
+                f"  {order} ladder ({example}, NLA): "
+                f"final chi2 = {final_chi2:.6f}",
+                flush=True,
+            )
 
             # the fresh process evaluates the final point once per
             # combination (both orders end at the same point); both
             # ladders are held against it
             if fresh_dv is None:
                 fresh_chi2, fresh_dv = _fresh_evaluation(example, final_point)
-                print(f"  fresh process ({example}, NLA): "
-                      f"final chi2 = {fresh_chi2:.6f}", flush=True)
+                print(
+                    f"  fresh process ({example}, NLA): "
+                    f"final chi2 = {fresh_chi2:.6f}",
+                    flush=True,
+                )
             self.assertTrue(
                 np.array_equal(final_dv, fresh_dv),
                 f"{order}: the ladder's final data vector differs from a "
                 "fresh process evaluating the same point (a table survived "
-                "from an earlier point)")
+                "from an earlier point)",
+            )
             self.assertEqual(
-                final_chi2, fresh_chi2,
+                final_chi2,
+                fresh_chi2,
                 f"{order}: the ladder's final chi2 differs from the fresh "
-                "process")
+                "process",
+            )
 
         self.assertTrue(
             np.array_equal(results["forward"], results["mirrored"]),
             "the mirrored-order ladder landed on a different data vector: "
-            "the answer depends on the invalidation history")
+            "the answer depends on the invalidation history",
+        )
 
     def test_cache_consistency_4x2pt_N(self):
         """Run the sector ladder on 4x2pt + N (example1).

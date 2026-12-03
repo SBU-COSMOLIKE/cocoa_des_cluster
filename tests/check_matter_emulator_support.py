@@ -38,10 +38,12 @@ os.environ["COBAYA_NOMPI"] = "1"
 
 project = Path(__file__).resolve().parents[1]
 root = project.parents[1]
-code = Path(os.environ.get(
-    "EMULATOR_CODE_DIR",
-    root / "external_modules/code/emulators/emultrf",
-))
+code = Path(
+    os.environ.get(
+        "EMULATOR_CODE_DIR",
+        root / "external_modules/code/emulators/emultrf",
+    ),
+)
 data = Path(os.environ.get(
     "EMULATOR_DATA_DIR",
     root / "external_modules/data/emultrf",
@@ -61,40 +63,64 @@ if __name__ == "__main__":
     # The linear network is always the installed one; only the nonlinear
     # network follows EMULATOR_DATA_DIR. fixed_params tells the emulator
     # the neutrino mass it does not sample.
-    model = get_model(info_or_yaml_or_file={
-        "params": {
-            "As_1e9": 2.1,
-            "ns": 0.96,
-            "H0": 67.0,
-            "omegab": 0.049,
-            "omegam": 0.319,
-            "w": -1.0,
-            "wa": 0.0,
-        },
-        "likelihood": {"one": None},
-        "theory": {
+    model = get_model(
+        info_or_yaml_or_file={
+            "params": {
+                "As_1e9": 2.1,
+                "ns": 0.96,
+                "H0": 67.0,
+                "omegab": 0.049,
+                "omegam": 0.319,
+                "w": -1.0,
+                "wa": 0.0,
+            },
+            "likelihood": {"one": None},
+            "theory": {
             "emulmps": {
                 "external": emulmps,
                 "stop_at_error": True,
                 "extra_args": {
-                    "model_file": str(root / "external_modules/data/emultrf/emulmps/npce_emul/emulator_npce.keras"),
-                    "metadata_file": str(root / "external_modules/data/emultrf/emulmps/npce_emul/metadata.joblib"),
-                    "nl_model_file": str(data / "emulmps/w0wa_mead2020/emulator_mead2020.keras"),
-                    "nl_metadata_file": str(data / "emulmps/w0wa_mead2020/metadata.joblib"),
-                    "param_order": ["As_1e9", "ns", "H0", "omegab", "omegam", "w", "wa"],
+                    "model_file": str(
+                        root / "external_modules/data/emultrf/emulmps/npce_emul/emulator_npce.keras",
+                    ),
+                    "metadata_file": str(
+                        root / "external_modules/data/emultrf/emulmps/npce_emul/metadata.joblib",
+                    ),
+                    "nl_model_file": str(
+                        data / "emulmps/w0wa_mead2020/emulator_mead2020.keras",
+                    ),
+                    "nl_metadata_file": str(
+                        data / "emulmps/w0wa_mead2020/metadata.joblib",
+                    ),
+                    "param_order": [
+                        "As_1e9",
+                        "ns",
+                        "H0",
+                        "omegab",
+                        "omegam",
+                        "w",
+                        "wa",
+                    ],
                     "fixed_params": {"mnu": 0.06},
                     "cold_power": "eisenstein_hu",
                     "cold_neutrino_species": 1,
                 },
             },
         },
-    })
+        },
+    )
     # These are the two field pairs requested by the production cluster
     # likelihood. No halo or bispectrum calculation is needed to test
     # whether the power provider implements this prerequisite.
-    model.add_requirements(requirements={
+    model.add_requirements(
+        requirements={
         "Pk_interpolator": {
-            "z": [0.0, 0.5, 1.0, 2.0],
+            "z": [
+                0.0,
+                0.5,
+                1.0,
+                2.0,
+            ],
             "k_max": 5.0,
             "nonlinear": False,
             "vars_pairs": [
@@ -102,7 +128,8 @@ if __name__ == "__main__":
                 ("delta_nonu", "delta_nonu"),
             ],
         },
-    })
+    },
+    )
     # every parameter is fixed, so the point is empty; cached=False forces
     # a fresh calculation
     posterior = model.logposterior(params_values={}, cached=False)

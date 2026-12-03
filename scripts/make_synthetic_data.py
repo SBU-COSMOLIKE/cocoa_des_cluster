@@ -99,8 +99,13 @@ import time
 # environment wins. The workers get --threads for all of them. The
 # variables are read by OpenMP (the C code's threads) and by the BLAS
 # libraries (OpenBLAS, Apple's vecLib, MKL) and numexpr.
-THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS",
-               "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS")
+THREAD_VARS = (
+    "OMP_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+    "MKL_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+)
 # the cap of this process and the default of --threads; the reason for
 # the value 3 is not recorded
 DEFAULT_THREADS = 3
@@ -120,7 +125,11 @@ import numpy as np                                                   # noqa: E40
 HERE = os.path.dirname(os.path.abspath(__file__))
 PRJ = os.path.dirname(HERE)
 DATA = os.path.join(PRJ, "data")
-REFDIR = os.path.join(PRJ, "tests", "reference")
+REFDIR = os.path.join(
+    PRJ,
+    "tests",
+    "reference",
+)
 LIKDIR = os.path.join(PRJ, "likelihood")
 if REFDIR not in sys.path:
     sys.path.insert(0, REFDIR)
@@ -131,12 +140,22 @@ if REFDIR not in sys.path:
 # and the packed covariance this script writes
 DATASET = "des_cluster_y6.dataset"
 MASKS = {"4x2pt_N": "des_cluster_y6_4x2ptN.mask", "6x2pt_N": "des_cluster_y6_6x2ptN.mask"}
-COMBO_DATASETS = {"4x2pt_N": "des_cluster_y6_4x2ptN.dataset",
-                  "6x2pt_N": "des_cluster_y6_6x2ptN.dataset"}
+COMBO_DATASETS = {
+    "4x2pt_N": "des_cluster_y6_4x2ptN.dataset",
+    "6x2pt_N": "des_cluster_y6_6x2ptN.dataset",
+}
 DATAVECTOR_FILE = "des_cluster_y6.datavector"
 COV_FILE = "des_cluster_y6_cov.npy"
 # block order of the joint data vector (README table; the C block starts)
-BLOCKS = ("ss", "gs", "gg", "cg", "N", "cc", "cs")
+BLOCKS = (
+    "ss",
+    "gs",
+    "gg",
+    "cg",
+    "N",
+    "cc",
+    "cs",
+)
 # chi2 bound of step (d): the data vector is the model at the fiducial
 # point, written with 17 significant digits, so a likelihood that
 # evaluates the same model there returns chi2 = 0 up to round-off. 1e-6 is
@@ -150,7 +169,11 @@ CHI2_TOL = 1e-6
 # likelihood's choice (reference_settings).
 NONLIMBER_LMAX = 150
 # the likelihood switches of the three clustering spectra (0 = non-Limber)
-LIMBER_SWITCHES = ("adopt_limber_gg", "cluster_adopt_limber_cc", "cluster_adopt_limber_cg")
+LIMBER_SWITCHES = (
+    "adopt_limber_gg",
+    "cluster_adopt_limber_cc",
+    "cluster_adopt_limber_cg",
+)
 
 # ----------------------------------------------------------------------------
 # Table I of arXiv 2503.13631 (fiducial = prior mean where the prior is Gaussian)
@@ -165,41 +188,91 @@ NNU = 3.046
 NEUTRINO_MASS_FAC = 94.0708   # EXAMPLE_EVALUATE2.yaml omegach2 lambda
 OMEGA_NU_H2 = MNU * (NNU / 3.0) ** 0.75 / NEUTRINO_MASS_FAC
 FIDUCIAL_COSMO = dict(
-    As_1e9=2.19, ns=0.96859, H0=69.0, omegab=0.048, omegam=0.3,
+    As_1e9=2.19,
+    ns=0.96859,
+    H0=69.0,
+    omegab=0.048,
+    omegam=0.3,
     mnu=MNU,
-    w=-1.0, wa=0.0, tau=0.0697186)
+    w=-1.0,
+    wa=0.0,
+    tau=0.0697186,
+)
 FIDUCIAL_NUISANCE = {
     # sources: photo-z shift (eq 29), shear calibration
-    "DES_DZ_S1": 0.034, "DES_DZ_S2": 0.028, "DES_DZ_S3": 0.011, "DES_DZ_S4": -0.010,
-    "DES_M1": 0.0, "DES_M2": 0.0, "DES_M3": 0.0, "DES_M4": 0.0,
+    "DES_DZ_S1": 0.034,
+    "DES_DZ_S2": 0.028,
+    "DES_DZ_S3": 0.011,
+    "DES_DZ_S4": -0.010,
+    "DES_M1": 0.0,
+    "DES_M2": 0.0,
+    "DES_M3": 0.0,
+    "DES_M4": 0.0,
     # NLA: a1, eta1
-    "DES_A1_1": 0.0, "DES_A1_2": 0.0,
+    "DES_A1_1": 0.0,
+    "DES_A1_2": 0.0,
     # MagLim lenses: photo-z shift, linear bias, point mass
-    "DES_DZ_L1": 0.005, "DES_DZ_L2": 0.003, "DES_DZ_L3": 0.001,
-    "DES_DZ_L4": -0.002, "DES_DZ_L5": 0.001, "DES_DZ_L6": 0.008,
-    "DES_B1_1": 1.42, "DES_B1_2": 1.66, "DES_B1_3": 1.70,
-    "DES_B1_4": 1.62, "DES_B1_5": 1.78, "DES_B1_6": 1.75,
-    "DES_PM1": 0.0, "DES_PM2": 0.0, "DES_PM3": 0.0,
-    "DES_PM4": 0.0, "DES_PM5": 0.0, "DES_PM6": 0.0,
+    "DES_DZ_L1": 0.005,
+    "DES_DZ_L2": 0.003,
+    "DES_DZ_L3": 0.001,
+    "DES_DZ_L4": -0.002,
+    "DES_DZ_L5": 0.001,
+    "DES_DZ_L6": 0.008,
+    "DES_B1_1": 1.42,
+    "DES_B1_2": 1.66,
+    "DES_B1_3": 1.70,
+    "DES_B1_4": 1.62,
+    "DES_B1_5": 1.78,
+    "DES_B1_6": 1.75,
+    "DES_PM1": 0.0,
+    "DES_PM2": 0.0,
+    "DES_PM3": 0.0,
+    "DES_PM4": 0.0,
+    "DES_PM5": 0.0,
+    "DES_PM6": 0.0,
     # clusters: MOR (eqs 18-19), selection bias (eq 23)
-    "DES_CL_LNLAMBDA0": 4.26, "DES_CL_A_LAMBDA": 0.943,
-    "DES_CL_SIGMA_INT": 0.15, "DES_CL_B_LAMBDA": 0.207,
-    "DES_CL_BS1": 1.1, "DES_CL_BS2": 0.2, "DES_CL_R0": 30.0,
+    "DES_CL_LNLAMBDA0": 4.26,
+    "DES_CL_A_LAMBDA": 0.943,
+    "DES_CL_SIGMA_INT": 0.15,
+    "DES_CL_B_LAMBDA": 0.207,
+    "DES_CL_BS1": 1.1,
+    "DES_CL_BS2": 0.2,
+    "DES_CL_R0": 30.0,
 }
 # fixed in the likelihood yaml files; checked against Table I at build time
 FIXED_EXPECTED = {
-    "DES_BMAG_1": -1.57, "DES_BMAG_2": -1.70, "DES_BMAG_3": -0.25,
-    "DES_BMAG_4": 1.50, "DES_BMAG_5": 2.22, "DES_BMAG_6": 2.80,
-    "DES_DZ2_L1": 1.0, "DES_DZ2_L2": 1.0, "DES_DZ2_L3": 1.0,
-    "DES_DZ2_L4": 1.0, "DES_DZ2_L5": 1.0, "DES_DZ2_L6": 1.0,
+    "DES_BMAG_1": -1.57,
+    "DES_BMAG_2": -1.70,
+    "DES_BMAG_3": -0.25,
+    "DES_BMAG_4": 1.50,
+    "DES_BMAG_5": 2.22,
+    "DES_BMAG_6": 2.80,
+    "DES_DZ2_L1": 1.0,
+    "DES_DZ2_L2": 1.0,
+    "DES_DZ2_L3": 1.0,
+    "DES_DZ2_L4": 1.0,
+    "DES_DZ2_L5": 1.0,
+    "DES_DZ2_L6": 1.0,
     "DES_CL_BSZ": 0.0,
 }
 
 # DES Y3 cluster analysis (arXiv 2503.13632): S/N per block after cuts and
 # the number of points per block after cuts; print_report shows them next
 # to the 4x2pt + N S/N of the synthetic data
-Y3_SN = {"N": 94.5, "cs": 31.8, "cc": 18.8, "cg": 39.6, "gg": 52.5}
-Y3_NPOINTS = {"N": 12, "cs": 404, "cc": 149, "cg": 124, "gg": 31}
+Y3_SN = {
+    "N": 94.5,
+    "cs": 31.8,
+    "cc": 18.8,
+    "cg": 39.6,
+    "gg": 52.5,
+}
+Y3_NPOINTS = {
+    "N": 12,
+    "cs": 404,
+    "cc": 149,
+    "cg": 124,
+    "gg": 31,
+}
 
 
 def log(msg):
@@ -273,7 +346,10 @@ def load_dataset(path=os.path.join(DATA, DATASET)):
     from getdist import IniFile
     ini = IniFile(path)
 
-    def lst(key, tp):
+    def lst(
+        key,  # the descriptor key, e.g. "cluster_zbin_edges"
+        tp,  # the conversion of each item, float or int
+    ):
         """Read a comma- or space-separated value of the descriptor.
 
         Arguments:
@@ -291,17 +367,23 @@ def load_dataset(path=os.path.join(DATA, DATASET)):
         nz_lens_file=ini.relativeFileName("nz_lens_file"),
         nz_source_file=ini.relativeFileName("nz_source_file"),
         nz_cluster_file=ini.relativeFileName("nz_cluster_file"),
-        lens_ntomo=ini.int("lens_ntomo"), source_ntomo=ini.int("source_ntomo"),
-        n_theta=ini.int("n_theta"), theta_min_arcmin=ini.float("theta_min_arcmin"),
+        lens_ntomo=ini.int("lens_ntomo"),
+        source_ntomo=ini.int("source_ntomo"),
+        n_theta=ini.int("n_theta"),
+        theta_min_arcmin=ini.float("theta_min_arcmin"),
         theta_max_arcmin=ini.float("theta_max_arcmin"),
         cluster_ntomo=ini.int("cluster_ntomo"),
         cluster_zbin_edges=lst("cluster_zbin_edges", float),
         richness_edges=lst("richness_edges", float),
         survey_area_deg2=ini.float("survey_area_deg2"),
-        cg_lens_bins=lst("cg_lens_bins", int))
+        cg_lens_bins=lst("cg_lens_bins", int),
+    )
 
 
-def reference_settings(ds, lik):
+def reference_settings(
+    ds,  # the dict of load_dataset
+    lik,  # parsed cluster likelihood settings
+):
     """ClusterReference settings aligned to the dataset and the likelihood
     (every lens bin: the covariance needs the six of CL+3x2pt).
 
@@ -332,27 +414,43 @@ def reference_settings(ds, lik):
     """
     switches = {key: int(lik.get(key, 0)) for key in LIMBER_SWITCHES}
     if len(set(switches.values())) != 1:
-        raise ValueError(f"the reference needs one Limber choice for gg, cc and cg: {switches}")
+        raise ValueError(
+            f"the reference needs one Limber choice for gg, cc and cg: {switches}",
+        )
     nonlimber = switches["adopt_limber_gg"] == 0
     return dict(
-        photoz="table", phi_table_file=ds["nz_cluster_file"],
-        source_nz=ds["nz_source_file"], lens_nz=ds["nz_lens_file"],
-        lmax=int(lik["lmax"]), area_deg2=ds["survey_area_deg2"],
-        zc_edges=ds["cluster_zbin_edges"], lambda_edges=ds["richness_edges"],
-        ntheta=ds["n_theta"], tmin_arcmin=ds["theta_min_arcmin"],
-        tmax_arcmin=ds["theta_max_arcmin"], lens_bins=list(range(ds["lens_ntomo"])),
-        kernel_mode=int(lik["cluster_kernel_mode"]), C_c=float(lik["cluster_magnification"]),
+        photoz="table",
+        phi_table_file=ds["nz_cluster_file"],
+        source_nz=ds["nz_source_file"],
+        lens_nz=ds["nz_lens_file"],
+        lmax=int(lik["lmax"]),
+        area_deg2=ds["survey_area_deg2"],
+        zc_edges=ds["cluster_zbin_edges"],
+        lambda_edges=ds["richness_edges"],
+        ntheta=ds["n_theta"],
+        tmin_arcmin=ds["theta_min_arcmin"],
+        tmax_arcmin=ds["theta_max_arcmin"],
+        lens_bins=list(range(ds["lens_ntomo"])),
+        kernel_mode=int(lik["cluster_kernel_mode"]),
+        C_c=float(
+            lik["cluster_magnification"],
+        ),
         # Halos always use P_cb(k,z) and rho_cb, as in the likelihood.
         # The reference integrates the variance independently at each z.
         hmf_matter="cb",
         hmf_alpha_mode=int(lik["cluster_hmf_alpha_mode"]),
-        nonlimber_lmax=NONLIMBER_LMAX if nonlimber else 0)
+        nonlimber_lmax=NONLIMBER_LMAX if nonlimber else 0,
+    )
 
 
 # ============================================================================
 # cobaya workers (run in their own subprocess)
 # ============================================================================
-def cobaya_info(combo, data_path, data_file):
+def cobaya_info(
+    combo,  # likelihood combination, 4x2pt_N or 6x2pt_N
+    data_path,  # folder of the dataset descriptor
+    data_file,  # descriptor file name inside data_path
+):
     """cobaya input: the combo likelihood on a dataset, CAMB as in
     EXAMPLE_EVALUATE2.yaml, the cosmology fixed at Table I.
 
@@ -389,14 +487,18 @@ def cobaya_info(combo, data_path, data_file):
         "wa": {"value": c["wa"]},
         "tau": {"value": c["tau"]},
         "omegabh2": {"value": "lambda omegab, H0: omegab*(H0/100)**2"},
-        "omegach2": {"value": ("lambda omegam, omegab, mnu, H0: (omegam-omegab)*(H0/100)**2"
-                               f"-(mnu*({NNU}/3)**0.75)/{NEUTRINO_MASS_FAC}")},
+        "omegach2"
+            : {"value": ("lambda omegam, omegab, mnu, H0: (omegam-omegab)*(H0/100)**2"
+                         f"-(mnu*({NNU}/3)**0.75)/{NEUTRINO_MASS_FAC}")},
         "sigma8": {"latex": r"\sigma_8"},
         "omegan2": {"latex": r"\Omega_\nu h^2"},
     }
     return {
         "likelihood": {f"des_cluster.combo_{combo}": {
-            "path": data_path, "data_file": data_file, "print_datavector": False}},
+            "path": data_path,
+            "data_file": data_file,
+            "print_datavector": False,
+        }},
         # dict(...) is a new dict with the example's camb settings
         "theory": {"camb": dict(ex["theory"]["camb"])},
         "params": params,
@@ -443,7 +545,11 @@ def build_point(model):
     return {p: FIDUCIAL_NUISANCE[p] for p in sampled}
 
 
-def evaluate(combo, data_path, data_file):
+def evaluate(
+    combo,  # "4x2pt_N" or "6x2pt_N"
+    data_path,  # folder of the dataset descriptor
+    data_file,  # descriptor file name inside data_path
+):
     """(model, likelihood, point, chi2, data vector, derived) at the fiducial.
 
     The posterior call runs CAMB and the likelihood, and leaves the cobaya
@@ -472,7 +578,11 @@ def evaluate(combo, data_path, data_file):
     """
     from cobaya.model import get_model
     os.chdir(os.environ["ROOTDIR"])
-    model = get_model(cobaya_info(combo, data_path, data_file))
+    model = get_model(cobaya_info(
+        combo,
+        data_path,
+        data_file,
+    ))
     lik = model.likelihood[f"des_cluster.combo_{combo}"]
     point = build_point(model)
     post = model.logposterior(point, cached=False)
@@ -489,7 +599,14 @@ def evaluate(combo, data_path, data_file):
         lik_inputs[name] = all_inputs[name]
     # **lik_inputs passes each dict entry as a keyword argument name=value
     dv = np.array(lik.get_datavector(**lik_inputs), dtype=float)
-    return model, lik, point, chi2, dv, derived
+    return (
+        model,
+        lik,
+        point,
+        chi2,
+        dv,
+        derived,
+    )
 
 
 def write_placeholder_dataset(tmp):
@@ -518,17 +635,35 @@ def write_placeholder_dataset(tmp):
     """
     from ref_covariance_full import joint_layout
     ds = load_dataset()
-    lay = joint_layout(ds["cluster_ntomo"], len(ds["richness_edges"]) - 1,
-                       ds["source_ntomo"], ds["lens_ntomo"], ds["n_theta"],
-                       ds["cg_lens_bins"])
+    lay = joint_layout(
+        ds["cluster_ntomo"],
+        len(ds["richness_edges"]) - 1,
+        ds["source_ntomo"],
+        ds["lens_ntomo"],
+        ds["n_theta"],
+        ds["cg_lens_bins"],
+    )
     n = lay["ndata"]
     idx = np.arange(n)
-    np.savetxt(os.path.join(tmp, "ones.mask"), np.column_stack([idx, np.ones(n)]),
-               fmt="%d %d")
-    np.savetxt(os.path.join(tmp, "zeros.datavector"),
-               np.column_stack([idx, np.zeros(n)]), fmt="%d %.1f")
-    np.savetxt(os.path.join(tmp, "identity.cov"),
-               np.column_stack([idx, idx, np.ones(n)]), fmt="%d %d %.1f")
+    np.savetxt(
+        os.path.join(tmp, "ones.mask"),
+        np.column_stack([idx, np.ones(n)]),
+        fmt="%d %d",
+    )
+    np.savetxt(
+        os.path.join(tmp, "zeros.datavector"),
+        np.column_stack([idx, np.zeros(n)]),
+        fmt="%d %.1f",
+    )
+    np.savetxt(
+        os.path.join(tmp, "identity.cov"),
+        np.column_stack([
+            idx,
+            idx,
+            np.ones(n),
+        ]),
+        fmt="%d %d %.1f",
+    )
     lines = []
     for line in open(os.path.join(DATA, DATASET)).read().splitlines():
         # the key of a "key = value" line; "" for a comment line (the
@@ -576,19 +711,38 @@ def worker_datavector(out):
     try:
         name = write_placeholder_dataset(tmp)
         t0 = time.time()
-        model, lik, point, chi2, dv, derived = evaluate("6x2pt_N", tmp, name)
+        (
+            model,
+            lik,
+            point,
+            chi2,
+            dv,
+            derived,
+        ) = evaluate(
+            "6x2pt_N",
+            tmp,
+            name,
+        )
         log(f"model vector (6x2pt_N, all-ones mask) in {time.time() - t0:.1f} s")
-        np.savez(out, dv=dv, sizes=np.array(ci.compute_data_vector_cluster_sizes()),
-                 starts=np.array(ci.compute_data_vector_cluster_starts()),
-                 T=np.array(ci.get_cluster_ytransform_matrix()),
-                 B=np.array(ci.get_cluster_selection_factor()),
-                 mask=np.array(ci.get_mask_cluster()),
-                 derived=json.dumps(derived), point=json.dumps(point))
+        np.savez(
+            out,
+            dv=dv,
+            sizes=np.array(ci.compute_data_vector_cluster_sizes()),
+            starts=np.array(ci.compute_data_vector_cluster_starts()),
+            T=np.array(ci.get_cluster_ytransform_matrix()),
+            B=np.array(ci.get_cluster_selection_factor()),
+            mask=np.array(ci.get_mask_cluster()),
+            derived=json.dumps(derived),
+            point=json.dumps(point),
+        )
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def worker_chi2(combo, out):
+def worker_chi2(
+    combo,  # "4x2pt_N" or "6x2pt_N"
+    out,  # JSON output path for the worker chi-squared
+):
     """(d): chi2 of a combo at the fiducial against the written files.
 
     Runs inside a worker subprocess (main with --worker chi2) and loads
@@ -604,10 +758,25 @@ def worker_chi2(combo, out):
       nothing.
     """
     t0 = time.time()
-    model, lik, point, chi2, dv, derived = evaluate(combo, DATA, COMBO_DATASETS[combo])
+    (
+        model,
+        lik,
+        point,
+        chi2,
+        dv,
+        derived,
+    ) = evaluate(
+        combo,
+        DATA,
+        COMBO_DATASETS[combo],
+    )
     log(f"{combo}: chi2 = {chi2:.3e} ({time.time() - t0:.1f} s)")
     with open(out, "w") as f:
-        json.dump(dict(combo=combo, chi2=chi2, ndata=int(dv.size)), f)
+        json.dump(dict(
+            combo=combo,
+            chi2=chi2,
+            ndata=int(dv.size),
+        ), f)
 
 
 # Sourcing start_cocoa.sh (in another shell) removes and re-creates the
@@ -617,7 +786,11 @@ def worker_chi2(combo, out):
 SYMLINK_RACE = ("could not be found", "does not recognize some options")
 
 
-def run_worker(args, threads, retries=2):
+def run_worker(
+    args,  # command-line options passed to the worker
+    threads,  # OpenMP thread count passed to the worker
+    retries=2,  # the number of extra attempts after a symlink-race failure
+):
     """Run this file in a worker subprocess and relay its output.
 
     A worker is a fresh python process (sys.executable is this same
@@ -649,7 +822,12 @@ def run_worker(args, threads, retries=2):
     for attempt in range(retries + 1):
         # subprocess.run blocks until the worker exits; capture_output and
         # text collect its stdout and stderr as strings
-        r = subprocess.run(cmd, env=env, capture_output=True, text=True)
+        r = subprocess.run(
+            cmd,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
         sys.stdout.write(r.stdout)
         sys.stderr.write(r.stderr)
         if r.returncode == 0:
@@ -658,7 +836,9 @@ def run_worker(args, threads, retries=2):
         race = any(msg in r.stdout + r.stderr for msg in SYMLINK_RACE)
         if not race or attempt == retries:
             break
-        log(f"worker {args[1]}: likelihood not found (start_cocoa.sh symlink race?), retrying")
+        log(
+            f"worker {args[1]}: likelihood not found (start_cocoa.sh symlink race?), retrying",
+        )
         time.sleep(5)
     raise RuntimeError(f"worker {args} failed (exit {r.returncode})")
 
@@ -666,7 +846,10 @@ def run_worker(args, threads, retries=2):
 # ============================================================================
 # (b) covariance
 # ============================================================================
-def source_hash(settings, selection_mode):
+def source_hash(
+    settings,  # reference settings and additional inputs included in the hash
+    selection_mode,  # the --selection-mode string
+):
     """Cache key of the reference covariance: a hash of every input.
 
     SHA-256 (a cryptographic hash: any change of the input bytes changes
@@ -687,12 +870,20 @@ def source_hash(settings, selection_mode):
       the first 16 hexadecimal characters of the digest, a string.
     """
     h = hashlib.sha256()
-    h.update(json.dumps(settings, sort_keys=True, default=str).encode())
+    h.update(json.dumps(
+        settings,
+        sort_keys=True,
+        default=str,
+    ).encode())
     h.update(selection_mode.encode())
     for name in sorted(os.listdir(REFDIR)):
         if name.endswith(".py"):
             h.update(open(os.path.join(REFDIR, name), "rb").read())
-    for key in ("phi_table_file", "source_nz", "lens_nz"):
+    for key in (
+        "phi_table_file",
+        "source_nz",
+        "lens_nz",
+    ):
         h.update(open(settings[key], "rb").read())
     return h.hexdigest()[:16]
 
@@ -721,7 +912,13 @@ def camb_halofit_version():
     return ex["theory"]["camb"]["extra_args"]["halofit_version"]
 
 
-def compute_covariance(settings, cg_lens_bins, selection_mode, cache_dir=None, counts=None):
+def compute_covariance(
+    settings,  # the reference settings of reference_settings
+    cg_lens_bins,  # the lens bin paired with each cluster bin in w_cg
+    selection_mode,  # "signal", "jacobian" or "none" (ref_covariance_full)
+    cache_dir=None,  # folder of the cache files, or None for no cache
+    counts=None,  # expected counts indexed by cluster redshift and richness
+):
     """(cov, reference vector pieces) from the Python reference.
 
     counts: N_iA of the synthetic data vector (the C model). They set the
@@ -770,11 +967,18 @@ def compute_covariance(settings, cg_lens_bins, selection_mode, cache_dir=None, c
     halofit = camb_halofit_version()
     # dict(settings, name=value, ...) is a copy of settings with four
     # entries added; the counts enter rounded to 8 decimals, as a list
-    key = source_hash(dict(settings, cg_lens_bins=list(cg_lens_bins), num_massive_nu=nmassive,
-                           halofit=halofit, omega_nu_h2=OMEGA_NU_H2,
-                           counts=None if counts is None else
-                           np.asarray(counts, dtype=float).round(8).tolist()),
-                      selection_mode)
+    key = source_hash(
+        dict(
+            settings,
+            cg_lens_bins=list(cg_lens_bins),
+            num_massive_nu=nmassive,
+            halofit=halofit,
+            omega_nu_h2=OMEGA_NU_H2,
+            counts=None if counts is None else
+                           np.asarray(counts, dtype=float).round(8).tolist(),
+        ),
+        selection_mode,
+    )
     cache = os.path.join(cache_dir, f"synthetic_cov_{key}.npz") if cache_dir else None
     if cache and os.path.exists(cache):
         log(f"covariance from cache {cache}")
@@ -789,19 +993,42 @@ def compute_covariance(settings, cg_lens_bins, selection_mode, cache_dir=None, c
     # the cosmological subset of the reference's Table I values, at the
     # examples' neutrino mass
     point = dict(FIDUCIAL, Omega_nu_h2=OMEGA_NU_H2)
-    cosmo = Cosmology({k: point[k] for k in COSMO_KEYS}, kmax=s["kmax"],
-                      halofit=halofit, k_per_logint=s["k_per_logint"],
-                      nl_z_order=s["pk_nl_z_order"], num_massive_nu=nmassive)
-    log(f"reference CAMB: {nmassive} massive neutrino(s), halofit {halofit}, mnu = {cosmo.mnu:.5f} eV, "
-        f"sigma_8 = {cosmo.results.get_sigma8_0():.6f}")
-    ref = ClusterReference(dict(Omega_nu_h2=OMEGA_NU_H2), settings, cosmo=cosmo, verbose=True)
-    cov, info = full_covariance(ref, selection_mode=selection_mode, counts=counts,
-                                cg_lens_bins=cg_lens_bins)
+    cosmo = Cosmology(
+        {k: point[k] for k in COSMO_KEYS},
+        kmax=s["kmax"],
+        halofit=halofit,
+        k_per_logint=s["k_per_logint"],
+        nl_z_order=s["pk_nl_z_order"],
+        num_massive_nu=nmassive,
+    )
+    log(
+        f"reference CAMB: {nmassive} massive neutrino(s), halofit {halofit}, mnu = {cosmo.mnu:.5f} eV, "
+        f"sigma_8 = {cosmo.results.get_sigma8_0():.6f}",
+    )
+    ref = ClusterReference(
+        dict(Omega_nu_h2=OMEGA_NU_H2),
+        settings,
+        cosmo=cosmo,
+        verbose=True,
+    )
+    cov, info = full_covariance(
+        ref,
+        selection_mode=selection_mode,
+        counts=counts,
+        cg_lens_bins=cg_lens_bins,
+    )
     ref_dv = reference_vector(ref, info["layout"])
-    out = dict(cov=cov, counts=info["counts"], counts_ref=ref.counts(), S=info["S"],
-               ref_dv=ref_dv,
-               B=ref.selection(), T=ref.T, edges=ref.edges,
-               sigma8=cosmo.results.get_sigma8_0())
+    out = dict(
+        cov=cov,
+        counts=info["counts"],
+        counts_ref=ref.counts(),
+        S=info["S"],
+        ref_dv=ref_dv,
+        B=ref.selection(),
+        T=ref.T,
+        edges=ref.edges,
+        sigma8=cosmo.results.get_sigma8_0(),
+    )
     log(f"reference covariance in {time.time() - t0:.1f} s")
     if cache:
         os.makedirs(cache_dir, exist_ok=True)
@@ -809,7 +1036,10 @@ def compute_covariance(settings, cg_lens_bins, selection_mode, cache_dir=None, c
     return out
 
 
-def reference_vector(ref, lay):
+def reference_vector(
+    ref,  # a reference_cluster.ClusterReference at the fiducial point
+    lay,  # the joint layout dict of ref_covariance_full.joint_layout
+):
     """The reference model in the joint layout (ss, gs, gg by projection
     of the reference spectra; the cluster blocks from
     ClusterReference.data_vector).
@@ -849,24 +1079,55 @@ def reference_vector(ref, lay):
     # is the matrix-vector product (ntheta, lmax) x (lmax,). The labels
     # unpack into bin indices: (kind, i, j) for ss ("_" discards the kind),
     # (k, j) for gs and the one-element tuple (k,) for gg.
-    for o, (block, legs, kind, lab) in enumerate(lay["obs"]):
+    for o, (
+        block,
+        legs,
+        kind,
+        lab,
+    ) in enumerate(lay["obs"]):
         if block == "ss":
-            _, i, j = lab
-            cl = cl_on_integers(sp["ells"], sp["C_ss"][i, j], s["lmax"])
+            (
+                _,
+                i,
+                j,
+            ) = lab
+            cl = cl_on_integers(
+                sp["ells"],
+                sp["C_ss"][i, j],
+                s["lmax"],
+            )
             dv[lay["index"][o]] = K[kind] @ cl * (1 + m[i]) * (1 + m[j])
         elif block == "gs":
             k, j = lab
-            cl = cl_on_integers(sp["ells"], sp["C_gs"][k, j], s["lmax"])
+            cl = cl_on_integers(
+                sp["ells"],
+                sp["C_gs"][k, j],
+                s["lmax"],
+            )
             dv[lay["index"][o]] = K["gt"] @ cl * (1 + m[j])
         elif block == "gg":
             (k,) = lab
-            cl = cl_on_integers(sp["ells"], sp["C_gg"][k, k], s["lmax"])
+            cl = cl_on_integers(
+                sp["ells"],
+                sp["C_gg"][k, k],
+                s["lmax"],
+            )
             dv[lay["index"][o]] = K["w"] @ cl
     cdv, st = ref.data_vector(selected=True)      # N, cs, cc, cg (reference layout)
-    for b in ("N", "cs", "cc", "cg"):
+    for b in (
+        "N",
+        "cs",
+        "cc",
+        "cg",
+    ):
         # the block that follows b in the reference vector, whose start
         # ends b
-        end = {"N": "cs", "cs": "cc", "cc": "cg", "cg": "end"}[b]
+        end = {
+            "N": "cs",
+            "cs": "cc",
+            "cc": "cg",
+            "cg": "end",
+        }[b]
         seg = cdv[st[b]:st[end]]
         if seg.size != lay["sizes"][b]:
             raise RuntimeError(f"reference block {b}: {seg.size} != {lay['sizes'][b]}")
@@ -874,7 +1135,10 @@ def reference_vector(ref, lay):
     return dv
 
 
-def write_datavector(path, dv):
+def write_datavector(
+    path,  # output file; an existing file is overwritten
+    dv,  # numpy array (ndata,)
+):
     """Write the data vector as "index value" lines.
 
     %.16e prints 17 significant digits, enough to read every double back
@@ -887,10 +1151,17 @@ def write_datavector(path, dv):
     Returns:
       nothing.
     """
-    np.savetxt(path, np.column_stack([np.arange(dv.size), dv]), fmt="%d %.16e")
+    np.savetxt(
+        path,
+        np.column_stack([np.arange(dv.size), dv]),
+        fmt="%d %.16e",
+    )
 
 
-def write_covariance(path, cov):
+def write_covariance(
+    path,  # output file (.npy); an existing file is overwritten
+    cov,  # numpy array (n, n), a symmetric covariance
+):
     """The packed upper triangle (row by row, diagonal included) as a 1-D
     little-endian float64 .npy array: the binary layout cosmolike's
     IPCluster::set_inv_cov reads (read_npy_packed_upper_cov).
@@ -911,7 +1182,10 @@ def write_covariance(path, cov):
     np.save(path, np.ascontiguousarray(cov[iu], dtype="<f8"))
 
 
-def read_covariance(path, n):
+def read_covariance(
+    path,  # the covariance file
+    n,  # the size of the joint vector
+):
     """The full n x n covariance from the packed .npy file of
     write_covariance, or from a text table (i, j, cov), the three-column
     text format IPCluster::set_inv_cov also reads (parsed with numpy, which
@@ -939,8 +1213,10 @@ def read_covariance(path, n):
         packed = np.load(path)
         iu = np.triu_indices(n)
         if packed.shape != (iu[0].size,):
-            raise ValueError(f"{path}: {packed.shape} entries, the packed upper "
-                             f"triangle of {n} x {n} has {iu[0].size}")
+            raise ValueError(
+                f"{path}: {packed.shape} entries, the packed upper "
+                f"triangle of {n} x {n} has {iu[0].size}",
+            )
         cov[iu] = packed
         # cov.T is a view of the same memory (no copy): writing the upper
         # triangle of the transpose fills the lower triangle of cov
@@ -956,7 +1232,10 @@ def read_covariance(path, n):
 # ============================================================================
 # (c) checks
 # ============================================================================
-def effective_mask(mask, lay):
+def effective_mask(
+    mask,  # the mask (ndata,), 0/1 or booleans
+    lay,  # joint layout describing the observable of each row
+):
     """The mask as IPCluster applies it: the last theta bin of every cs row
     is always dropped (the last row of T vanishes).
 
@@ -982,7 +1261,13 @@ def effective_mask(mask, lay):
     return m
 
 
-def mask_report(cov, dv, mask, lay, label):
+def mask_report(
+    cov,  # numpy array (ndata, ndata), the covariance
+    dv,  # numpy array (ndata,), the model data vector
+    mask,  # numpy bool array (ndata,), True for a kept entry
+    lay,  # the joint layout dict (block starts and sizes)
+    label,  # the name of the mask, stored in the report
+):
     """PD, condition numbers and S/N per block under one mask.
 
     The covariance C restricted to the kept entries is positive definite
@@ -1027,12 +1312,19 @@ def mask_report(cov, dv, mask, lay, label):
     # xi-), so the eigenvalues of the raw matrix below ~1e-16 lambda_max
     # are round-off, and a raw eigen-solver can return small negative ones
     ev = np.linalg.eigvalsh(C)
-    rep = dict(label=label, npoints=int(idx.size), pd=bool(chol and evc[0] > 0),
-               cholesky=chol, corr_eig_min=float(evc[0]), corr_eig_max=float(evc[-1]),
-               cond_corr=float(evc[-1] / evc[0]) if evc[0] > 0 else float("inf"),
-               raw_eig_min=float(ev[0]), raw_eig_max=float(ev[-1]),
-               raw_eig_nonpositive=int(np.sum(ev <= 0)),
-               variance_range=[float(d.min() ** 2), float(d.max() ** 2)])
+    rep = dict(
+        label=label,
+        npoints=int(idx.size),
+        pd=bool(chol and evc[0] > 0),
+        cholesky=chol,
+        corr_eig_min=float(evc[0]),
+        corr_eig_max=float(evc[-1]),
+        cond_corr=float(evc[-1] / evc[0]) if evc[0] > 0 else float("inf"),
+        raw_eig_min=float(ev[0]),
+        raw_eig_max=float(ev[-1]),
+        raw_eig_nonpositive=int(np.sum(ev <= 0)),
+        variance_range=[float(d.min() ** 2), float(d.max() ** 2)],
+    )
     Cinv = np.linalg.inv(C)
     rep["SN_total"] = float(np.sqrt(dv[idx] @ Cinv @ dv[idx]))
     rep["blocks"] = {}
@@ -1044,12 +1336,20 @@ def mask_report(cov, dv, mask, lay, label):
         if ib.size == 0:
             continue
         Cb = cov[np.ix_(ib, ib)]
-        rep["blocks"][b] = dict(npoints=int(ib.size),
-                                SN=float(np.sqrt(dv[ib] @ np.linalg.solve(Cb, dv[ib]))))
+        rep["blocks"][b] = dict(
+            npoints=int(ib.size),
+            SN=float(np.sqrt(dv[ib] @ np.linalg.solve(Cb, dv[ib]))),
+        )
     return rep
 
 
-def delta_chi2(cov, d1, d2, mask, lay):
+def delta_chi2(
+    cov,  # numpy array (ndata, ndata)
+    d1,  # first data vector
+    d2,  # second data vector on the same rows
+    mask,  # numpy bool array (ndata,), True for a kept entry
+    lay,  # the joint layout dict (block starts and sizes)
+):
     """(d1 - d2)^T C^-1 (d1 - d2) per block and in total under a mask.
 
     Each block uses its own sub-covariance; "total" uses every kept entry
@@ -1116,25 +1416,65 @@ def main(argv=None):
     """
     # the first line of the module docstring is the --help summary
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--threads", type=int, default=DEFAULT_THREADS,
-                    help="OpenMP and BLAS threads of the cobaya workers")
-    ap.add_argument("--cache-dir", default=None, help="cache of the reference covariance")
-    ap.add_argument("--selection-mode", default="signal",
-                    choices=("signal", "jacobian", "none"))
-    ap.add_argument("--skip-datavector", action="store_true",
-                    help="reuse data/des_cluster_y6.datavector")
-    ap.add_argument("--skip-covariance", action="store_true",
-                    help="do not rewrite data/des_cluster_y6_cov.npy (the checks read the file)")
+    ap.add_argument(
+        "--threads",
+        type=int,
+        default=DEFAULT_THREADS,
+        help="OpenMP and BLAS threads of the cobaya workers",
+    )
+    ap.add_argument(
+        "--cache-dir",
+        default=None,
+        help="cache of the reference covariance",
+    )
+    ap.add_argument(
+        "--selection-mode",
+        default="signal",
+        choices=(
+            "signal",
+            "jacobian",
+            "none",
+        ),
+    )
+    ap.add_argument(
+        "--skip-datavector",
+        action="store_true",
+        help="reuse data/des_cluster_y6.datavector",
+    )
+    ap.add_argument(
+        "--skip-covariance",
+        action="store_true",
+        help="do not rewrite data/des_cluster_y6_cov.npy (the checks read the file)",
+    )
     ap.add_argument("--skip-chi2", action="store_true")
-    ap.add_argument("--reference-counts", action="store_true",
-                    help="counts of the Python reference in the covariance (default: "
-                         "the counts of the synthetic data vector)")
-    ap.add_argument("--json", default=None, help="write the report here")
+    ap.add_argument(
+        "--reference-counts",
+        action="store_true",
+        help="counts of the Python reference in the covariance (default: "
+             "the counts of the synthetic data vector)",
+    )
+    ap.add_argument(
+        "--json",
+        default=None,
+        help="write the report here",
+    )
     # options of the worker processes only; argparse.SUPPRESS hides them
     # from --help
-    ap.add_argument("--worker", default=None, help=argparse.SUPPRESS)
-    ap.add_argument("--combo", default=None, help=argparse.SUPPRESS)
-    ap.add_argument("--out", default=None, help=argparse.SUPPRESS)
+    ap.add_argument(
+        "--worker",
+        default=None,
+        help=argparse.SUPPRESS,
+    )
+    ap.add_argument(
+        "--combo",
+        default=None,
+        help=argparse.SUPPRESS,
+    )
+    ap.add_argument(
+        "--out",
+        default=None,
+        help=argparse.SUPPRESS,
+    )
     a = ap.parse_args(argv)
 
     if a.worker == "datavector":
@@ -1149,9 +1489,19 @@ def main(argv=None):
     ds = load_dataset()
     lik = load_yaml(os.path.join(LIKDIR, "combo_6x2pt_N.yaml"))
     from ref_covariance_full import joint_layout
-    lay = joint_layout(ds["cluster_ntomo"], len(ds["richness_edges"]) - 1,
-                       ds["source_ntomo"], ds["lens_ntomo"], ds["n_theta"], ds["cg_lens_bins"])
-    report["layout"] = dict(sizes=lay["sizes"], starts=lay["starts"], ndata=lay["ndata"])
+    lay = joint_layout(
+        ds["cluster_ntomo"],
+        len(ds["richness_edges"]) - 1,
+        ds["source_ntomo"],
+        ds["lens_ntomo"],
+        ds["n_theta"],
+        ds["cg_lens_bins"],
+    )
+    report["layout"] = dict(
+        sizes=lay["sizes"],
+        starts=lay["starts"],
+        ndata=lay["ndata"],
+    )
     # a new temporary folder for the worker outputs
     work = tempfile.mkdtemp(prefix="des_cluster_synth_main_")
     dv_path = os.path.join(DATA, DATAVECTOR_FILE)
@@ -1162,11 +1512,18 @@ def main(argv=None):
         # --- (a) model data vector ---
         if not a.skip_datavector:
             out = os.path.join(work, "datavector.npz")
-            run_worker(["--worker", "datavector", "--out", out], a.threads)
+            run_worker([
+                "--worker",
+                "datavector",
+                "--out",
+                out,
+            ], a.threads)
             z = np.load(out)
             dv = z["dv"]
             if dv.size != lay["ndata"]:
-                raise RuntimeError(f"C vector has {dv.size} entries, layout {lay['ndata']}")
+                raise RuntimeError(
+                    f"C vector has {dv.size} entries, layout {lay['ndata']}",
+                )
             write_datavector(dv_path, dv)
             log(f"wrote {dv_path}")
             # {block: size} and {block: start} of the C code, the lists
@@ -1176,8 +1533,10 @@ def main(argv=None):
             report["layout"]["compiled_sizes_match"] = sizes_c == lay["sizes"]
             report["layout"]["compiled_starts_match"] = starts_c == lay["starts"]
             if not (sizes_c == lay["sizes"] and starts_c == lay["starts"]):
-                raise RuntimeError(f"layout mismatch: C {sizes_c} {starts_c}, "
-                                   f"reference {lay['sizes']} {lay['starts']}")
+                raise RuntimeError(
+                    f"layout mismatch: C {sizes_c} {starts_c}, "
+                    f"reference {lay['sizes']} {lay['starts']}",
+                )
             report["mask_ones_unmasked"] = int(z["mask"].sum())
             # the archive holds the JSON text as a numpy string; str() gives
             # the text back and json.loads the dict
@@ -1193,14 +1552,21 @@ def main(argv=None):
         # to (cluster z bins, richness bins), the block's own order
         iN = slice(lay["starts"]["N"], lay["starts"]["N"] + lay["sizes"]["N"])
         counts_dv = dv[iN].reshape(ds["cluster_ntomo"], len(ds["richness_edges"]) - 1)
-        res = compute_covariance(settings, ds["cg_lens_bins"], a.selection_mode, a.cache_dir,
-                                 counts=None if a.reference_counts else counts_dv)
+        res = compute_covariance(
+            settings,
+            ds["cg_lens_bins"],
+            a.selection_mode,
+            a.cache_dir,
+            counts=None if a.reference_counts else counts_dv,
+        )
         cov = res["cov"]
         if not a.skip_covariance:
             t0 = time.time()
             write_covariance(cov_path, cov)
-            log(f"wrote {cov_path} ({os.path.getsize(cov_path) / 2**20:.1f} MiB, "
-                f"{time.time() - t0:.1f} s)")
+            log(
+                f"wrote {cov_path} ({os.path.getsize(cov_path) / 2**20:.1f} MiB, "
+                f"{time.time() - t0:.1f} s)",
+            )
         cov_file = read_covariance(cov_path, lay["ndata"])
         # round trip: the largest |file - computed| relative to
         # sqrt(C_ii C_jj), entries with a zero scale skipped. The file holds
@@ -1209,7 +1575,8 @@ def main(argv=None):
         scale = np.sqrt(np.outer(np.diag(cov), np.diag(cov)))
         ok = scale > 0
         report["cov_file_roundtrip_max_rel"] = float(
-            np.max(np.abs(cov_file - cov)[ok] / scale[ok]))
+            np.max(np.abs(cov_file - cov)[ok] / scale[ok]),
+        )
         report["cov_file_MiB"] = os.path.getsize(cov_path) / 2**20
         report["cov_symmetric_max"] = float(np.max(np.abs(cov - cov.T)))
         # every check below uses the covariance as stored in the file
@@ -1222,9 +1589,16 @@ def main(argv=None):
         report["sigma8_reference"] = float(res["sigma8"])
         report["counts_C"] = counts_dv.tolist()
         report["counts_ref"] = res["counts_ref"].tolist()
-        report["counts_in_covariance"] = "reference" if a.reference_counts else "data vector (C)"
-        report["counts_C_over_ref_max"] = float(np.max(np.abs(
-            counts_dv / res["counts_ref"] - 1.0)))
+        report["counts_in_covariance"] = (
+            "reference" if a.reference_counts else "data vector (C)"
+        )
+        report["counts_C_over_ref_max"] = float(
+            np.max(
+                np.abs(
+                    counts_dv / res["counts_ref"] - 1.0,
+                ),
+            ),
+        )
         # column 4 of the Y3 table holds N, in the order of the N block
         y3 = np.loadtxt(os.path.join(DATA, "y3_redmapper_counts.txt"))[:, 4]
         report["counts_C_over_Y3"] = (dv[iN] / y3).tolist()
@@ -1237,19 +1611,43 @@ def main(argv=None):
         report["C_vs_reference_chi2"] = {}
         for label, m in masks.items():
             me = effective_mask(m, lay)
-            report["masks"][label] = mask_report(cov, dv, me, lay, label)
-            report["C_vs_reference_chi2"][label] = delta_chi2(cov, dv, res["ref_dv"], me, lay)
+            report["masks"][label] = mask_report(
+                cov,
+                dv,
+                me,
+                lay,
+                label,
+            )
+            report["C_vs_reference_chi2"][label] = delta_chi2(
+                cov,
+                dv,
+                res["ref_dv"],
+                me,
+                lay,
+            )
         print_report(report)
         for combo in MASKS:
             if not report["masks"][combo]["pd"]:
-                raise AssertionError(f"covariance not positive definite on the {combo} mask")
+                raise AssertionError(
+                    f"covariance not positive definite on the {combo} mask",
+                )
 
         # --- (d) chi2 at the fiducial ---
         if not a.skip_chi2:
             report["chi2"] = {}
             for combo in COMBO_DATASETS:
                 out = os.path.join(work, f"chi2_{combo}.json")
-                run_worker(["--worker", "chi2", "--combo", combo, "--out", out], a.threads)
+                run_worker(
+                    [
+                        "--worker",
+                        "chi2",
+                        "--combo",
+                        combo,
+                        "--out",
+                        out,
+                    ],
+                    a.threads,
+                )
                 r = json.load(open(out))
                 report["chi2"][combo] = r["chi2"]
                 log(f"chi2({combo}) at the fiducial = {r['chi2']:.3e}")
@@ -1264,7 +1662,12 @@ def main(argv=None):
         if a.json:
             # default=float converts the numpy numbers JSON cannot write
             with open(a.json, "w") as f:
-                json.dump(report, f, indent=1, default=float)
+                json.dump(
+                    report,
+                    f,
+                    indent=1,
+                    default=float,
+                )
     return report
 
 
@@ -1284,21 +1687,32 @@ def print_report(r):
     """
     lay = r["layout"]
     log(f"layout sizes {lay['sizes']} (ndata {lay['ndata']})")
-    for k in ("compiled_sizes_match", "compiled_starts_match", "mask_ones_unmasked",
-              "sigma8_reference", "counts_in_covariance",
-              "T_max_abs_diff", "B_max_rel_diff", "counts_C_over_ref_max",
-              "cov_file_roundtrip_max_rel", "cov_file_MiB", "cov_symmetric_max"):
+    for k in (
+        "compiled_sizes_match",
+        "compiled_starts_match",
+        "mask_ones_unmasked",
+        "sigma8_reference",
+        "counts_in_covariance",
+        "T_max_abs_diff",
+        "B_max_rel_diff",
+        "counts_C_over_ref_max",
+        "cov_file_roundtrip_max_rel",
+        "cov_file_MiB",
+        "cov_symmetric_max",
+    ):
         if k in r:
             log(f"{k}: {r[k]}")
     if "derived" in r:
         log(f"derived at the fiducial: {r['derived']}")
     for label, m in r["masks"].items():
-        log(f"mask {label}: {m['npoints']} points, PD {m['pd']} (Cholesky {m['cholesky']}, "
+        log(
+            f"mask {label}: {m['npoints']} points, PD {m['pd']} (Cholesky {m['cholesky']}, "
             f"correlation eigenvalues [{m['corr_eig_min']:.3e}, {m['corr_eig_max']:.3e}], "
             f"cond(corr) {m['cond_corr']:.3e}); raw eigenvalues [{m['raw_eig_min']:.3e}, "
             f"{m['raw_eig_max']:.3e}] ({m['raw_eig_nonpositive']} <= 0 by round-off), "
             f"variances [{m['variance_range'][0]:.2e}, {m['variance_range'][1]:.2e}]; "
-            f"S/N total {m['SN_total']:.1f}")
+            f"S/N total {m['SN_total']:.1f}",
+        )
         for b, v in m["blocks"].items():
             # Y3 quotes the S/N of the measured (noisy) vector: E[d^T C^-1 d]
             # = (S/N)^2 + n_points, so sqrt(S/N^2 - n) is its noise-free analog.
@@ -1309,8 +1723,12 @@ def print_report(r):
                   if label == "4x2pt_N" and b in Y3_SN else "")
             log(f"   {b:>2}: {v['npoints']:4d} points, S/N {v['SN']:7.1f}{y3}")
         # generator inside join: "block value" pieces separated by commas
-        log(f"   C model vs reference, delta^T C^-1 delta: "
-            + ", ".join(f"{b} {v:.3g}" for b, v in r["C_vs_reference_chi2"][label].items()))
+        log(
+            f"   C model vs reference, delta^T C^-1 delta: "
+            + ", ".join(
+                f"{b} {v:.3g}" for b, v in r["C_vs_reference_chi2"][label].items()
+            ),
+        )
 
 
 if __name__ == "__main__":

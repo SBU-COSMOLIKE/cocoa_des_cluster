@@ -80,7 +80,10 @@ H_LITTLE = 0.69
 OMEGA_GAMMA = 2.473e-5 / H_LITTLE**2  # photons, T_CMB = 2.7255 K
 
 
-def parse_list(text, tp=float):
+def parse_list(
+    text,  # the option string, e.g. "0.2,0.4,0.55,0.65" or "0.2 0.4"
+    tp=float,  # the conversion applied to every item: float (default) or int
+):
   """Split a comma- or space-separated option string into a list of numbers.
 
   Arguments:
@@ -132,17 +135,38 @@ def comoving_distance(z):
     chi in Mpc/h, with the shape of z.
   """
   c_over_h0 = 2997.92458  # Mpc/h
-  zfine = np.linspace(0.0, float(np.max(z)), 20001)
+  zfine = np.linspace(
+      0.0,
+      float(np.max(z)),
+      20001,
+  )
   integrand = 1.0 / hubble_ratio(zfine)
   # cumulative trapezoid: cumsum adds the cell areas 0.5 (f_k + f_k+1) dz
   # one by one, and the leading 0.0 is chi(0), so chi_fine[k] is the
   # integral from 0 to zfine[k]
-  chi_fine = np.concatenate(([0.0], np.cumsum(
-      0.5*(integrand[1:] + integrand[:-1])*np.diff(zfine))))
-  return c_over_h0*np.interp(z, zfine, chi_fine)
+  chi_fine = np.concatenate(
+      (
+          [0.0],
+          np.cumsum(
+              0.5*(integrand[1:] + integrand[:-1])*np.diff(zfine),
+          ),
+      ),
+  )
+  return c_over_h0*np.interp(
+      z,
+      zfine,
+      chi_fine,
+  )
 
 
-def selection_kernel(z, zlo, zhi, sigma0, nsigma, tophat):
+def selection_kernel(
+    z,  # true-redshift nodes, 1-D numpy array
+    zlo,  # lower z_lambda edge of the bin
+    zhi,  # upper z_lambda edge of the bin, > zlo
+    sigma0,  # photo-z width over (1 + z), e.g. 0.006; unused with tophat
+    nsigma,  # half-width of the photo-z support in Gaussian standard deviations
+    tophat,  # True for the sigma -> 0 top-hat kernel
+):
   """Return <phi_i|z> of one z_lambda bin [zlo, zhi) on the nodes z.
 
   The Gaussian kernel is the erf difference of the module docstring with
@@ -169,9 +193,23 @@ def selection_kernel(z, zlo, zhi, sigma0, nsigma, tophat):
   if tophat:
     # np.where(condition, a, b) takes a where the condition holds and b
     # elsewhere; & and | are the element-wise AND and OR of boolean arrays
-    phi = np.where((z > zlo) & (z < zhi), 1.0, 0.0)
-    on_edge = np.isclose(z, zlo, rtol=0, atol=1e-12) | \
-              np.isclose(z, zhi, rtol=0, atol=1e-12)
+    phi = np.where(
+        (z > zlo) & (z < zhi),
+        1.0,
+        0.0,
+    )
+    on_edge = np.isclose(
+        z,
+        zlo,
+        rtol=0,
+        atol=1e-12,
+    ) | \
+              np.isclose(
+                  z,
+                  zhi,
+                  rtol=0,
+                  atol=1e-12,
+              )
     # a boolean array as index selects the True positions: every edge node
     phi[on_edge] = 0.5
     return phi
@@ -182,7 +220,11 @@ def selection_kernel(z, zlo, zhi, sigma0, nsigma, tophat):
   support_hi = zhi + nsigma*sigma0*(1.0 + zhi)
   # every node outside the support becomes an exact zero
   phi[(z < support_lo) | (z > support_hi)] = 0.0
-  return np.clip(phi, 0.0, 1.0)
+  return np.clip(
+      phi,
+      0.0,
+      1.0,
+  )
 
 
 def main():
@@ -214,20 +256,46 @@ def main():
   """
   # __doc__ is the module docstring; RawDescriptionHelpFormatter makes
   # --help print it with its line breaks kept
-  parser = argparse.ArgumentParser(description=__doc__,
-      formatter_class=argparse.RawDescriptionHelpFormatter)
-  parser.add_argument("--edges", default="0.2,0.4,0.55,0.65",
-                      help="z_lambda bin edges (comma or space separated)")
-  parser.add_argument("--sigma0", type=float, default=0.006,
-                      help="sigma_z/(1+z) of every bin")
-  parser.add_argument("--sigma-per-bin", default=None,
-                      help="sigma_z/(1+z) per bin, overrides --sigma0")
-  parser.add_argument("--dz", type=float, default=5e-4)
-  parser.add_argument("--nsigma", type=float, default=6.0)
+  parser = argparse.ArgumentParser(
+      description=__doc__,
+      formatter_class=argparse.RawDescriptionHelpFormatter,
+  )
+  parser.add_argument(
+      "--edges",
+      default="0.2,0.4,0.55,0.65",
+      help="z_lambda bin edges (comma or space separated)",
+  )
+  parser.add_argument(
+      "--sigma0",
+      type=float,
+      default=0.006,
+      help="sigma_z/(1+z) of every bin",
+  )
+  parser.add_argument(
+      "--sigma-per-bin",
+      default=None,
+      help="sigma_z/(1+z) per bin, overrides --sigma0",
+  )
+  parser.add_argument(
+      "--dz",
+      type=float,
+      default=5e-4,
+  )
+  parser.add_argument(
+      "--nsigma",
+      type=float,
+      default=6.0,
+  )
   # action="store_true": a flag without a value, False unless given
   parser.add_argument("--tophat", action="store_true")
-  parser.add_argument("--out", default=os.path.join(PROJECT_DIR, "data",
-                                                    "des_y6_cluster.nz"))
+  parser.add_argument(
+      "--out",
+      default=os.path.join(
+          PROJECT_DIR,
+          "data",
+          "des_y6_cluster.nz",
+      ),
+  )
   args = parser.parse_args()
 
   edges = parse_list(args.edges)
@@ -266,8 +334,14 @@ def main():
   # loop fills every column)
   phi = np.empty((z.size, nbin))
   for i in range(nbin):
-    phi[:, i] = selection_kernel(z, edges[i], edges[i+1], sigma0[i],
-                                 args.nsigma, args.tophat)
+    phi[:, i] = selection_kernel(
+        z,
+        edges[i],
+        edges[i+1],
+        sigma0[i],
+        args.nsigma,
+        args.tophat,
+    )
 
   # volume-weighted mean true redshift of each bin (Y1 eq 15 kernel):
   # dV/dz per steradian is (c/H0) chi^2/E(z); the constant c/H0 cancels in
@@ -283,18 +357,24 @@ def main():
   # each entry becomes one '#' line of the file; adjacent string literals
   # are joined into one string before the % formatting applies
   header = [
-    "DES cluster selection kernels <phi_i|z_true> (des_cluster, arXiv "
-    "2503.13631 eq 16, arXiv 2008.10757 eqs 6-7)",
-    "kernel: " + kind,
-    "z_lambda edges: " + " ".join("%g" % e for e in edges),
-    "sigma_0 per bin: " + ("n/a" if args.tophat else
+      "DES cluster selection kernels <phi_i|z_true> (des_cluster, arXiv "
+      "2503.13631 eq 16, arXiv 2008.10757 eqs 6-7)",
+      "kernel: " + kind,
+      "z_lambda edges: " + " ".join("%g" % e for e in edges),
+      "sigma_0 per bin: " + ("n/a" if args.tophat else
                           " ".join("%g" % s for s in sigma0)),
-    "grid: uniform dz = %g, %d nodes, z in [%g, %g]; support per bin = edges"
-    " +- %g sigma_z" % (args.dz, z.size, z[0], z[-1], args.nsigma),
-    "columns: z_true, then <phi_i|z> of bin 1 .. %d; a probability (<= 1),"
-    " NOT normalized" % nbin,
-    "values are samples AT z (Z_MID semantics, no half-cell offset)",
-    "volume-weighted mean z (Table I cosmology): "
+      "grid: uniform dz = %g, %d nodes, z in [%g, %g]; support per bin = edges"
+      " +- %g sigma_z" % (
+          args.dz,
+          z.size,
+          z[0],
+          z[-1],
+          args.nsigma,
+      ),
+      "columns: z_true, then <phi_i|z> of bin 1 .. %d; a probability (<= 1),"
+      " NOT normalized" % nbin,
+      "values are samples AT z (Z_MID semantics, no half-cell offset)",
+      "volume-weighted mean z (Table I cosmology): "
     + " ".join("%.4f" % m for m in zmean),
   ]
   # the with block closes the file when it ends, also after an error
@@ -307,8 +387,10 @@ def main():
         f.write(" %.10e" % phi[n, i])
       f.write("\n")
 
-  print(f"wrote {args.out}: {z.size} nodes, dz = {args.dz:g}, "
-        f"z in [{z[0]:.4f}, {z[-1]:.4f}], {nbin} bins ({kind})")
+  print(
+      f"wrote {args.out}: {z.size} nodes, dz = {args.dz:g}, "
+      f"z in [{z[0]:.4f}, {z[-1]:.4f}], {nbin} bins ({kind})",
+  )
   # trapezoid integral of every column at once: np.diff(z)[:, None] is the
   # node spacing as a column (n - 1, 1), which numpy broadcasting repeats
   # across the bins of phi[1:] + phi[:-1] (n - 1, nbin); the sum over
@@ -318,18 +400,22 @@ def main():
     # np.nonzero returns one index array per dimension; [0] holds the
     # nodes where the column is positive, so its ends bound the support
     nonzero = np.nonzero(phi[:, i] > 0)[0]
-    print(f"  bin {i+1} [{edges[i]:g}, {edges[i+1]:g}): support "
-          f"[{z[nonzero[0]]:.4f}, {z[nonzero[-1]]:.4f}], "
-          f"int phi dz = {width_integral[i]:.6f} (width {edges[i+1]-edges[i]:g}),"
-          f" max phi = {phi[:, i].max():.6f}, volume-weighted <z> = {zmean[i]:.4f}")
+    print(
+        f"  bin {i+1} [{edges[i]:g}, {edges[i+1]:g}): support "
+        f"[{z[nonzero[0]]:.4f}, {z[nonzero[-1]]:.4f}], "
+        f"int phi dz = {width_integral[i]:.6f} (width {edges[i+1]-edges[i]:g}),"
+        f" max phi = {phi[:, i].max():.6f}, volume-weighted <z> = {zmean[i]:.4f}",
+    )
   # completeness check: away from the outer edges every cluster lands in
   # one bin, so the kernels sum to 1. The 0.05 margin is 5 to 7 sigma_z
   # at sigma_0 = 0.006: there the outer erf tails lower the sum by at most
   # about 1e-7.
   total = phi.sum(axis=1)
   inside = (z > edges[0] + 0.05) & (z < edges[-1] - 0.05)
-  print(f"  sum over bins inside [{edges[0]+0.05:g}, {edges[-1]-0.05:g}]: "
-        f"min {total[inside].min():.10f} max {total[inside].max():.10f}")
+  print(
+      f"  sum over bins inside [{edges[0]+0.05:g}, {edges[-1]-0.05:g}]: "
+      f"min {total[inside].min():.10f} max {total[inside].max():.10f}",
+  )
 
 
 if __name__ == "__main__":

@@ -115,28 +115,76 @@ ARCMIN = np.pi/180.0/60.0
 # are not below theta_max = 250', so they remove nothing and are not kept.
 XI_CUTS = {
   # lighthouse analysis/des_y6_code_comparison/dataY6.yaml, block "8_6_0.5"
-  "y6": {
-    "xip": [2.9697, 4.7066, 7.4595, 7.4595, 4.7066, 9.3910, 9.3910,
-            18.7374, 29.6968, 18.7374],
-    "xim": [23.5890, 47.0663, 74.5950, 74.5950, 47.0663, 118.2251,
-            118.2251, 118.2251, 148.8366, 118.2251],
-  },
+    "y6": {
+        "xip": [
+            2.9697,
+            4.7066,
+            7.4595,
+            7.4595,
+            4.7066,
+            9.3910,
+            9.3910,
+            18.7374,
+            29.6968,
+            18.7374,
+        ],
+        "xim": [
+            23.5890,
+            47.0663,
+            74.5950,
+            74.5950,
+            47.0663,
+            118.2251,
+            118.2251,
+            118.2251,
+            148.8366,
+            118.2251,
+        ],
+    },
   # lighthouse analysis/yamlfiles/dataY3.yaml (DES Y3 baseline)
-  "y3": {
-    "xip": [2.475, 6.21691892, 6.21691892, 4.93827423, 6.21691892,
-            6.21691892, 6.21691892, 6.21691892, 6.21691892, 4.93827423],
-    "xim": [24.75, 62.16918918, 62.16918918, 49.3827423, 62.16918918,
-            78.26637209, 78.26637209, 78.26637209, 78.26637209,
-            62.16918918],
-  },
+    "y3": {
+        "xip": [
+            2.475,
+            6.21691892,
+            6.21691892,
+            4.93827423,
+            6.21691892,
+            6.21691892,
+            6.21691892,
+            6.21691892,
+            6.21691892,
+            4.93827423,
+        ],
+        "xim": [
+            24.75,
+            62.16918918,
+            62.16918918,
+            49.3827423,
+            62.16918918,
+            78.26637209,
+            78.26637209,
+            78.26637209,
+            78.26637209,
+            62.16918918,
+        ],
+    },
 }
 
 # post-cut counts of the DES Y3 CL+GC analysis (arXiv 2503.13632 Sec. III),
 # printed next to the CL+GC block counts by --compare-y3
-Y3_PAPER_COUNTS = {"N": 12, "cs": 404, "cc": 149, "cg": 124, "gg": 31}
+Y3_PAPER_COUNTS = {
+    "N": 12,
+    "cs": 404,
+    "cc": 149,
+    "cg": 124,
+    "gg": 31,
+}
 
 
-def parse_list(text, tp=float):
+def parse_list(
+    text,  # the option string, e.g. "0.2,0.4,0.55,0.65" or "0 1 2"
+    tp=float,  # the conversion applied to every item: float (default) or int
+):
   """Split a comma- or space-separated option string into a list of numbers.
 
   Arguments:
@@ -154,7 +202,11 @@ def parse_list(text, tp=float):
   return [tp(x) for x in text.replace(",", " ").split()]
 
 
-def nz_means(path, ntomo, zmid_convention):
+def nz_means(
+    path,  # path to the redshift table, one column per bin
+    ntomo,  # number of bins to read: columns 1 .. ntomo
+    zmid_convention,  # 0 (Z_LOW, values at z + dz/2) or 1 (Z_MID, at z)
+):
   """Mean redshift of each tomographic bin of a galaxy n(z) file.
 
   Under the Z_LOW convention (0, the photoz_zmid_convention of the
@@ -181,14 +233,21 @@ def nz_means(path, ntomo, zmid_convention):
   # node positions of the values; dz is read from the first two rows
   node = z if 1 == zmid_convention else z + 0.5*(z[1] - z[0])
   # clip with no upper bound (None): negative round-off becomes 0
-  nz = np.clip(table[:, 1:ntomo + 1], 0.0, None)
+  nz = np.clip(
+      table[:, 1:ntomo + 1],
+      0.0,
+      None,
+  )
   # node[:, None] is a column (number of z nodes, 1) that numpy
   # broadcasting repeats across the bins; the sums over axis 0 (the z
   # nodes) give one n(z)-weighted mean per bin
   return (nz*node[:, None]).sum(axis=0)/nz.sum(axis=0)
 
 
-def cluster_zbar(args, zedges):
+def cluster_zbar(
+    args,  # parsed options for the cluster redshift estimate
+    zedges,  # the cluster z_lambda bin edges, list of ncl + 1 floats
+):
   """The redshift zbar of each cluster bin at which its scale cuts are set.
 
   "midpoint": (zlo + zhi)/2 of the z_lambda edges. "mean" (default): the
@@ -213,17 +272,25 @@ def cluster_zbar(args, zedges):
     return np.array([0.5*(zedges[i] + zedges[i+1]) for i in range(ncl)])
   table = np.loadtxt(args.cluster_nz)
   if table.shape[1] != ncl + 1:
-    raise SystemExit(f"{args.cluster_nz}: {table.shape[1] - 1} columns, "
-                     f"expected {ncl} cluster bins")
+    raise SystemExit(
+        f"{args.cluster_nz}: {table.shape[1] - 1} columns, "
+        f"expected {ncl} cluster bins",
+    )
   z = table[:, 0]
   # dV/dz per steradian is (c/H0) chi^2/E(z); the constant c/H0 cancels
   # in the weighted mean
   dvdz = comoving_distance(z)**2/hubble_ratio(z)
-  return np.array([np.sum(z*dvdz*table[:, i+1])/np.sum(dvdz*table[:, i+1])
-                   for i in range(ncl)])
+  return np.array(
+      [np.sum(z*dvdz*table[:, i+1])/np.sum(dvdz*table[:, i+1])
+                   for i in range(ncl)],
+  )
 
 
-def read_counts(path, nz_cluster, nrichness):
+def read_counts(
+    path,  # the counts table (default data/y3_redmapper_counts.txt)
+    nz_cluster,  # number of cluster redshift bins
+    nrichness,  # number of richness bins
+):
   """Observed cluster counts N per (z_lambda bin, richness bin).
 
   Reads column 4 (N) of the table of make_y3_redmapper_counts.py, whose
@@ -260,7 +327,12 @@ class ThetaBins:
   in arcmin, and n = ntheta.
   """
 
-  def __init__(self, ntheta, tmin, tmax):
+  def __init__(
+      self,
+      ntheta,  # number of angular bins (20 in des_cluster)
+      tmin,  # lower edge of the first bin, arcmin (2.5 in des_cluster)
+      tmax,  # upper edge of the last bin, arcmin (250 in des_cluster)
+  ):
     """Build the ntheta bins between tmin and tmax.
 
     Arguments:
@@ -268,13 +340,21 @@ class ThetaBins:
       tmin = lower edge of the first bin, arcmin (2.5 in des_cluster).
       tmax = upper edge of the last bin, arcmin (250 in des_cluster).
     """
-    edges = np.exp(np.linspace(np.log(tmin), np.log(tmax), ntheta + 1))
+    edges = np.exp(np.linspace(
+        np.log(tmin),
+        np.log(tmax),
+        ntheta + 1,
+    ))
     self.lo = edges[:-1]
     self.hi = edges[1:]
     self.center = (2.0/3.0)*(self.hi**3 - self.lo**3)/(self.hi**2 - self.lo**2)
     self.n = ntheta
 
-  def keep_above(self, theta_min, rule):
+  def keep_above(
+      self,
+      theta_min,  # the smallest angle kept, arcmin
+      rule,  # "center" or "lower"; any other value acts as "center"
+  ):
     """1 for the bins that pass theta > theta_min (arcmin).
 
     Rule "center" compares the area-weighted center (center > theta_min);
@@ -306,7 +386,10 @@ class ThetaBins:
            (180.0/np.pi)**2
 
 
-def theta_min_arcmin(r_mpch, z):
+def theta_min_arcmin(
+    r_mpch,  # comoving separation R, Mpc/h (e.g. 2 for cluster lensing)
+    z,  # the redshift zbar of the bin, a float
+):
   """The angle (arcmin) that a comoving separation spans at redshift z.
 
   theta = R/chi(z) in radians (flat: the transverse comoving distance is
@@ -325,7 +408,10 @@ def theta_min_arcmin(r_mpch, z):
   return r_mpch/comoving_distance(np.array([z]))[0]/ARCMIN
 
 
-def build_blocks(args, geo):
+def build_blocks(
+    args,  # parsed scale cuts and angular-bin rule
+    geo,  # geometry and tomographic bin counts from main
+):
   """Return {block name: 1d int array} of the CL+3x2pt mask (full cuts).
 
   Each array has the length and the order of its block in the joint data
@@ -352,7 +438,15 @@ def build_blocks(args, geo):
     bins other than 4.
   """
   tb = geo["theta"]
-  nt, ns, nl = tb.n, geo["ns"], geo["nl"]
+  (
+      nt,
+      ns,
+      nl,
+  ) = (
+      tb.n,
+      geo["ns"],
+      geo["nl"],
+  )
   ncl, nlam = geo["ncl"], geo["nlam"]
   # "or" returns its first operand unless that is None: the cs blocks use
   # --cs-theta-rule when given and --theta-rule otherwise
@@ -386,8 +480,9 @@ def build_blocks(args, geo):
 
   # gg: autos; the list comprehension gives one theta mask per lens bin
   blocks["gg"] = np.concatenate(
-    [tb.keep_above(theta_min_arcmin(args.rmin_gg, geo["zl"][l]),
-                   args.theta_rule) for l in range(nl)])
+      [tb.keep_above(theta_min_arcmin(args.rmin_gg, geo["zl"][l]),
+                   args.theta_rule) for l in range(nl)],
+  )
 
   # cg: [pair][lambda][theta]; enumerate yields (position, value) pairs:
   # the cluster bin zc and the lens bin zg paired with it
@@ -447,7 +542,11 @@ def build_blocks(args, geo):
   return blocks
 
 
-def cl_gc_blocks(blocks, geo, gg_lens_bins):
+def cl_gc_blocks(
+    blocks,  # the CL+3x2pt blocks returned by build_blocks
+    geo,  # the geometry dict of main(); only geo["theta"].n is used
+    gg_lens_bins,  # lens bins (counted from 0) whose w_gg rows are kept
+):
   """CL+GC: no ss, no gs, w_gg only in the lens bins of the cluster pairs.
 
   The CL+GC (4x2pt + N) mask is the CL+3x2pt mask with cosmic shear and
@@ -483,10 +582,21 @@ def cl_gc_blocks(blocks, geo, gg_lens_bins):
 # The block order of the joint data vector (the README table, and
 # compute_data_vector_cluster_starts of the C code): write_mask joins the
 # blocks in this order.
-ORDER = ["ss", "gs", "gg", "cg", "N", "cc", "cs"]
+ORDER = [
+    "ss",
+    "gs",
+    "gg",
+    "cg",
+    "N",
+    "cc",
+    "cs",
+]
 
 
-def write_mask(path, blocks):
+def write_mask(
+    path,  # output file; an existing file is overwritten
+    blocks,  # {block name: int array} with every name of ORDER
+):
   """Write one mask file: the blocks in ORDER, one "index value" line each.
 
   The value is printed as 0.0 or 1.0 (the "%d %.1f" format of the
@@ -509,7 +619,11 @@ def write_mask(path, blocks):
   return mask.size
 
 
-def report(title, blocks, compare_y3):
+def report(
+    title,  # the heading line
+    blocks,  # {block name: int array} of one mask
+    compare_y3,  # also print the post-cut DES Y3 count comparison
+):
   """Print, per block, its entry range, its size and its kept entries.
 
   Arguments:
@@ -564,42 +678,142 @@ def main():
   """
   # __doc__ is the module docstring; RawDescriptionHelpFormatter makes
   # --help print it with its line breaks kept
-  parser = argparse.ArgumentParser(description=__doc__,
-      formatter_class=argparse.RawDescriptionHelpFormatter)
+  parser = argparse.ArgumentParser(
+      description=__doc__,
+      formatter_class=argparse.RawDescriptionHelpFormatter,
+  )
   parser.add_argument("--lens-nz", default=os.path.join(DATA_DIR, "des_y6_maglim.nz"))
-  parser.add_argument("--lens-ntomo", type=int, default=6)
+  parser.add_argument(
+      "--lens-ntomo",
+      type=int,
+      default=6,
+  )
   parser.add_argument("--source-nz", default=os.path.join(DATA_DIR, "des_y6_source.nz"))
-  parser.add_argument("--source-ntomo", type=int, default=4)
-  parser.add_argument("--nz-zmid-convention", type=int, default=0, choices=[0, 1])
+  parser.add_argument(
+      "--source-ntomo",
+      type=int,
+      default=4,
+  )
+  parser.add_argument(
+      "--nz-zmid-convention",
+      type=int,
+      default=0,
+      choices=[0, 1],
+  )
   parser.add_argument("--cluster-nz", default=os.path.join(DATA_DIR, "des_y6_cluster.nz"))
   parser.add_argument("--cluster-zbin-edges", default="0.2,0.4,0.55,0.65")
   parser.add_argument("--richness-edges", default="20,30,45,60,500")
   parser.add_argument("--cg-lens-bins", default="0,1,2")
-  parser.add_argument("--gg-lens-bins-clgc", default=None,
-                      help="lens bins kept in w_gg of CL+GC (default: cg lens bins)")
-  parser.add_argument("--n-theta", type=int, default=20)
-  parser.add_argument("--theta-min-arcmin", type=float, default=2.5)
-  parser.add_argument("--theta-max-arcmin", type=float, default=250.0)
-  parser.add_argument("--rmin-cs", type=float, default=2.0)
-  parser.add_argument("--rmin-cg", type=float, default=8.0)
-  parser.add_argument("--rmin-gg", type=float, default=8.0)
-  parser.add_argument("--rmin-cc", type=float, default=16.0)
-  parser.add_argument("--rmin-gs", type=float, default=6.0)
-  parser.add_argument("--cluster-zbar", default="mean", choices=["mean", "midpoint"])
-  parser.add_argument("--cg-zbar", default="cluster", choices=["cluster", "lens"])
-  parser.add_argument("--theta-rule", default="center", choices=["center", "lower"])
-  parser.add_argument("--cs-theta-rule", default=None, choices=["center", "lower"])
+  parser.add_argument(
+      "--gg-lens-bins-clgc",
+      default=None,
+      help="lens bins kept in w_gg of CL+GC (default: cg lens bins)",
+  )
+  parser.add_argument(
+      "--n-theta",
+      type=int,
+      default=20,
+  )
+  parser.add_argument(
+      "--theta-min-arcmin",
+      type=float,
+      default=2.5,
+  )
+  parser.add_argument(
+      "--theta-max-arcmin",
+      type=float,
+      default=250.0,
+  )
+  parser.add_argument(
+      "--rmin-cs",
+      type=float,
+      default=2.0,
+  )
+  parser.add_argument(
+      "--rmin-cg",
+      type=float,
+      default=8.0,
+  )
+  parser.add_argument(
+      "--rmin-gg",
+      type=float,
+      default=8.0,
+  )
+  parser.add_argument(
+      "--rmin-cc",
+      type=float,
+      default=16.0,
+  )
+  parser.add_argument(
+      "--rmin-gs",
+      type=float,
+      default=6.0,
+  )
+  parser.add_argument(
+      "--cluster-zbar",
+      default="mean",
+      choices=["mean", "midpoint"],
+  )
+  parser.add_argument(
+      "--cg-zbar",
+      default="cluster",
+      choices=["cluster", "lens"],
+  )
+  parser.add_argument(
+      "--theta-rule",
+      default="center",
+      choices=["center", "lower"],
+  )
+  parser.add_argument(
+      "--cs-theta-rule",
+      default=None,
+      choices=["center", "lower"],
+  )
   # two flags write one destination: the rule is on by default, and
   # --no-cs-front-rule (action="store_false") switches it off
-  parser.add_argument("--cs-front-rule", dest="cs_front_rule", action="store_true",
-                      default=True)
-  parser.add_argument("--no-cs-front-rule", dest="cs_front_rule", action="store_false")
-  parser.add_argument("--ss-cuts", default="y6", choices=["y6", "y3", "none"])
-  parser.add_argument("--wcc-theta-max", type=float, default=None)
-  parser.add_argument("--wcc-min-pairs", type=float, default=0.0)
-  parser.add_argument("--counts-file", default=os.path.join(DATA_DIR, "y3_redmapper_counts.txt"))
-  parser.add_argument("--area", type=float, default=4143.0,
-                      help="deg^2, for the expected w_cc pair counts")
+  parser.add_argument(
+      "--cs-front-rule",
+      dest="cs_front_rule",
+      action="store_true",
+      default=True,
+  )
+  parser.add_argument(
+      "--no-cs-front-rule",
+      dest="cs_front_rule",
+      action="store_false",
+  )
+  parser.add_argument(
+      "--ss-cuts",
+      default="y6",
+      choices=[
+          "y6",
+          "y3",
+          "none",
+      ],
+  )
+  parser.add_argument(
+      "--wcc-theta-max",
+      type=float,
+      default=None,
+  )
+  parser.add_argument(
+      "--wcc-min-pairs",
+      type=float,
+      default=0.0,
+  )
+  parser.add_argument(
+      "--counts-file",
+      default=os.path.join(
+          DATA_DIR,
+          "y3_redmapper_counts.txt",
+      ),
+  )
+  parser.add_argument(
+      "--area",
+      type=float,
+      default=4143.0,
+      help="deg^2, for the expected w_cc pair counts",
+  )
   parser.add_argument("--out-prefix", default=os.path.join(DATA_DIR, "des_cluster_y6"))
   parser.add_argument("--compare-y3", action="store_true")
   args = parser.parse_args()
@@ -621,15 +835,35 @@ def main():
   # the geometry shared by build_blocks and cl_gc_blocks (keys listed in
   # the build_blocks docstring)
   geo = {
-    "theta": ThetaBins(args.n_theta, args.theta_min_arcmin, args.theta_max_arcmin),
-    "nl": args.lens_ntomo, "ns": args.source_ntomo,
-    "ncl": ncl, "nlam": nlam, "zedges": zedges, "cg_lens": cg_lens,
-    "zl": nz_means(args.lens_nz, args.lens_ntomo, args.nz_zmid_convention),
-    "zs": nz_means(args.source_nz, args.source_ntomo, args.nz_zmid_convention),
-    "zc": cluster_zbar(args, zedges),
+      "theta": ThetaBins(
+          args.n_theta,
+          args.theta_min_arcmin,
+          args.theta_max_arcmin,
+      ),
+      "nl": args.lens_ntomo,
+      "ns": args.source_ntomo,
+      "ncl": ncl,
+      "nlam": nlam,
+      "zedges": zedges,
+      "cg_lens": cg_lens,
+      "zl": nz_means(
+          args.lens_nz,
+          args.lens_ntomo,
+          args.nz_zmid_convention,
+      ),
+      "zs": nz_means(
+          args.source_nz,
+          args.source_ntomo,
+          args.nz_zmid_convention,
+      ),
+      "zc": cluster_zbar(args, zedges),
   }
   if args.wcc_min_pairs > 0:
-    geo["counts"] = read_counts(args.counts_file, ncl, nlam)
+    geo["counts"] = read_counts(
+        args.counts_file,
+        ncl,
+        nlam,
+    )
 
   print("fiducial cosmology: flat, Omega_m = 0.3 (arXiv 2503.13631 Table I)")
   print("lens mean z   :", " ".join("%.4f" % z for z in geo["zl"]))
@@ -639,12 +873,42 @@ def main():
   # one (probe, radius R, redshifts zbar) tuple per two-point cut;
   # geo["zl"][cg_lens] indexes the array with a list, giving the means of
   # the cg lens bins
-  for name, r, zs in [("cs", args.rmin_cs, geo["zc"]), ("cg", args.rmin_cg,
-                      geo["zc"] if "cluster" == args.cg_zbar else
-                      geo["zl"][cg_lens]), ("cc", args.rmin_cc, geo["zc"]),
-                      ("gg", args.rmin_gg, geo["zl"]), ("gs", args.rmin_gs, geo["zl"])]:
-    print(f"theta_min {name} (R = {r:g} Mpc/h) [arcmin]:",
-          " ".join("%.3f" % theta_min_arcmin(r, z) for z in zs))
+  for (
+      name,
+      r,
+      zs,
+  ) in [
+      (
+          "cs",
+          args.rmin_cs,
+          geo["zc"],
+      ),
+      (
+          "cg",
+          args.rmin_cg,
+          geo["zc"] if "cluster" == args.cg_zbar else
+                      geo["zl"][cg_lens],
+      ),
+      (
+          "cc",
+          args.rmin_cc,
+          geo["zc"],
+      ),
+      (
+          "gg",
+          args.rmin_gg,
+          geo["zl"],
+      ),
+      (
+          "gs",
+          args.rmin_gs,
+          geo["zl"],
+      ),
+  ]:
+    print(
+        f"theta_min {name} (R = {r:g} Mpc/h) [arcmin]:",
+        " ".join("%.3f" % theta_min_arcmin(r, z) for z in zs),
+    )
   if args.cs_front_rule:
     # comprehension over both bin loops with a condition: the (cluster
     # bin, source bin) pairs, counted from 1, that the rule removes
@@ -653,7 +917,11 @@ def main():
     print("cs pairs masked by the source-in-front rule (zc, zs):", pairs)
 
   full = build_blocks(args, geo)
-  clgc = cl_gc_blocks(full, geo, gg_clgc)
+  clgc = cl_gc_blocks(
+      full,
+      geo,
+      gg_clgc,
+  )
   path_clgc = args.out_prefix + "_4x2ptN.mask"
   path_full = args.out_prefix + "_6x2ptN.mask"
   n1 = write_mask(path_clgc, clgc)
@@ -661,10 +929,17 @@ def main():
   # the theta rule for the report, with the cs rule appended when given
   rule = args.theta_rule + ("" if args.cs_theta_rule is None
                             else f", cs {args.cs_theta_rule}")
-  report(f"\nCL+GC (4x2pt+N) -> {path_clgc} ({n1} entries; theta rule {rule})",
-         clgc, args.compare_y3)
-  report(f"\nCL+3x2pt (6x2pt+N) -> {path_full} ({n2} entries; ss cuts "
-         f"{args.ss_cuts})", full, False)
+  report(
+      f"\nCL+GC (4x2pt+N) -> {path_clgc} ({n1} entries; theta rule {rule})",
+      clgc,
+      args.compare_y3,
+  )
+  report(
+      f"\nCL+3x2pt (6x2pt+N) -> {path_full} ({n2} entries; ss cuts "
+      f"{args.ss_cuts})",
+      full,
+      False,
+  )
 
 
 if __name__ == "__main__":

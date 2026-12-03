@@ -62,7 +62,10 @@ DEG2_TO_SR = (np.pi/180.0)**2
 ARCMIN2_PER_SR = (180.0*60.0/np.pi)**2
 
 
-def parse_list(text, tp=float):
+def parse_list(
+    text,  # the option string, e.g. "20,30,45,60,500"
+    tp=float,  # the conversion applied to every item: float (default) or int
+):
   """Split a comma- or space-separated option string into a list of numbers.
 
   Arguments:
@@ -110,14 +113,24 @@ def load_catalog(args):
       z = cat["z_lambda"][:][select]
       richness = cat["lambda_chisq"][:][select]
       z_err = cat["z_lambda_e"][:][select]
-    return z, richness, z_err, args.h5
+    return (
+        z,
+        richness,
+        z_err,
+        args.h5,
+    )
   if args.npz is not None:
     data = np.load(args.npz)
     select = data["select"]
     z = data["z_lambda"][select]
     richness = data["lambda_chisq"][select]
     z_err = data["z_lambda_e"][select] if "z_lambda_e" in data.files else None
-    return z, richness, z_err, args.npz
+    return (
+        z,
+        richness,
+        z_err,
+        args.npz,
+    )
   raise SystemExit("give --npz or --h5")
 
 
@@ -142,49 +155,76 @@ def main():
   """
   # __doc__ is the module docstring; RawDescriptionHelpFormatter makes
   # --help print it with its line breaks kept
-  parser = argparse.ArgumentParser(description=__doc__,
-      formatter_class=argparse.RawDescriptionHelpFormatter)
+  parser = argparse.ArgumentParser(
+      description=__doc__,
+      formatter_class=argparse.RawDescriptionHelpFormatter,
+  )
   parser.add_argument("--npz", default=None)
   parser.add_argument("--h5", default=None)
   parser.add_argument("--zbin-edges", default="0.2,0.4,0.55,0.65")
   parser.add_argument("--richness-edges", default="20,30,45,60,500")
-  parser.add_argument("--area", type=float, default=4143.0,
-                      help="survey area in deg^2")
-  parser.add_argument("--out", default=os.path.join(PROJECT_DIR, "data",
-                                                    "y3_redmapper_counts.txt"))
+  parser.add_argument(
+      "--area",
+      type=float,
+      default=4143.0,
+      help="survey area in deg^2",
+  )
+  parser.add_argument(
+      "--out",
+      default=os.path.join(
+          PROJECT_DIR,
+          "data",
+          "y3_redmapper_counts.txt",
+      ),
+  )
   args = parser.parse_args()
 
-  z, richness, z_err, source = load_catalog(args)
+  (
+      z,
+      richness,
+      z_err,
+      source,
+  ) = load_catalog(args)
   zedges = parse_list(args.zbin_edges)
   ledges = parse_list(args.richness_edges)
   # histogram2d returns (counts, z edges, richness edges); "_" discards the
   # two edge arrays. counts has shape (z bins, richness bins) and float
   # type, hence astype(int).
-  counts, _, _ = np.histogram2d(z, richness, bins=[zedges, ledges])
+  (
+      counts,
+      _,
+      _,
+  ) = np.histogram2d(
+      z,
+      richness,
+      bins=[zedges, ledges],
+  )
   counts = counts.astype(int)
   # survey solid angle Omega_s in steradians
   omega_s = args.area*DEG2_TO_SR
 
   if np.any(richness >= ledges[-1]):
-    print(f"WARNING: {np.sum(richness >= ledges[-1])} clusters above the "
-          f"last richness edge {ledges[-1]:g} are not counted")
+    print(
+        f"WARNING: {np.sum(richness >= ledges[-1])} clusters above the "
+        f"last richness edge {ledges[-1]:g} are not counted",
+    )
 
   # each entry becomes one '#' line of the file; adjacent string literals
   # are joined into one string before the % formatting applies
   header = [
-    "DES Y3 redMaPPer cluster counts per (z_lambda bin, richness bin)",
-    "catalog: y3_redmapper_v6.4.22+2_release.h5 (DES Y3 public release,"
-    " y3kp_clusters), cosmology sample index/redmapper/lgt20/select",
-    "read from: " + os.path.abspath(source),
-    "sample of arXiv 2503.13632: z_lambda counts " +
+      "DES Y3 redMaPPer cluster counts per (z_lambda bin, richness bin)",
+      "catalog: y3_redmapper_v6.4.22+2_release.h5 (DES Y3 public release,"
+      " y3kp_clusters), cosmology sample index/redmapper/lgt20/select",
+      "read from: " + os.path.abspath(source),
+      "sample of arXiv 2503.13632: z_lambda counts " +
     " / ".join(str(c) for c in counts.sum(axis=1)) +
     " (total %d)" % counts.sum(),
-    "bins half open: z_lo <= z_lambda < z_hi, lambda_lo <= lambda_chisq <"
-    " lambda_hi",
-    "n_cA = N / Omega_s with area %.1f deg^2 = %.6f sr (Y3 cluster"
-    " footprint; the local Y6 lighthouse config uses 4125.3 deg^2)"
+      "bins half open: z_lo <= z_lambda < z_hi, lambda_lo <= lambda_chisq <"
+      " lambda_hi",
+      "n_cA = N / Omega_s with area %.1f deg^2 = %.6f sr (Y3 cluster"
+      " footprint; the local Y6 lighthouse config uses 4125.3 deg^2)"
     % (args.area, omega_s),
-    "columns: z_lo z_hi lambda_lo lambda_hi N n_cA[1/sr] n_cA[1/arcmin^2]",
+      "columns: z_lo z_hi lambda_lo lambda_hi N n_cA[1/sr] n_cA[1/arcmin^2]",
   ]
   # the with block closes the file when it ends, also after an error; the
   # rows run over the richness bins inside each z bin (z bin outer), the
@@ -195,25 +235,42 @@ def main():
     for i in range(len(zedges) - 1):
       for a in range(len(ledges) - 1):
         n_sr = counts[i, a]/omega_s
-        f.write("%.3f %.3f %g %g %d %.6e %.6e\n"
-                % (zedges[i], zedges[i+1], ledges[a], ledges[a+1],
-                   counts[i, a], n_sr, n_sr/ARCMIN2_PER_SR))
+        f.write(
+            "%.3f %.3f %g %g %d %.6e %.6e\n"
+                % (
+                    zedges[i],
+                    zedges[i+1],
+                    ledges[a],
+                    ledges[a+1],
+                    counts[i, a],
+                    n_sr,
+                    n_sr/ARCMIN2_PER_SR,
+                ),
+        )
 
   print(f"wrote {args.out}")
   print(f"area {args.area:g} deg^2 = {omega_s:.6f} sr")
-  print("z bin            " + "".join("  [%g,%g)" % (ledges[a], ledges[a+1])
-                                      for a in range(len(ledges) - 1))
-        + "    total   n_c[1/sr]")
+  print(
+      "z bin            " + "".join(
+          "  [%g,%g)" % (ledges[a], ledges[a+1])
+                                      for a in range(len(ledges) - 1)
+      )
+        + "    total   n_c[1/sr]",
+  )
   for i in range(len(zedges) - 1):
     row = "".join("%10d" % c for c in counts[i])
-    print(f"[{zedges[i]:.2f},{zedges[i+1]:.2f})    {row} {counts[i].sum():8d}"
-          f"  {counts[i].sum()/omega_s:10.1f}")
+    print(
+        f"[{zedges[i]:.2f},{zedges[i+1]:.2f})    {row} {counts[i].sum():8d}"
+        f"  {counts[i].sum()/omega_s:10.1f}",
+    )
     if z_err is not None:
       # clusters of this z bin above the lowest richness edge (& is the
       # element-wise AND of boolean arrays)
       inside = (z >= zedges[i]) & (z < zedges[i+1]) & (richness >= ledges[0])
-      print(f"    median z_lambda_e/(1+z_lambda) = "
-            f"{np.median(z_err[inside]/(1 + z[inside])):.4f}")
+      print(
+          f"    median z_lambda_e/(1+z_lambda) = "
+          f"{np.median(z_err[inside]/(1 + z[inside])):.4f}",
+      )
   print("n_cA [1/sr]:")
   for i in range(len(zedges) - 1):
     print("   " + " ".join("%10.2f" % (c/omega_s) for c in counts[i]))

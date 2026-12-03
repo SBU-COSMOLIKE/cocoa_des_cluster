@@ -118,21 +118,53 @@ import cocoa_test_utils as u
 # label, example, TATT flag, report label); knob_scan binds the
 # example the one-knob-at-a-time scan evaluates.
 TestAccuracyAdvisory = u.accuracy_suite(
-    u, name="TestAccuracyAdvisory",
+    u,
+    name="TestAccuracyAdvisory",
     checks=(
-        ("test_a1_4x2pt_N_nla", "A1", "example1",
-         False, "des_cluster example1 (4x2pt + N, NLA)"),
-        ("test_a2_6x2pt_N_nla", "A2", "example2",
-         False, "des_cluster example2 (6x2pt + N, NLA)"),
-        ("test_a3_cosmic_shear_nla", "A3", "example3",
-         False, "des_cluster example3 (cosmic shear, NLA)"),
-        ("test_a4_2x2pt_nla", "A4", "example4_2x2pt",
-         False, "des_cluster example4_2x2pt (2x2pt, NLA)"),
-        ("test_a5_3x2pt_nla", "A5", "example4",
-         False, "des_cluster example4 (3x2pt, NLA)"),
-        ("test_a6_3x2pt_tatt", "A6", "example4",
-         True, "des_cluster example4 (3x2pt, TATT)"),
-    ))
+        (
+            "test_a1_4x2pt_N_nla",
+            "A1",
+            "example1",
+            False,
+            "des_cluster example1 (4x2pt + N, NLA)",
+        ),
+        (
+            "test_a2_6x2pt_N_nla",
+            "A2",
+            "example2",
+            False,
+            "des_cluster example2 (6x2pt + N, NLA)",
+        ),
+        (
+            "test_a3_cosmic_shear_nla",
+            "A3",
+            "example3",
+            False,
+            "des_cluster example3 (cosmic shear, NLA)",
+        ),
+        (
+            "test_a4_2x2pt_nla",
+            "A4",
+            "example4_2x2pt",
+            False,
+            "des_cluster example4_2x2pt (2x2pt, NLA)",
+        ),
+        (
+            "test_a5_3x2pt_nla",
+            "A5",
+            "example4",
+            False,
+            "des_cluster example4 (3x2pt, NLA)",
+        ),
+        (
+            "test_a6_3x2pt_tatt",
+            "A6",
+            "example4",
+            True,
+            "des_cluster example4 (3x2pt, TATT)",
+        ),
+    ),
+)
 
 # __name__ is "__main__" only when this file runs directly as a
 # script; pytest imports the module instead, so this block stays

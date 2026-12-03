@@ -84,8 +84,14 @@ TINKER_ALPHA_FIXED = 0.368          # 1001.3162 Table 4, Delta = 200m
 # y = log10(Delta) and exp(-(4/y)^4) enter A and C (module docstring)
 _Y = np.log10(DELTA_HALO)
 _EXPY = np.exp(-(4.0 / _Y) ** 4)
-TINKER_BIAS = dict(A=1.0 + 0.24 * _Y * _EXPY, a=0.44 * _Y - 0.88, B=0.183, b=1.5,
-                   C=0.019 + 0.107 * _Y + 0.19 * _EXPY, c=2.4)
+TINKER_BIAS = dict(
+    A=1.0 + 0.24 * _Y * _EXPY,
+    a=0.44 * _Y - 0.88,
+    B=0.183,
+    b=1.5,
+    C=0.019 + 0.107 * _Y + 0.19 * _EXPY,
+    c=2.4,
+)
 
 
 def tinker_bias(nu):
@@ -124,11 +130,18 @@ def tinker_shape_params(aa):
       of aa.
     """
     aa = np.asarray(aa, dtype=float)
-    return (0.589 * aa ** -0.2, 0.864 * aa ** 0.01,
-            -0.729 * aa ** 0.08, -0.243 * aa ** -0.27)
+    return (
+        0.589 * aa ** -0.2,
+        0.864 * aa ** 0.01,
+        -0.729 * aa ** 0.08,
+        -0.243 * aa ** -0.27,
+    )
 
 
-def tinker_f_shape(nu, aa):
+def tinker_f_shape(
+    nu,  # peak height, > 0, scalar or array
+    aa,  # scale factor floored at 0.25, broadcast against nu
+):
     """Return f(nu)/alpha of Tinker 2010 Eq. 8 (the multiplicity at alpha = 1).
 
     f(nu)/alpha = [1 + (beta nu)^(-2 phi)] nu^(2 eta) exp(-gamma nu^2/2),
@@ -141,8 +154,15 @@ def tinker_f_shape(nu, aa):
     Returns:
       numpy array of the broadcast shape of (nu, aa), dimensionless.
     """
-    beta, gamma, phi, eta = tinker_shape_params(aa)
-    return (1.0 + (beta * nu) ** (-2.0 * phi)) * nu ** (2.0 * eta) * np.exp(-0.5 * gamma * nu * nu)
+    (
+        beta,
+        gamma,
+        phi,
+        eta,
+    ) = tinker_shape_params(aa)
+    return (1.0 + (beta * nu) ** (-2.0 * phi)) * nu ** (2.0 * eta) * np.exp(
+        -0.5 * gamma * nu * nu,
+    )
 
 
 def tinker_alpha_exact(aa):
@@ -178,12 +198,30 @@ def tinker_alpha_exact(aa):
     # nu. The break points span s = -60 .. 5 (nu = 9e-27 .. 148); outside
     # that range the integrand is negligible (nu^1.6 or smaller at the
     # low end, exp(-gamma nu^2/2) at the high end).
-    pts = [-60.0, -20.0, -5.0, -1.0, 0.0, 1.0, 1.5, 2.0, 3.0, 5.0]
+    pts = [
+        -60.0,
+        -20.0,
+        -5.0,
+        -1.0,
+        0.0,
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        5.0,
+    ]
     tot = 0.0
     # zip pairs every break point with the next one: (lo, hi) runs over
     # the consecutive intervals
     for lo, hi in zip(pts[:-1], pts[1:]):
-        val, _ = quad(integrand, lo, hi, epsabs=0.0, epsrel=1e-13, limit=200)
+        val, _ = quad(
+            integrand,
+            lo,
+            hi,
+            epsabs=0.0,
+            epsrel=1e-13,
+            limit=200,
+        )
         tot += val
     return 1.0 / tot
 
@@ -204,7 +242,11 @@ class TinkerAlpha:
           n = number of nodes uniform in aa on [0.25, 1] (default 301, a
               step of 0.0025; one quad integration per node).
         """
-        self.aa = np.linspace(0.25, 1.0, n)
+        self.aa = np.linspace(
+            0.25,
+            1.0,
+            n,
+        )
         # one exact alpha per node (a list comprehension over the nodes)
         self.alpha = np.array([tinker_alpha_exact(a) for a in self.aa])
         self._spl = CubicSpline(self.aa, self.alpha)
@@ -219,7 +261,11 @@ class TinkerAlpha:
         Returns:
           numpy array of alpha, the shape of aa.
         """
-        return self._spl(np.clip(aa, 0.25, 1.0))
+        return self._spl(np.clip(
+            aa,
+            0.25,
+            1.0,
+        ))
 
 
 # Module-global cache of the TinkerAlpha table: None until the first call
@@ -249,7 +295,10 @@ def tinker_alpha(aa):
     return _TINKER_ALPHA(aa)
 
 
-def tinker_amplitude(aa, alpha_mode=HMF_ALPHA_FIXED):
+def tinker_amplitude(
+    aa,  # scale factor floored at 0.25, scalar or array
+    alpha_mode=HMF_ALPHA_FIXED,  # fixed or renormalized halo multiplicity amplitude
+):
     """alpha of Tinker Eq. 8 at aa (already floored at 0.25): 0.368
     (HMF_ALPHA_FIXED) or halo.c's alpha(aa) (HMF_ALPHA_NORMALIZED).
 
@@ -273,7 +322,11 @@ def tinker_amplitude(aa, alpha_mode=HMF_ALPHA_FIXED):
     raise ValueError(f"hmf_alpha_mode = {alpha_mode} not supported")
 
 
-def tinker_f(nu, z, alpha_mode=HMF_ALPHA_FIXED):
+def tinker_f(
+    nu,  # peak height, > 0, scalar or array
+    z,  # redshift, broadcast against nu
+    alpha_mode=HMF_ALPHA_FIXED,  # fixed or renormalized halo multiplicity amplitude
+):
     """Tinker f(nu) at redshift z (aa = max(1/(1+z), 0.25)); amplitude per
     alpha_mode (module docstring).
 
@@ -310,13 +363,25 @@ def tophat_W_and_dW(x):
     small = x < 1e-2
     # xs puts 1 in place of the small x, so the closed forms never divide
     # by a number near 0; np.where then picks the series at those points
-    xs = np.where(small, 1.0, x)
+    xs = np.where(
+        small,
+        1.0,
+        x,
+    )
     s, c = np.sin(xs), np.cos(xs)
     W = 3.0 * (s - xs * c) / xs**3
     dW = 3.0 * ((xs * xs - 3.0) * s + 3.0 * xs * c) / xs**4
     x2 = x * x
-    W = np.where(small, 1.0 - x2 / 10.0 + x2 * x2 / 280.0, W)
-    dW = np.where(small, -x / 5.0 + x * x2 / 70.0, dW)
+    W = np.where(
+        small,
+        1.0 - x2 / 10.0 + x2 * x2 / 280.0,
+        W,
+    )
+    dW = np.where(
+        small,
+        -x / 5.0 + x * x2 / 70.0,
+        dW,
+    )
     return W, dW
 
 
@@ -334,8 +399,18 @@ class Sigma2:
     the table to its edge.
     """
 
-    def __init__(self, cosmo, rho, kind="lin", lnM_min=np.log(1e9), lnM_max=np.log(1e17),
-                 n_M=1201, lnk_min=np.log(1e-6), lnk_max=np.log(1e4), n_k=20001):
+    def __init__(
+        self,
+        cosmo,  # ref_cosmology.Cosmology; its z_pk are the table rows
+        rho,  # mean comoving density for the Lagrangian halo radius
+        kind="lin",  # matter-spectrum choice for the mass variance
+        lnM_min=np.log(1e9),  # lower log mass bound, mass in solar masses/h
+        lnM_max=np.log(1e17),  # upper log mass bound, mass in solar masses/h
+        n_M=1201,  # number of uniformly spaced log mass nodes
+        lnk_min=np.log(1e-6),  # lower log wavenumber bound, k in h/Mpc
+        lnk_max=np.log(1e4),  # upper log wavenumber bound, k in h/Mpc
+        n_k=20001,  # number of evenly spaced log wavenumber nodes
+    ):
         """Integrate sigma^2 and its slope on the (z_pk, ln M) grid.
 
         Simpson's rule in ln k on n_k uniform nodes; the k range reaches
@@ -366,13 +441,21 @@ class Sigma2:
         if n_k % 2 != 1:
             raise ValueError("Simpson variance integral needs an odd number of k nodes")
         self.rho = rho
-        lnk = np.linspace(lnk_min, lnk_max, n_k)
+        lnk = np.linspace(
+            lnk_min,
+            lnk_max,
+            n_k,
+        )
         k = np.exp(lnk)
         redshifts = cosmo.z_pk
         # P on the (z node, k node) grid, shape (n_z, n_k): k[None, :] is
         # a (1, n_k) row and redshifts[:, None] an (n_z, 1) column, which
         # numpy broadcasting expands to the full grid
-        pk = cosmo.P_lin(k[None, :], redshifts[:, None], kind)
+        pk = cosmo.P_lin(
+            k[None, :],
+            redshifts[:, None],
+            kind,
+        )
 
         # The uniform Simpson weights integrate dlnk. Matrix products
         # apply the same top-hat window to every redshift's spectrum.
@@ -385,14 +468,22 @@ class Sigma2:
         weights[2:-1:2] = 2.0
         weights *= (lnk[1]-lnk[0])/3.0
         weighted_power = pk*(k**3*weights/(2.0*np.pi**2))
-        lnM = np.linspace(lnM_min, lnM_max, n_M)
+        lnM = np.linspace(
+            lnM_min,
+            lnM_max,
+            n_M,
+        )
         s2 = np.empty((redshifts.size, n_M))
         ds2 = np.empty_like(s2)
         # Masses in chunks of 50, which bounds the (50, n_k) window arrays
         # (8 MB each at n_k = 20001). x = R k has shape (50, n_k), and
         # weighted_power @ (W^2).T sums over k for every z node and the 50
         # masses at once, an (n_z, 50) block.
-        for start in range(0, n_M, 50):
+        for start in range(
+            0,
+            n_M,
+            50,
+        ):
             mass_slice = slice(start, min(start+50, n_M))
             radius = (3.0*np.exp(lnM[mass_slice])/(4.0*np.pi*rho))**(1.0/3.0)
             x = radius[:, None]*k[None, :]
@@ -404,10 +495,22 @@ class Sigma2:
         # ds2 holds dsigma^2/dln R, and R is proportional to M^(1/3), so
         # dln R = dln M/3
         self.dlns2_dlnM = ds2/s2/3.0
-        self._spl = RectBivariateSpline(redshifts, lnM, self.ln_s2)
-        self._dspl = RectBivariateSpline(redshifts, lnM, self.dlns2_dlnM)
+        self._spl = RectBivariateSpline(
+            redshifts,
+            lnM,
+            self.ln_s2,
+        )
+        self._dspl = RectBivariateSpline(
+            redshifts,
+            lnM,
+            self.dlns2_dlnM,
+        )
 
-    def sigma(self, lnM, z=0.0):
+    def sigma(
+        self,
+        lnM,  # ln(M/(M_sun/h)), scalar or array
+        z=0.0,  # redshift (default 0), broadcast against lnM
+    ):
         """Return sigma(M, z), the rms of the linear density contrast
         smoothed over a top-hat sphere of mass M.
 
@@ -421,7 +524,11 @@ class Sigma2:
         lnM, z = np.broadcast_arrays(lnM, z)
         return np.exp(0.5*self._spl.ev(z.ravel(), lnM.ravel())).reshape(lnM.shape)
 
-    def dlns2(self, lnM, z=0.0):
+    def dlns2(
+        self,
+        lnM,  # ln(M/(M_sun/h)), scalar or array
+        z=0.0,  # redshift (default 0), broadcast against lnM
+    ):
         """Return the mass slope dln sigma^2/dln M.
 
         Arguments:
@@ -444,7 +551,12 @@ class HaloModel:
     Units: module docstring.
     """
 
-    def __init__(self, cosmo, hmf_matter="cb", hmf_alpha_mode=HMF_ALPHA_FIXED):
+    def __init__(
+        self,
+        cosmo,  # ref_cosmology.Cosmology
+        hmf_matter="cb",  # total or cold-matter spectrum for the halo mass function
+        hmf_alpha_mode=HMF_ALPHA_FIXED,  # normalization mode of the halo multiplicity
+    ):
         """Set the densities and build the variance table (Sigma2).
 
         Arguments:
@@ -465,7 +577,7 @@ class HaloModel:
         self.cosmo = cosmo
         self.hmf_matter = hmf_matter
         self.hmf_alpha_mode = hmf_alpha_mode
-        self.rho_m = RHO_CRIT * cosmo.Omega_m                  # NFW, 1-halo (always total)
+        self.rho_m = RHO_CRIT * cosmo.Omega_m  # NFW, 1-halo (always total)
         if hmf_matter == "tot":
             self.rho_hmf = self.rho_m
             kind = "lin"
@@ -474,12 +586,20 @@ class HaloModel:
             kind = "cb"
         else:
             raise ValueError(hmf_matter)
-        self.sig = Sigma2(cosmo, self.rho_hmf, kind=kind)
+        self.sig = Sigma2(
+            cosmo,
+            self.rho_hmf,
+            kind=kind,
+        )
 
     # Every method below takes lnM = ln(M/(M_sun/h)) and z as arrays that
     # numpy broadcasts against each other: lnM of shape (nM, 1) with z of
     # shape (1, nz) gives results of shape (nM, nz).
-    def nu(self, lnM, z):
+    def nu(
+        self,
+        lnM,  # ln(M/(M_sun/h))
+        z,  # redshift, broadcast against lnM
+    ):
         """Return the peak height nu = delta_c/sigma(M, z).
 
         Arguments:
@@ -491,7 +611,12 @@ class HaloModel:
         """
         return DELTA_C / self.sig.sigma(lnM, z)
 
-    def dndlnM(self, lnM, z, nu=None):
+    def dndlnM(
+        self,
+        lnM,  # ln(M/(M_sun/h))
+        z,  # redshift, broadcast against lnM
+        nu=None,  # halo peak height
+    ):
         """dn/dlnM in (h/Mpc)^3.
 
         The comoving halo mass function per unit ln M,
@@ -511,9 +636,18 @@ class HaloModel:
         if nu is None:
             nu = self.nu(lnM, z)
         dlnnu = -0.5 * self.sig.dlns2(lnM, z)
-        return (self.rho_hmf / np.exp(lnM)) * nu * tinker_f(nu, z, self.hmf_alpha_mode) * dlnnu
+        return (self.rho_hmf / np.exp(lnM)) * nu * tinker_f(
+            nu,
+            z,
+            self.hmf_alpha_mode,
+        ) * dlnnu
 
-    def bias(self, lnM, z, nu=None):
+    def bias(
+        self,
+        lnM,  # ln(M/(M_sun/h)); not read when nu is given
+        z,  # redshift; not read when nu is given
+        nu=None,  # peak heights, optional (None: computed from lnM and z)
+    ):
         """Return the Tinker linear halo bias b(nu) of halos of mass M at z.
 
         Arguments:
@@ -528,7 +662,12 @@ class HaloModel:
             nu = self.nu(lnM, z)
         return tinker_bias(nu)
 
-    def conc(self, lnM, z, nu=None):
+    def conc(
+        self,
+        lnM,  # ln(M/(M_sun/h))
+        z,  # redshift, broadcast against lnM
+        nu=None,  # peak heights at (lnM, z), optional (None: computed here)
+    ):
         """Return the Bhattacharya et al. 2013 concentration c(M, z).
 
         c = 9.0 nu^-0.29 D^1.15 with D = sigma(M, z)/sigma(M, 0), the
@@ -559,10 +698,15 @@ class HaloModel:
         Returns:
           numpy array of r_200m, the shape of lnM.
         """
-        return (3.0 * np.exp(lnM) / (4.0 * np.pi * DELTA_HALO * self.rho_m)) ** (1.0 / 3.0)
+        return (3.0 * np.exp(lnM) / (4.0 * np.pi * DELTA_HALO * self.rho_m)) ** (1.0
+            / 3.0)
 
 
-def u_nfw(k, r_delta, c):
+def u_nfw(
+    k,  # comoving wavenumber in h/Mpc
+    r_delta,  # comoving truncation radius r_200m in Mpc/h
+    c,  # concentration r_200m/r_s, > 0
+):
     """Truncated-NFW normalized Fourier transform (broadcasting arrays).
 
     u(k|M) of the module docstring (astro-ph/0206508 Eq. 81), with the

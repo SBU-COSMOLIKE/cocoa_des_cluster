@@ -97,9 +97,26 @@ from ref_projection import legendre_table, projection_kernels
 # kinds (xi+, xi-, gamma_t, w), and the accepted values of the
 # selection_mode and noise arguments of FullGaussianCovariance (module
 # docstring).
-BLOCKS = ("ss", "gs", "gg", "cg", "N", "cc", "cs")
-KINDS = ("xip", "xim", "gt", "w")
-SELECTION_MODES = ("signal", "jacobian", "none")
+BLOCKS = (
+    "ss",
+    "gs",
+    "gg",
+    "cg",
+    "N",
+    "cc",
+    "cs",
+)
+KINDS = (
+    "xip",
+    "xim",
+    "gt",
+    "w",
+)
+SELECTION_MODES = (
+    "signal",
+    "jacobian",
+    "none",
+)
 NOISE_MODES = ("exact", "lsum")
 
 
@@ -112,7 +129,10 @@ NOISE_MODES = ("exact", "lsum")
 _XI_CACHE = {}
 
 
-def legendre_and_derivative(x, lmax):
+def legendre_and_derivative(
+    x,  # points in [-1, 1], 1-D array
+    lmax,  # highest degree, >= 0
+):
     """P_l(x) and P_l'(x) for l = 0..lmax (inclusive), shape (len(x), lmax+1).
 
     P_l from the three-term recurrence (ref_projection.legendre_table);
@@ -136,7 +156,10 @@ def legendre_and_derivative(x, lmax):
     return P, dP
 
 
-def xi_pm_kernels(edges, lmax):
+def xi_pm_kernels(
+    edges,  # angular bin edges in radians, (Ntheta + 1,)
+    lmax,  # number of multipole columns, starting at zero
+):
     """(G+, G-), each (Ntheta, lmax): column l multiplies C_l; l = 0 is 0.
 
     Bin average over x = cos(theta) in [x_max, x_min] (x_min = cos of the
@@ -174,9 +197,23 @@ def xi_pm_kernels(edges, lmax):
     # rows of the lower (x_min) and upper (x_max) bin edges; xmin, xmax as
     # columns (Ntheta, 1) that broadcast against the row of l values, li
     # the integer column indices
-    Pmin, Pmax, dPmin, dPmax = P[:-1], P[1:], dP[:-1], dP[1:]
+    (
+        Pmin,
+        Pmax,
+        dPmin,
+        dPmax,
+    ) = (
+        P[:-1],
+        P[1:],
+        dP[:-1],
+        dP[1:],
+    )
     xmin, xmax = xe[:-1][:, None], xe[1:][:, None]
-    l = np.arange(1, lmax, dtype=float)
+    l = np.arange(
+        1,
+        lmax,
+        dtype=float,
+    )
     li = np.arange(1, lmax)
     # even: the bin integral of the terms of G_l without the +/- sign;
     # odd: that of the bracket after +/-. G+ = pref (even + odd) and
@@ -201,7 +238,10 @@ def xi_pm_kernels(edges, lmax):
     return Gp, Gm
 
 
-def kernels(edges, lmax):
+def kernels(
+    edges,  # angular bin edges in radians
+    lmax,  # number of multipole columns, starting at zero
+):
     """{kind: K (Ntheta, lmax)} for every kind of the joint vector.
 
     Arguments:
@@ -214,10 +254,20 @@ def kernels(edges, lmax):
     """
     Pw, Pg = projection_kernels(edges, lmax)
     Gp, Gm = xi_pm_kernels(edges, lmax)
-    return {"w": Pw, "gt": Pg, "xip": Gp, "xim": Gm}
+    return {
+        "w": Pw,
+        "gt": Pg,
+        "xip": Gp,
+        "xim": Gm,
+    }
 
 
-def band_matrices(ells, edges, lmax, kinds=KINDS):
+def band_matrices(
+    ells,  # spectra node multipoles, increasing, (nb,)
+    edges,  # angular bin edges in radians
+    lmax,  # exclusive upper multipole of the band sum
+    kinds=KINDS,  # kernel kinds to include (default KINDS, all four)
+):
     """M[(a,b)][i, j, node] = sum_{l=1}^{lmax-1} K^a_i K^b_j S_node(l)/(2l+1),
     S_node the cubic-spline basis in ln l on the spectra nodes (the same
     arithmetic as ref_covariance.band_matrices, extended to xi+/-).
@@ -236,19 +286,35 @@ def band_matrices(ells, edges, lmax, kinds=KINDS):
     # the kernels without the column l = 0 (a dict comprehension over the
     # kinds)
     K = {k: Kall[k][:, 1:] for k in kinds}
-    l = np.arange(1, lmax, dtype=float)
+    l = np.arange(
+        1,
+        lmax,
+        dtype=float,
+    )
     # basis[l - 1, node] = S_node(l), the spline through the unit vector
     # of each node (ref_covariance.band_matrices)
-    basis = CubicSpline(np.log(ells), np.eye(ells.size), axis=0)(np.log(l))   # (L, nb)
+    basis = CubicSpline(
+        np.log(ells),
+        np.eye(ells.size),
+        axis=0,
+    )(np.log(l))   # (L, nb)
     inv = 1.0 / (2.0 * l + 1.0)
     out = {}
     for a in kinds:
         for b in kinds:
             if (b, a) in out:
-                out[(a, b)] = out[(b, a)].transpose(1, 0, 2)
+                out[(a, b)] = out[(b, a)].transpose(
+                    1,
+                    0,
+                    2,
+                )
                 continue
             nt = K[a].shape[0]
-            M = np.empty((nt, nt, ells.size))
+            M = np.empty((
+                nt,
+                nt,
+                ells.size,
+            ))
             for i in range(nt):
                 M[i] = (K[a][i][None, :] * inv[None, :] * K[b]) @ basis
             out[(a, b)] = M
@@ -258,7 +324,14 @@ def band_matrices(ells, edges, lmax, kinds=KINDS):
 # ----------------------------------------------------------------------
 # layout
 # ----------------------------------------------------------------------
-def joint_layout(nzc, nA, ns, nl, nt, cg_lens_bins):
+def joint_layout(
+    nzc,  # number of cluster z bins
+    nA,  # number of richness bins
+    ns,  # number of source bins
+    nl,  # number of lens bins
+    nt,  # number of theta bins
+    cg_lens_bins,  # lens bin paired with each cluster redshift bin for w_cg
+):
     """Two-point observables of the joint vector and the block geometry.
 
     Returns dict(obs=[(block, (leg1, leg2), kind, label)], sizes, starts,
@@ -288,28 +361,96 @@ def joint_layout(nzc, nA, ns, nl, nt, cg_lens_bins):
     shear_pairs = [(i, j) for i in range(ns) for j in range(i, ns)]
     for kind in ("xip", "xim"):
         for (i, j) in shear_pairs:
-            obs.append(("ss", (("s", i), ("s", j)), kind, (kind, i, j)))
+            obs.append((
+                "ss",
+                (("s", i), ("s", j)),
+                kind,
+                (
+                    kind,
+                    i,
+                    j,
+                ),
+            ))
     for k in range(nl):
         for j in range(ns):
-            obs.append(("gs", (("g", k), ("s", j)), "gt", (k, j)))
+            obs.append((
+                "gs",
+                (("g", k), ("s", j)),
+                "gt",
+                (k, j),
+            ))
     for k in range(nl):
-        obs.append(("gg", (("g", k), ("g", k)), "w", (k,)))
+        obs.append((
+            "gg",
+            (("g", k), ("g", k)),
+            "w",
+            (k,),
+        ))
     # (cluster z bin i, its lens bin g): enumerate yields the (i, g) pairs
     # and the `if` clause of the comprehension skips a missing lens bin
     cg_pairs = [(i, g) for i, g in enumerate(cg_lens_bins) if 0 <= g < nl]
     for (i, g) in cg_pairs:
         for A in range(nA):
-            obs.append(("cg", (("c", i, A), ("g", g)), "w", (i, g, A)))
+            obs.append((
+                "cg",
+                ((
+                    "c",
+                    i,
+                    A,
+                ), ("g", g)),
+                "w",
+                (
+                    i,
+                    g,
+                    A,
+                ),
+            ))
     for i in range(nzc):
         for (A, B) in cc_pairs(nA):
-            obs.append(("cc", (("c", i, A), ("c", i, B)), "w", (i, A, B)))
+            obs.append((
+                "cc",
+                ((
+                    "c",
+                    i,
+                    A,
+                ), (
+                    "c",
+                    i,
+                    B,
+                )),
+                "w",
+                (
+                    i,
+                    A,
+                    B,
+                ),
+            ))
     for i in range(nzc):
         for j in range(ns):
             for A in range(nA):
-                obs.append(("cs", (("c", i, A), ("s", j)), "gt", (i, j, A)))
-    sizes = dict(ss=2 * len(shear_pairs) * nt, gs=nl * ns * nt, gg=nl * nt,
-                 cg=len(cg_pairs) * nA * nt, N=nzc * nA,
-                 cc=nzc * len(cc_pairs(nA)) * nt, cs=nzc * ns * nA * nt)
+                obs.append((
+                    "cs",
+                    ((
+                        "c",
+                        i,
+                        A,
+                    ), ("s", j)),
+                    "gt",
+                    (
+                        i,
+                        j,
+                        A,
+                    ),
+                ))
+    sizes = dict(
+        ss=2 * len(shear_pairs) * nt,
+        gs=nl * ns * nt,
+        gg=nl * nt,
+        cg=len(cg_pairs) * nA * nt,
+        N=nzc * nA,
+        cc=nzc * len(cc_pairs(nA)) * nt,
+        cs=nzc * ns * nA * nt,
+    )
     # start of every block: the running sum of the sizes in BLOCKS order
     starts, s = {}, 0
     for b in BLOCKS:
@@ -326,8 +467,16 @@ def joint_layout(nzc, nA, ns, nl, nt, cg_lens_bins):
         index[o] = starts[ob[0]] + (o - first[ob[0]]) * nt + np.arange(nt)
     # the counts block, (nzc, nA) with A fastest
     N_index = starts["N"] + np.arange(nzc * nA).reshape(nzc, nA)
-    return dict(obs=obs, sizes=sizes, starts=starts, ndata=s, index=index,
-                N_index=N_index, shear_pairs=shear_pairs, cg_pairs=cg_pairs)
+    return dict(
+        obs=obs,
+        sizes=sizes,
+        starts=starts,
+        ndata=s,
+        index=index,
+        N_index=N_index,
+        shear_pairs=shear_pairs,
+        cg_pairs=cg_pairs,
+    )
 
 
 # ----------------------------------------------------------------------
@@ -344,12 +493,40 @@ class FullGaussianCovariance:
     data-vector factors of its legs (leg_factors).
     """
 
-    def __init__(self, spectra, counts, Omega_s, edges, T, lmax=75000,
-                 selection=None, shear_m=None,
-                 n_lens_arcmin2=(0.1380, 0.1016, 0.1071, 0.1381, 0.1054, 0.1045),
-                 n_src_arcmin2=(2.1402, 2.14455, 2.1518, 2.11845),
-                 sigma_e=0.384666 / np.sqrt(2.0), cg_lens_bins=(0, 1, 2),
-                 selection_mode="signal", counts_cov=None, noise="exact"):
+    def __init__(
+        self,
+        spectra,  # tomographic angular power spectra
+        counts,  # expected counts by redshift and richness
+        Omega_s,  # survey solid angle in sr
+        edges,  # angular bin edges in radians, (Ntheta + 1,)
+        T,  # Y-transform matrix (Ntheta, Ntheta) (ref_projection)
+        lmax=75000,  # LMAX of the multipole sums (default 75000)
+        selection=None,  # cluster selection factor by redshift and angle
+        shear_m=None,  # multiplicative shear calibration per source bin
+        n_lens_arcmin2=(
+            0.1380,
+            0.1016,
+            0.1071,
+            0.1381,
+            0.1054,
+            0.1045,
+        ),  # lens number densities per square arcminute
+        n_src_arcmin2=(
+            2.1402,
+            2.14455,
+            2.1518,
+            2.11845,
+        ),  # source number densities per square arcminute
+        sigma_e=0.384666 / np.sqrt(2.0),  # shape-noise dispersion per component
+        cg_lens_bins=(
+            0,
+            1,
+            2,
+        ),  # lens bin paired with each cluster redshift bin in w_cg
+        selection_mode="signal",  # selection-factor mode: signal, jacobian or none
+        counts_cov=None,  # covariance block for the cluster counts
+        noise="exact",  # noise summation mode, exact or lsum
+    ):
         """Check and store the inputs and build the joint layout.
 
         Arguments:
@@ -392,7 +569,9 @@ class FullGaussianCovariance:
           or C_cg does not cover every lens bin of n_lens_arcmin2.
         """
         if selection_mode not in SELECTION_MODES:
-            raise ValueError(f"selection_mode {selection_mode!r} not in {SELECTION_MODES}")
+            raise ValueError(
+                f"selection_mode {selection_mode!r} not in {SELECTION_MODES}",
+            )
         if noise not in NOISE_MODES:
             raise ValueError(f"noise {noise!r} not in {NOISE_MODES}")
         self.sp = spectra
@@ -410,7 +589,10 @@ class FullGaussianCovariance:
         self.lmax = int(lmax)
         self.B = (np.ones((self.nzc, self.nt)) if selection is None
                   else np.asarray(selection, dtype=float))
-        self.m = np.zeros(self.ns) if shear_m is None else np.asarray(shear_m, dtype=float)
+        self.m = np.zeros(self.ns) if shear_m is None else np.asarray(
+            shear_m,
+            dtype=float,
+        )
         self.n_lens = np.asarray(n_lens_arcmin2) / ARCMIN2_TO_SR
         self.n_src = np.asarray(n_src_arcmin2) / ARCMIN2_TO_SR
         self.sigma_e = float(sigma_e)
@@ -419,8 +601,14 @@ class FullGaussianCovariance:
         self.noise = noise
         self.counts_cov = (np.diag(self.N.ravel()) if counts_cov is None
                            else np.asarray(counts_cov, dtype=float))
-        self.layout = joint_layout(self.nzc, self.nA, self.ns, self.nl, self.nt,
-                                   self.cg_lens_bins)
+        self.layout = joint_layout(
+            self.nzc,
+            self.nA,
+            self.ns,
+            self.nl,
+            self.nt,
+            self.cg_lens_bins,
+        )
 
     # fields -----------------------------------------------------------
     def fields(self):
@@ -434,7 +622,11 @@ class FullGaussianCovariance:
           built by a dict comprehension over enumerate(f), which yields
           the (index, label) pairs.
         """
-        f = [("c", i, A) for i in range(self.nzc) for A in range(self.nA)]
+        f = [(
+            "c",
+            i,
+            A,
+        ) for i in range(self.nzc) for A in range(self.nA)]
         f += [("s", s) for s in range(self.ns)]
         f += [("g", g) for g in range(self.nl)]
         return f, {x: n for n, x in enumerate(f)}
@@ -455,20 +647,48 @@ class FullGaussianCovariance:
         nb = sp["ells"].size
         nc, ns = self.nzc * self.nA, self.ns
         g0 = nc + ns
-        S = np.zeros((len(fields), len(fields), nb))
+        S = np.zeros((
+            len(fields),
+            len(fields),
+            nb,
+        ))
         # (i, A, j, B, l) -> (i nA + A, j nA + B, l): reshape merges (i, A)
         # into one row index with A fastest; transpose(1, 0, 2) below
         # fills each mirror block by swapping the two field axes
-        S[:nc, :nc] = sp["C_cc"].reshape(nc, nc, nb)
-        cs = sp["C_cs"].reshape(nc, ns, nb)
+        S[:nc, :nc] = sp["C_cc"].reshape(
+            nc,
+            nc,
+            nb,
+        )
+        cs = sp["C_cs"].reshape(
+            nc,
+            ns,
+            nb,
+        )
         S[:nc, nc:g0] = cs
-        S[nc:g0, :nc] = cs.transpose(1, 0, 2)
-        cg = sp["C_cg"].reshape(nc, self.nl, nb)
+        S[nc:g0, :nc] = cs.transpose(
+            1,
+            0,
+            2,
+        )
+        cg = sp["C_cg"].reshape(
+            nc,
+            self.nl,
+            nb,
+        )
         S[:nc, g0:] = cg
-        S[g0:, :nc] = cg.transpose(1, 0, 2)
+        S[g0:, :nc] = cg.transpose(
+            1,
+            0,
+            2,
+        )
         S[nc:g0, nc:g0] = sp["C_ss"]
         S[g0:, nc:g0] = sp["C_gs"]
-        S[nc:g0, g0:] = sp["C_gs"].transpose(1, 0, 2)
+        S[nc:g0, g0:] = sp["C_gs"].transpose(
+            1,
+            0,
+            2,
+        )
         S[g0:, g0:] = sp["C_gg"]
         noise = np.zeros(len(fields))
         noise[:nc] = self.Omega_s / self.N.ravel()            # 1/n_cA
@@ -476,7 +696,12 @@ class FullGaussianCovariance:
         noise[g0:] = 1.0 / self.n_lens
         is_shear = np.zeros(len(fields), dtype=bool)
         is_shear[nc:g0] = True
-        return S, noise, is_shear, idx
+        return (
+            S,
+            noise,
+            is_shear,
+            idx,
+        )
 
     def leg_factors(self):
         """sig[X, theta], noi[X, theta]: the data-vector factor a leg of
@@ -525,7 +750,12 @@ class FullGaussianCovariance:
           over all multipoles.
         """
         obs = self.layout["obs"]
-        S, noise, is_shear, idx = self.field_spectra()
+        (
+            S,
+            noise,
+            is_shear,
+            idx,
+        ) = self.field_spectra()
         sig, noi = self.leg_factors()
         # field row of the first and of the second leg of every observable
         a = np.array([idx[o[1][0]] for o in obs])
@@ -550,24 +780,56 @@ class FullGaussianCovariance:
         sgn = np.zeros(len(obs))
         sgn[kinds == "xip"] = 1.0
         sgn[kinds == "xim"] = -1.0
-        NB = np.diag(np.where(is_shear, noise, 0.0))
+        NB = np.diag(np.where(
+            is_shear,
+            noise,
+            0.0,
+        ))
         BB = ((NB[A_, C_] * NB[B_, D_] + NB[A_, D_] * NB[B_, C_])
               * sgn[:, None] * sgn[None, :])
         NN = NN + BB[:, :, None]
         terms = [
             # (G, row factor per leg a, b; col factor per leg c, d)
-            (SS, sig[a] * sig[b], sig[a] * sig[b]),
-            (NN, noi[a] * noi[b], noi[a] * noi[b]),     # second entry: noise x noise
+            (
+                SS,
+                sig[a] * sig[b],
+                sig[a] * sig[b],
+            ),
+            (
+                NN,
+                noi[a] * noi[b],
+                noi[a] * noi[b],
+            ),     # second entry: noise x noise
             # Wick 1 (a-c, b-d): signal ac x noise bd, noise ac x signal bd
-            ((S[A_, C_] * Nd[B_, D_][:, :, None]), sig[a] * noi[b], sig[a] * noi[b]),
-            ((Nd[A_, C_][:, :, None] * S[B_, D_]), noi[a] * sig[b], noi[a] * sig[b]),
+            (
+                (S[A_, C_] * Nd[B_, D_][:, :, None]),
+                sig[a] * noi[b],
+                sig[a] * noi[b],
+            ),
+            (
+                (Nd[A_, C_][:, :, None] * S[B_, D_]),
+                noi[a] * sig[b],
+                noi[a] * sig[b],
+            ),
             # Wick 2 (a-d, b-c): signal ad x noise bc, noise ad x signal bc
-            ((S[A_, D_] * Nd[B_, C_][:, :, None]), sig[a] * noi[b], noi[a] * sig[b]),
-            ((Nd[A_, D_][:, :, None] * S[B_, C_]), noi[a] * sig[b], sig[a] * noi[b]),
+            (
+                (S[A_, D_] * Nd[B_, C_][:, :, None]),
+                sig[a] * noi[b],
+                noi[a] * sig[b],
+            ),
+            (
+                (Nd[A_, D_][:, :, None] * S[B_, C_]),
+                noi[a] * sig[b],
+                sig[a] * noi[b],
+            ),
         ]
         return terms
 
-    def _project(self, G, M):
+    def _project(
+        self,
+        G,  # node array of one piece, (no, no, nb)
+        M,  # band matrices, dict keyed by the kernel pair (band_matrices)
+    ):
         """(nobs, nt, nobs, nt) = sum_node M[(k1,k2)][i,j,node] G[o1,o2,node].
 
         Arguments:
@@ -579,8 +841,21 @@ class FullGaussianCovariance:
         """
         obs = self.layout["obs"]
         kinds = np.array([o[2] for o in obs])
-        no, nt, nb = len(obs), self.nt, G.shape[2]
-        out = np.zeros((no, nt, no, nt))
+        (
+            no,
+            nt,
+            nb,
+        ) = (
+            len(obs),
+            self.nt,
+            G.shape[2],
+        )
+        out = np.zeros((
+            no,
+            nt,
+            no,
+            nt,
+        ))
         for ka in KINDS:
             ia = np.where(kinds == ka)[0]
             if ia.size == 0:
@@ -595,8 +870,23 @@ class FullGaussianCovariance:
                 # (ia, ib, nt, nt) and reordered to (ia, nt, ib, nt);
                 # np.ix_ selects the rows ia and the columns ib
                 g = G[np.ix_(ia, ib)].reshape(ia.size * ib.size, nb)
-                blk = (g @ M[(ka, kb)].reshape(nt * nt, nb).T).reshape(ia.size, ib.size, nt, nt)
-                out[np.ix_(ia, np.arange(nt), ib, np.arange(nt))] = blk.transpose(0, 2, 1, 3)
+                blk = (g @ M[(ka, kb)].reshape(nt * nt, nb).T).reshape(
+                    ia.size,
+                    ib.size,
+                    nt,
+                    nt,
+                )
+                out[np.ix_(
+                    ia,
+                    np.arange(nt),
+                    ib,
+                    np.arange(nt),
+                )] = blk.transpose(
+                    0,
+                    2,
+                    1,
+                    3,
+                )
         return out
 
     def _noise_exact(self, G):
@@ -640,7 +930,12 @@ class FullGaussianCovariance:
         same = (kinds[:, None] == kinds[None, :]).astype(float)
         g = G[:, :, 0] * same                                      # l independent
         no, nt = len(obs), self.nt
-        out = np.zeros((no, nt, no, nt))
+        out = np.zeros((
+            no,
+            nt,
+            no,
+            nt,
+        ))
         # only the theta-diagonal entries t = t' are nonzero
         for t in range(nt):
             out[:, t, :, t] = g * diag[t]
@@ -662,11 +957,24 @@ class FullGaussianCovariance:
         # rows; "vu,itou->itov" contracts it with the column theta index u
         # of the cs columns.
         cs = np.array([o[0] == "cs" for o in self.layout["obs"]])
-        C[cs] = np.einsum("tu,oujv->otjv", self.T, C[cs])
-        C[:, :, cs] = np.einsum("vu,itou->itov", self.T, C[:, :, cs])
+        C[cs] = np.einsum(
+            "tu,oujv->otjv",
+            self.T,
+            C[cs],
+        )
+        C[:, :, cs] = np.einsum(
+            "vu,itou->itov",
+            self.T,
+            C[:, :, cs],
+        )
         return C
 
-    def twopoint(self, M=None, return_terms=False, symmetrize=True):
+    def twopoint(
+        self,
+        M=None,  # precomputed band matrices, or None to construct them
+        return_terms=False,  # also return individual covariance terms
+        symmetrize=True,  # average the covariance with its transpose
+    ):
         """Two-point covariance in observable order, shape (nobs nt, nobs nt).
 
         symmetrize = False returns the assembly as it is (the tests check
@@ -691,11 +999,24 @@ class FullGaussianCovariance:
           (cov, pieces) when return_terms is True.
         """
         if M is None:
-            M = band_matrices(self.sp["ells"], self.edges, self.lmax)
+            M = band_matrices(
+                self.sp["ells"],
+                self.edges,
+                self.lmax,
+            )
         no, nt = len(self.layout["obs"]), self.nt
-        cov = np.zeros((no, nt, no, nt))
+        cov = np.zeros((
+            no,
+            nt,
+            no,
+            nt,
+        ))
         pieces = []
-        for n, (G, row, col) in enumerate(self._terms()):
+        for n, (
+            G,
+            row,
+            col,
+        ) in enumerate(self._terms()):
             # a piece that is zero everywhere is skipped
             if not np.any(G):
                 continue
@@ -743,8 +1064,19 @@ class FullGaussianCovariance:
 # ----------------------------------------------------------------------
 # convenience: from a ClusterReference
 # ----------------------------------------------------------------------
-def full_covariance(ref, selection_mode="signal", counts=None, cg_lens_bins=(0, 1, 2),
-                    return_object=False, M=None, noise="exact"):
+def full_covariance(
+    ref,  # cluster reference model with all lens bins
+    selection_mode="signal",  # "signal" (default), "jacobian" or "none"
+    counts=None,  # expected counts by cluster redshift and richness
+    cg_lens_bins=(
+        0,
+        1,
+        2,
+    ),  # lens bin paired with each cluster redshift bin in w_cg
+    return_object=False,  # True also returns the FullGaussianCovariance
+    M=None,  # band_matrices of the reference's ells and binning (None: computed)
+    noise="exact",  # "exact" (default) or "lsum" (FullGaussianCovariance)
+):
     """Joint covariance at the point of a reference_cluster.ClusterReference
     whose settings["lens_bins"] cover every lens bin (0 .. nl-1).
 
@@ -791,12 +1123,32 @@ def full_covariance(ref, selection_mode="signal", counts=None, cg_lens_bins=(0, 
             sl = slice(i * N.shape[1], (i + 1) * N.shape[1])
             cN[sl, sl] = np.diag(N[i]) + np.outer(N[i], N[i]) * info["S"][i]
     fc = FullGaussianCovariance(
-        ref.spectra(), N, ref.cluster.Omega_s, ref.edges, ref.T, s["lmax"],
-        selection=ref.selection(), shear_m=p["shear_m"],
-        n_lens_arcmin2=s["n_lens_arcmin2"], n_src_arcmin2=s["n_src_arcmin2"],
-        sigma_e=s["sigma_e"], cg_lens_bins=cg_lens_bins,
-        selection_mode=selection_mode, counts_cov=cN, noise=noise)
+        ref.spectra(),
+        N,
+        ref.cluster.Omega_s,
+        ref.edges,
+        ref.T,
+        s["lmax"],
+        selection=ref.selection(),
+        shear_m=p["shear_m"],
+        n_lens_arcmin2=s["n_lens_arcmin2"],
+        n_src_arcmin2=s["n_src_arcmin2"],
+        sigma_e=s["sigma_e"],
+        cg_lens_bins=cg_lens_bins,
+        selection_mode=selection_mode,
+        counts_cov=cN,
+        noise=noise,
+    )
     cov = fc.full(M)
     # dict(info, key=value, ...) copies info and adds the keys
-    info = dict(info, counts=N, counts_cov=cN, layout=fc.layout)
-    return (cov, info, fc) if return_object else (cov, info)
+    info = dict(
+        info,
+        counts=N,
+        counts_cov=cN,
+        layout=fc.layout,
+    )
+    return (
+        cov,
+        info,
+        fc,
+    ) if return_object else (cov, info)

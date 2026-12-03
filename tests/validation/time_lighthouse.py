@@ -21,21 +21,42 @@ The prebuilt library is not part of Cocoa; lh.py names its path.
 import os, sys, time, subprocess
 import numpy as np
 
-HERE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                    "lighthouse_reference")
+HERE = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "lighthouse_reference",
+)
 NEVAL = int(os.environ.get("NEVAL", "3"))
 
 # the probe names of the original code that make up each probe set of the
 # README timing table (gamma_c = cluster lensing, cluster_N = counts)
 SETS = {
-  "6x2pt_N": ["xip", "xim", "gammat", "wtheta", "w_cg", "gamma_c",
-              "cluster_N", "w_cc"],
-  "4x2pt_N": ["wtheta", "w_cg", "gamma_c", "cluster_N", "w_cc"],
-  "3x2pt":   ["xip", "xim", "gammat", "wtheta"],
-  "N":       ["cluster_N"],
-  "cc":      ["w_cc"],
-  "cg":      ["w_cg"],
-  "cs":      ["gamma_c"],
+    "6x2pt_N": [
+        "xip",
+        "xim",
+        "gammat",
+        "wtheta",
+        "w_cg",
+        "gamma_c",
+        "cluster_N",
+        "w_cc",
+    ],
+    "4x2pt_N": [
+        "wtheta",
+        "w_cg",
+        "gamma_c",
+        "cluster_N",
+        "w_cc",
+    ],
+    "3x2pt":   [
+        "xip",
+        "xim",
+        "gammat",
+        "wtheta",
+    ],
+    "N":       ["cluster_N"],
+    "cc":      ["w_cc"],
+    "cg":      ["w_cg"],
+    "cs":      ["gamma_c"],
 }
 
 
@@ -74,7 +95,11 @@ def worker(name):
     c["sigma_8"] = cfg["sigma_8"]*(1 + 1e-3*i)
     return lh.cosmo_struct(c)
 
-  lh.theory_wrapper(cosmo(0), nuis, out)  # warm-up
+  lh.theory_wrapper(
+      cosmo(0),
+      nuis,
+      out,
+  )  # warm-up
   tot, pk = [], []
   for i in range(1, NEVAL + 1):
     # P(k) build alone: set the new cosmology, force the Halofit table
@@ -84,12 +109,24 @@ def worker(name):
     pk.append(time.perf_counter() - t0)
     # full theory at a NEW cosmology (everything refills, P(k) included)
     t0 = time.perf_counter()
-    lh.theory_wrapper(cosmo(100 + i), nuis, out)
+    lh.theory_wrapper(
+        cosmo(100 + i),
+        nuis,
+        out,
+    )
     tot.append(time.perf_counter() - t0)
   tot, pk = np.array(tot), np.array(pk)
-  print("%-8s total %8.2f +- %5.2f s   EH+Halofit P(k) %6.2f s   "
-        "cosmolike-only %8.2f s" % (name, tot.mean(), tot.std(), pk.mean(),
-                                    tot.mean() - pk.mean()), flush=True)
+  print(
+      "%-8s total %8.2f +- %5.2f s   EH+Halofit P(k) %6.2f s   "
+      "cosmolike-only %8.2f s" % (
+          name,
+          tot.mean(),
+          tot.std(),
+          pk.mean(),
+          tot.mean() - pk.mean(),
+      ),
+      flush=True,
+  )
 
 
 # With a probe-set name on the command line the script is a worker; without
@@ -100,4 +137,8 @@ if __name__ == "__main__":
     worker(sys.argv[1])
   else:
     for name in SETS:
-      subprocess.run([sys.executable, __file__, name], check=True)
+      subprocess.run([
+          sys.executable,
+          __file__,
+          name,
+      ], check=True)

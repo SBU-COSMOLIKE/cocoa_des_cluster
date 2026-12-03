@@ -86,7 +86,11 @@ def cc_pairs(nA):
     return [(a, b) for a in range(nA) for b in range(a, nA)]
 
 
-def observables(nzc, nA, ns):
+def observables(
+    nzc,  # number of cluster z bins
+    nA,  # number of richness bins
+    ns,  # number of source bins
+):
     """List of (block, legs, kernel, label) in data-vector order (2pt part only).
 
     legs are field labels ('c', i, A), ('s', j), ('g', i). kernel is "gt"
@@ -108,17 +112,60 @@ def observables(nzc, nA, ns):
     for i in range(nzc):
         for s in range(ns):
             for A in range(nA):
-                obs.append(("cs", (("c", i, A), ("s", s)), "gt", (i, s, A)))
+                obs.append((
+                    "cs",
+                    ((
+                        "c",
+                        i,
+                        A,
+                    ), ("s", s)),
+                    "gt",
+                    (
+                        i,
+                        s,
+                        A,
+                    ),
+                ))
     for i in range(nzc):
         for (A, B) in cc_pairs(nA):
-            obs.append(("cc", (("c", i, A), ("c", i, B)), "w", (i, A, B)))
+            obs.append((
+                "cc",
+                ((
+                    "c",
+                    i,
+                    A,
+                ), (
+                    "c",
+                    i,
+                    B,
+                )),
+                "w",
+                (
+                    i,
+                    A,
+                    B,
+                ),
+            ))
     for i in range(nzc):
         for A in range(nA):
-            obs.append(("cg", (("c", i, A), ("g", i)), "w", (i, A)))
+            obs.append((
+                "cg",
+                ((
+                    "c",
+                    i,
+                    A,
+                ), ("g", i)),
+                "w",
+                (i, A),
+            ))
     return obs
 
 
-def band_matrices(ells, edges, lmax):
+def band_matrices(
+    ells,  # spectra node multipoles, increasing, (nb,)
+    edges,  # angular bin edges in radians
+    lmax,  # exclusive upper multipole of the band sum
+):
     """M[(a,b)][i, j, node] = sum_l K^a_i K^b_j S_node(l)/(2l+1),
     S_node the cubic-spline basis in ln l on the spectra nodes.
 
@@ -141,20 +188,36 @@ def band_matrices(ells, edges, lmax):
     Pw, Pg = projection_kernels(edges, lmax)
     # the kernels without the column l = 0: column index = l - 1
     K = {"w": Pw[:, 1:], "gt": Pg[:, 1:]}
-    l = np.arange(1, lmax, dtype=float)
+    l = np.arange(
+        1,
+        lmax,
+        dtype=float,
+    )
     # basis[l - 1, node] = S_node(l): the splines through the columns of
     # the identity matrix (one unit vector per node) at every integer l
-    basis = CubicSpline(np.log(ells), np.eye(ells.size), axis=0)(np.log(l))   # (L, nb)
+    basis = CubicSpline(
+        np.log(ells),
+        np.eye(ells.size),
+        axis=0,
+    )(np.log(l))   # (L, nb)
     inv = 1.0 / (2.0 * l + 1.0)
     out = {}
     for a in ("w", "gt"):
         for b in ("w", "gt"):
             # M[(a, b)][i, j] = M[(b, a)][j, i]: reuse the transposed pair
             if (b, a) in out:
-                out[(a, b)] = out[(b, a)].transpose(1, 0, 2)
+                out[(a, b)] = out[(b, a)].transpose(
+                    1,
+                    0,
+                    2,
+                )
                 continue
             nt = K[a].shape[0]
-            M = np.empty((nt, nt, ells.size))
+            M = np.empty((
+                nt,
+                nt,
+                ells.size,
+            ))
             # row i of kernel a times every row of kernel b, weighted by
             # 1/(2l+1), then summed over l against the basis:
             # (Ntheta, L) @ (L, nb)
@@ -172,9 +235,32 @@ class GaussianCovariance:
     (counts_covariance).
     """
 
-    def __init__(self, spectra, counts, Omega_s, edges, T, lmax=75000,
-                 n_lens_arcmin2=(0.1380, 0.1016, 0.1071), n_src_arcmin2=(2.1402, 2.14455, 2.1518, 2.11845),
-                 sigma_e=0.384666 / np.sqrt(2.0), lens_bins=(0, 1, 2)):
+    def __init__(
+        self,
+        spectra,  # tomographic angular power spectra
+        counts,  # cluster counts by redshift and richness for shot noise
+        Omega_s,  # survey solid angle in sr
+        edges,  # angular bin edges in radians
+        T,  # Y-transform matrix (Ntheta, Ntheta) (ref_projection)
+        lmax=75000,  # LMAX of the multipole sums (default 75000)
+        n_lens_arcmin2=(
+            0.1380,
+            0.1016,
+            0.1071,
+        ),  # lens number densities per square arcminute
+        n_src_arcmin2=(
+            2.1402,
+            2.14455,
+            2.1518,
+            2.11845,
+        ),  # source number densities per square arcminute
+        sigma_e=0.384666 / np.sqrt(2.0),  # shape-noise dispersion per component
+        lens_bins=(
+            0,
+            1,
+            2,
+        ),  # lens bins included in the covariance
+    ):
         """Store the spectra, the counts and the noise densities.
 
         Arguments:
@@ -227,7 +313,11 @@ class GaussianCovariance:
           built by a dict comprehension over enumerate(f), which yields
           the (index, label) pairs.
         """
-        f = [("c", i, A) for i in range(self.nzc) for A in range(self.nA)]
+        f = [(
+            "c",
+            i,
+            A,
+        ) for i in range(self.nzc) for A in range(self.nA)]
         f += [("s", s) for s in range(self.ns)]
         f += [("g", g) for g in range(len(self.lens_bins))]
         return f, {x: n for n, x in enumerate(f)}
@@ -251,23 +341,51 @@ class GaussianCovariance:
         sp = self.sp
         fields, idx = self._fields()
         nb = sp["ells"].size
-        C = np.zeros((len(fields), len(fields), nb))
+        C = np.zeros((
+            len(fields),
+            len(fields),
+            nb,
+        ))
         nc = self.nzc * self.nA
         # (i, A, j, B, l) -> (i nA + A, j nA + B, l): reshape merges (i, A)
         # into one row index with A running fastest (C order)
-        C[:nc, :nc] = sp["C_cc"].reshape(nc, nc, nb)
-        cs = sp["C_cs"].reshape(nc, self.ns, nb)
+        C[:nc, :nc] = sp["C_cc"].reshape(
+            nc,
+            nc,
+            nb,
+        )
+        cs = sp["C_cs"].reshape(
+            nc,
+            self.ns,
+            nb,
+        )
         C[:nc, nc:nc + self.ns] = cs
         # the mirror block: transpose(1, 0, 2) swaps the two field axes
-        C[nc:nc + self.ns, :nc] = cs.transpose(1, 0, 2)
+        C[nc:nc + self.ns, :nc] = cs.transpose(
+            1,
+            0,
+            2,
+        )
         # -1 lets reshape infer the number of lens fields
-        cg = sp["C_cg"].reshape(nc, -1, nb)
+        cg = sp["C_cg"].reshape(
+            nc,
+            -1,
+            nb,
+        )
         g0 = nc + self.ns
         C[:nc, g0:] = cg
-        C[g0:, :nc] = cg.transpose(1, 0, 2)
+        C[g0:, :nc] = cg.transpose(
+            1,
+            0,
+            2,
+        )
         C[nc:g0, nc:g0] = sp["C_ss"]
         C[g0:, nc:g0] = sp["C_gs"]
-        C[nc:g0, g0:] = sp["C_gs"].transpose(1, 0, 2)
+        C[nc:g0, g0:] = sp["C_gs"].transpose(
+            1,
+            0,
+            2,
+        )
         C[g0:, g0:] = sp["C_gg"]
         if with_noise:
             nden = (self.N / self.Omega_s).ravel()
@@ -303,9 +421,17 @@ class GaussianCovariance:
           (cov, obs): cov of shape (no nt, no nt), rows ordered by
           observable, then theta bin; obs = observables(nzc, nA, ns).
         """
-        obs = observables(self.nzc, self.nA, self.ns)
+        obs = observables(
+            self.nzc,
+            self.nA,
+            self.ns,
+        )
         C, idx = self.field_spectra()
-        M = band_matrices(self.sp["ells"], self.edges, self.lmax)
+        M = band_matrices(
+            self.sp["ells"],
+            self.edges,
+            self.lmax,
+        )
         nt = self.edges.size - 1
         # row index (in C~) of the first and of the second leg of every
         # observable
@@ -318,7 +444,12 @@ class GaussianCovariance:
              + C[a[:, None], b[None, :]] * C[b[:, None], a[None, :]])
         kinds = np.array([o[2] for o in obs])
         no = len(obs)
-        cov = np.zeros((no, nt, no, nt))
+        cov = np.zeros((
+            no,
+            nt,
+            no,
+            nt,
+        ))
         # One sub-block per kernel pair. np.ix_ builds an open mesh, so
         # cov[np.ix_(ia, all theta, ib, all theta)] is the block of the
         # rows ia and the columns ib; np.einsum sums over the index that
@@ -328,8 +459,17 @@ class GaussianCovariance:
             ia = np.where(kinds == ka)[0]
             for kb in ("w", "gt"):
                 ib = np.where(kinds == kb)[0]
-                cov[np.ix_(ia, np.arange(nt), ib, np.arange(nt))] = np.einsum(
-                    "ijn,pqn->piqj", M[(ka, kb)], G[np.ix_(ia, ib)], optimize=True)
+                cov[np.ix_(
+                    ia,
+                    np.arange(nt),
+                    ib,
+                    np.arange(nt),
+                )] = np.einsum(
+                    "ijn,pqn->piqj",
+                    M[(ka, kb)],
+                    G[np.ix_(ia, ib)],
+                    optimize=True,
+                )
         cov = cov.reshape(no * nt, no * nt) / self.fsky
         if y_transform:
             # R = the identity with T on the diagonal block of every cs
@@ -344,7 +484,10 @@ class GaussianCovariance:
 
     # counts --------------------------------------------------------------
     @staticmethod
-    def cap_window(Omega_s, lmax):
+    def cap_window(
+        Omega_s,  # survey solid angle in sr
+        lmax,  # highest multipole
+    ):
         """Return the window multipoles W_l of a spherical-cap footprint.
 
         A staticmethod is a function stored in the class that takes no
@@ -369,7 +512,12 @@ class GaussianCovariance:
         return W
 
 
-def counts_covariance(ref, l_exact=20, l_max=300, dchi=0.5):
+def counts_covariance(
+    ref,  # cluster reference model supplying the count and bias integrals
+    l_exact=20,  # highest multipole using the exact spherical-Bessel spectrum
+    l_max=300,  # last multipole of the window sum (default 300)
+    dchi=0.5,  # step of the uniform chi grid in Mpc/h (default 0.5)
+):
     """delta_ij [delta_AB N_iA + N_iA N_iB S_i,AB] and diagnostics.
 
     `ref` is a reference_cluster.ClusterReference.
@@ -400,14 +548,22 @@ def counts_covariance(ref, l_exact=20, l_max=300, dchi=0.5):
     N = ref.counts()
     W = GaussianCovariance.cap_window(cl.Omega_s, l_max)
     cov = np.zeros((cl.nzc * cl.nA, cl.nzc * cl.nA))
-    S_all = np.zeros((cl.nzc, cl.nA, cl.nA))
+    S_all = np.zeros((
+        cl.nzc,
+        cl.nA,
+        cl.nA,
+    ))
     ells_ex = np.arange(0, l_exact + 1)
     ells_lim = np.arange(l_exact + 1, l_max + 1)
     for i in range(cl.nzc):
         za, zb = cl.support(i)
         # uniform chi grid over the support of bin i (np.arange stops
         # before the upper end) and the redshifts on it
-        chi = np.arange(cosmo.chi(za), cosmo.chi(zb), dchi)
+        chi = np.arange(
+            cosmo.chi(za),
+            cosmo.chi(zb),
+            dchi,
+        )
         z = cosmo.z_of_chi(chi)
         n, b = cl.n_b(z)
         # dN_iA/dchi = Omega_s chi^2 <phi_i|z> n_A(z), the expected counts
@@ -416,12 +572,27 @@ def counts_covariance(ref, l_exact=20, l_max=300, dchi=0.5):
         dNdchi = cl.Omega_s * chi**2 * cl.phi(z, i)[None, :] * n          # (A, chi)
         D = cosmo.growth(z)
         h = dNdchi / N[i][:, None] * b * D[None, :]
-        Cex = cl_exact_linear(cosmo, ells_ex, chi, h, k=k_grid(kmax=0.25))
-        Clim = cl_limber_linear(cosmo, ells_lim, chi, h)
+        Cex = cl_exact_linear(
+            cosmo,
+            ells_ex,
+            chi,
+            h,
+            k=k_grid(kmax=0.25),
+        )
+        Clim = cl_limber_linear(
+            cosmo,
+            ells_lim,
+            chi,
+            h,
+        )
         Cl = np.concatenate([Cex, Clim], axis=0)                          # (l, A, B)
         l = np.arange(0, l_max + 1)
         # einsum "l,lab->ab": S[a, b] = sum_l (2l+1)/(4 pi) W_l^2 Cl[l, a, b]
-        S = np.einsum("l,lab->ab", (2 * l + 1) / (4.0 * np.pi) * W**2, Cl)
+        S = np.einsum(
+            "l,lab->ab",
+            (2 * l + 1) / (4.0 * np.pi) * W**2,
+            Cl,
+        )
         S_all[i] = S
         sl = slice(i * cl.nA, (i + 1) * cl.nA)
         # block of z bin i: the Poisson diag(N_i) plus N_iA N_iB S_i,AB
@@ -429,6 +600,13 @@ def counts_covariance(ref, l_exact=20, l_max=300, dchi=0.5):
         cov[sl, sl] = np.diag(N[i]) + np.outer(N[i], N[i]) * S
     beff = cl.counts_weighted_bias()
     # S_i,AA/b_iA^2 for every (i, A): a nested list comprehension, i outer
-    sigma2 = np.array([[S_all[i, A, A] / beff[i, A] ** 2 for A in range(cl.nA)]
-                       for i in range(cl.nzc)])
-    return cov, dict(S=S_all, b_eff=beff, sigma2_eff=sigma2, W_l=W)
+    sigma2 = np.array(
+        [[S_all[i, A, A] / beff[i, A] ** 2 for A in range(cl.nA)]
+                       for i in range(cl.nzc)],
+    )
+    return cov, dict(
+        S=S_all,
+        b_eff=beff,
+        sigma2_eff=sigma2,
+        W_l=W,
+    )

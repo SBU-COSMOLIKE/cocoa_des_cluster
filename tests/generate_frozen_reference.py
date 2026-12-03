@@ -79,10 +79,14 @@ yaml_string = r"""
 
 
 if __name__ == "__main__":
-    sys.exit(u.freeze_main(
-        u, script_file=__file__, usage=__doc__,
-        vectors=VECTORS,
-        data_ignore=DATA_IGNORE,
-        baryons=False,
-        chi2_format=".6e",
-    ))
+    sys.exit(
+        u.freeze_main(
+            u,
+            script_file=__file__,
+            usage=__doc__,
+            vectors=VECTORS,
+            data_ignore=DATA_IGNORE,
+            baryons=False,
+            chi2_format=".6e",
+        ),
+    )

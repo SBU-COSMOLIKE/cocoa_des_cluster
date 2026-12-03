@@ -76,13 +76,32 @@ def build_state():
 
     cfg = cr.load_config()
     workdir = tempfile.mkdtemp(prefix="des_cluster_zdist_")
-    ci, info = cr.init_c(cfg, workdir, threads=4)
+    ci, info = cr.init_c(
+        cfg,
+        workdir,
+        threads=4,
+    )
     ones = np.ones(info["ndata"], dtype=int)
-    ci.init_data_cluster(info["covf"], cr.write_mask(workdir, "ones.mask", ones),
-                         info["dvf"])
-    cr.set_nuisance_c(ci, cfg, dict(FIDUCIAL))
+    ci.init_data_cluster(
+        info["covf"],
+        cr.write_mask(
+            workdir,
+            "ones.mask",
+            ones,
+        ),
+        info["dvf"],
+    )
+    cr.set_nuisance_c(
+        ci,
+        cfg,
+        dict(FIDUCIAL),
+    )
     params = {key: FIDUCIAL[key] for key in COSMO_KEYS}
-    cr.set_cosmology_c(ci, cr.cosmology_inputs(Cosmology(params), cfg, "production"))
+    cr.set_cosmology_c(ci, cr.cosmology_inputs(
+        Cosmology(params),
+        cfg,
+        "production",
+    ))
     return ci, cfg
 
 
@@ -105,14 +124,27 @@ class TestClusterZdistConvention(unittest.TestCase):
         edges = np.array(ds["cluster_zbin_edges"])
         zmin, zmax = edges[:-1].copy(), edges[1:].copy()
 
-        def install(tab, convention=None):
+        def install(
+            tab,  # cluster redshift distribution table
+            convention=None,  # redshift-node convention, or the interface default
+        ):
             if convention is None:
-                ci.set_cluster_zdist(nofz=tab, zbin_min=zmin, zbin_max=zmax)
+                ci.set_cluster_zdist(
+                    nofz=tab,
+                    zbin_min=zmin,
+                    zbin_max=zmax,
+                )
             else:
-                ci.set_cluster_zdist(nofz=tab, zbin_min=zmin, zbin_max=zmax,
-                                     zmid_convention=convention)
-            return (np.array(ci.compute_data_vector_cluster_masked()),
-                    np.array(ci.N_cluster_tomo()))
+                ci.set_cluster_zdist(
+                    nofz=tab,
+                    zbin_min=zmin,
+                    zbin_max=zmax,
+                    zmid_convention=convention,
+                )
+            return (
+                np.array(ci.compute_data_vector_cluster_masked()),
+                np.array(ci.N_cluster_tomo()),
+            )
 
         # --- 1. EXPLICIT Z_MID = DEFAULT ---
         dv0, N0 = install(table)
@@ -130,13 +162,19 @@ class TestClusterZdistConvention(unittest.TestCase):
         moved[:, 0] = centres
         dv_low, N_low = install(table, ZLOW)
         dv_mid, N_mid = install(moved, ZMID)
-        self.assertTrue(np.array_equal(dv_low, dv_mid),
-                        "Z_LOW is not the Z_MID reading of the cell centres")
+        self.assertTrue(
+            np.array_equal(dv_low, dv_mid),
+            "Z_LOW is not the Z_MID reading of the cell centres",
+        )
 
         # --- 3. THE TWO READINGS DIFFER ---
         shift = np.abs(N_low / N0 - 1).max()
         print(f"  counts, Z_LOW vs Z_MID: max |N/N0 - 1| = {shift:.2e}")
-        self.assertGreater(shift, 1.0e-4, "the convention did not reach the counts")
+        self.assertGreater(
+            shift,
+            1.0e-4,
+            "the convention did not reach the counts",
+        )
 
         # --- 4. BACK TO THE DEFAULT ---
         dv, N = install(table)

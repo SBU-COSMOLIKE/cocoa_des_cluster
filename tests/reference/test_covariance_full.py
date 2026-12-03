@@ -44,8 +44,12 @@ import sys
 # calculation, so OpenMP is the only parallelism. Both settings must come
 # before NumPy is imported, because its BLAS reads them when it loads.
 os.environ.setdefault("OMP_NUM_THREADS", "3")
-for _var in ("OPENBLAS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS",
-             "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+for _var in (
+    "OPENBLAS_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+    "MKL_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+):
     os.environ[_var] = "1"
 
 import numpy as np                                                    # noqa: E402
@@ -95,16 +99,37 @@ def setup():
       info = its intermediate quantities).
     """
     ds = msd.load_dataset()
-    lik = msd.load_yaml(os.path.join(PRJ, "likelihood", "combo_6x2pt_N.yaml"))
+    lik = msd.load_yaml(os.path.join(
+        PRJ,
+        "likelihood",
+        "combo_6x2pt_N.yaml",
+    ))
     settings = msd.reference_settings(ds, lik)
     ref = ClusterReference(None, settings)
     ref.spectra()
-    M = band_matrices(ref.spectra()["ells"], ref.edges, settings["lmax"])
+    M = band_matrices(
+        ref.spectra()["ells"],
+        ref.edges,
+        settings["lmax"],
+    )
     cN, info = counts_covariance(ref)
-    return dict(ds=ds, settings=settings, ref=ref, M=M, cN=cN, info=info)
+    return dict(
+        ds=ds,
+        settings=settings,
+        ref=ref,
+        M=M,
+        cN=cN,
+        info=info,
+    )
 
 
-def make_fc(setup, mode="signal", selection="ref", noise="exact", spectra=None):
+def make_fc(
+    setup,  # the module fixture
+    mode="signal",  # selection_mode: "signal", "jacobian" or "none"
+    selection="ref",  # reference selection factor or a supplied array
+    noise="exact",  # noise summation mode, exact or lsum
+    spectra=None,  # None (the reference spectra) or a replacement dict
+):
     """Build a FullGaussianCovariance from the shared reference.
 
     Arguments:
@@ -122,13 +147,22 @@ def make_fc(setup, mode="signal", selection="ref", noise="exact", spectra=None):
     ref, s = setup["ref"], setup["settings"]
     B = ref.selection() if isinstance(selection, str) else selection
     return FullGaussianCovariance(
-        ref.spectra() if spectra is None else spectra, ref.counts(), ref.cluster.Omega_s,
-        ref.edges, ref.T, s["lmax"],
-        selection=B, shear_m=ref.params["shear_m"],
+        ref.spectra() if spectra is None else spectra,
+        ref.counts(),
+        ref.cluster.Omega_s,
+        ref.edges,
+        ref.T,
+        s["lmax"],
+        selection=B,
+        shear_m=ref.params["shear_m"],
         n_lens_arcmin2=ref.settings["n_lens_arcmin2"],
-        n_src_arcmin2=ref.settings["n_src_arcmin2"], sigma_e=ref.settings["sigma_e"],
-        cg_lens_bins=setup["ds"]["cg_lens_bins"], selection_mode=mode,
-        counts_cov=setup["cN"], noise=noise)
+        n_src_arcmin2=ref.settings["n_src_arcmin2"],
+        sigma_e=ref.settings["sigma_e"],
+        cg_lens_bins=setup["ds"]["cg_lens_bins"],
+        selection_mode=mode,
+        counts_cov=setup["cN"],
+        noise=noise,
+    )
 
 
 @pytest.fixture(scope="module")
@@ -169,7 +203,10 @@ def scaled(C):
     return np.outer(d, d)
 
 
-def effective_mask(path, lay):
+def effective_mask(
+    path,  # mask file ("index value" lines)
+    lay,  # joint layout describing the observable of each row
+):
     """Read a mask file and drop the last angular bin of every cs row.
 
     That bin of the Y statistic is zero by construction (zero variance),
@@ -186,7 +223,11 @@ def effective_mask(path, lay):
     return msd.effective_mask(m, lay)
 
 
-def obs_index(lay, block, label):
+def obs_index(
+    lay,  # the joint layout
+    block,  # block name, e.g. "cs"
+    label,  # observable row label within the block
+):
     """Return the position in lay["obs"] of the row with this block and label.
 
     Arguments:
@@ -204,7 +245,13 @@ def obs_index(lay, block, label):
     raise KeyError((block, label))
 
 
-def spline_sum(ells, nodes, Ki, Kj, lmax):
+def spline_sum(
+    ells,  # multipole nodes of the spectra
+    nodes,  # the function of l on those nodes, splined in ln l
+    Ki,  # first multipole kernel row
+    Kj,  # second multipole kernel row
+    lmax,  # upper end (exclusive) of the sum
+):
     """sum_{l=1}^{lmax-1} K_i(l) K_j(l) spline(nodes)(l)/(2l+1), directly.
 
     Arguments:
@@ -216,7 +263,11 @@ def spline_sum(ells, nodes, Ki, Kj, lmax):
     Returns:
       a float.
     """
-    l = np.arange(1, lmax, dtype=float)
+    l = np.arange(
+        1,
+        lmax,
+        dtype=float,
+    )
     g = CubicSpline(np.log(ells), nodes)(np.log(l))
     return float(np.sum(Ki[1:] * Kj[1:] * g / (2.0 * l + 1.0)))
 
@@ -234,21 +285,53 @@ def test_xi_kernels_vs_wigner():
     independent 400-point average of the Wigner d functions, written with
     Jacobi polynomials, to TOL_XI_KERNEL relative to the largest kernel
     value of the bin."""
-    edges = theta_edges(20, 2.5, 250.0)
+    edges = theta_edges(
+        20,
+        2.5,
+        250.0,
+    )
     lmax = 75000
     Gp, Gm = xi_pm_kernels(edges, lmax)
     xg, wg = roots_legendre(400)
     xe = np.cos(edges)
     worst = 0.0
-    for i in (0, 5, 10, 19):
+    for i in (
+        0,
+        5,
+        10,
+        19,
+    ):
         a, b = xe[i + 1], xe[i]
         x = 0.5 * (b - a) * xg + 0.5 * (b + a)
         w = 0.5 * (b - a) * wg
-        for l in (2, 3, 5, 10, 30, 100, 300, 1000, 3000, 10000, 30000, lmax - 1):
+        for l in (
+            2,
+            3,
+            5,
+            10,
+            30,
+            100,
+            300,
+            1000,
+            3000,
+            10000,
+            30000,
+            lmax - 1,
+        ):
             fac = ((2 * l + 1) / (4 * np.pi) * np.exp(gammaln(l + 3) - gammaln(l - 1))
                    / (l * (l + 1.0)) ** 2)
-            dp = ((1 + x) / 2) ** 2 * eval_jacobi(l - 2, 0, 4, x)
-            dm = ((1 - x) / 2) ** 2 * eval_jacobi(l - 2, 4, 0, x)
+            dp = ((1 + x) / 2) ** 2 * eval_jacobi(
+                l - 2,
+                0,
+                4,
+                x,
+            )
+            dm = ((1 - x) / 2) ** 2 * eval_jacobi(
+                l - 2,
+                4,
+                0,
+                x,
+            )
             for G, d in ((Gp, dp), (Gm, dm)):
                 exact = fac * np.sum(w * d) / (b - a)
                 worst = max(worst, abs(G[i, l] - exact) / np.max(np.abs(G[i])))
@@ -302,9 +385,21 @@ def compiled_layout():
     if "ROOTDIR" not in os.environ:
         pytest.skip("start_cocoa.sh not sourced")
     code = LAYOUT_WORKER.format(scripts=SCRIPTS)
-    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
-                       env=dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1",
-                                VECLIB_MAXIMUM_THREADS="1"))
+    r = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            code,
+        ],
+        capture_output=True,
+        text=True,
+        env=dict(
+            os.environ,
+            OMP_NUM_THREADS="1",
+            OPENBLAS_NUM_THREADS="1",
+            VECLIB_MAXIMUM_THREADS="1",
+        ),
+    )
     line = [x for x in r.stdout.splitlines() if x.startswith("LAYOUT_JSON ")]
     assert r.returncode == 0 and line, r.stdout[-3000:] + r.stderr[-3000:]
     return json.loads(line[0][len("LAYOUT_JSON "):])
@@ -322,9 +417,23 @@ def test_layout_sizes_starts(compiled_layout):
       compiled_layout = the fixture above.
     """
     ds = msd.load_dataset()
-    lay = joint_layout(ds["cluster_ntomo"], len(ds["richness_edges"]) - 1, ds["source_ntomo"],
-                       ds["lens_ntomo"], ds["n_theta"], ds["cg_lens_bins"])
-    blocks = ("ss", "gs", "gg", "cg", "N", "cc", "cs")
+    lay = joint_layout(
+        ds["cluster_ntomo"],
+        len(ds["richness_edges"]) - 1,
+        ds["source_ntomo"],
+        ds["lens_ntomo"],
+        ds["n_theta"],
+        ds["cg_lens_bins"],
+    )
+    blocks = (
+        "ss",
+        "gs",
+        "gg",
+        "cg",
+        "N",
+        "cc",
+        "cs",
+    )
     assert compiled_layout["sizes"] == [lay["sizes"][b] for b in blocks]
     assert compiled_layout["starts"] == [lay["starts"][b] for b in blocks]
     assert lay["ndata"] == 2812
@@ -343,8 +452,14 @@ def test_layout_pair_maps(compiled_layout):
       compiled_layout = the fixture above.
     """
     ds = msd.load_dataset()
-    lay = joint_layout(ds["cluster_ntomo"], len(ds["richness_edges"]) - 1, ds["source_ntomo"],
-                       ds["lens_ntomo"], ds["n_theta"], ds["cg_lens_bins"])
+    lay = joint_layout(
+        ds["cluster_ntomo"],
+        len(ds["richness_edges"]) - 1,
+        ds["source_ntomo"],
+        ds["lens_ntomo"],
+        ds["n_theta"],
+        ds["cg_lens_bins"],
+    )
     gs = [ob[3] for ob in lay["obs"] if ob[0] == "gs"]
     assert [tuple(x) for x in compiled_layout["gs"]] == gs
     cs = [(ob[3][0], ob[3][1]) for ob in lay["obs"] if ob[0] == "cs" and ob[3][2] == 0]
@@ -360,8 +475,14 @@ def test_layout_masks_match_blocks():
     galaxy-galaxy lensing (gs).
     """
     ds = msd.load_dataset()
-    lay = joint_layout(ds["cluster_ntomo"], len(ds["richness_edges"]) - 1, ds["source_ntomo"],
-                       ds["lens_ntomo"], ds["n_theta"], ds["cg_lens_bins"])
+    lay = joint_layout(
+        ds["cluster_ntomo"],
+        len(ds["richness_edges"]) - 1,
+        ds["source_ntomo"],
+        ds["lens_ntomo"],
+        ds["n_theta"],
+        ds["cg_lens_bins"],
+    )
     m4 = np.loadtxt(os.path.join(DATA, msd.MASKS["4x2pt_N"]))[:, 1]
     for b in ("ss", "gs"):
         s = lay["starts"][b]
@@ -413,13 +534,18 @@ def test_positive_definite_on_masks(cov_signal):
             Cm = C[np.ix_(idx, idx)]
             corr = Cm / scaled(Cm)
             ev = np.linalg.eigvalsh(corr)
-            print(f"\n{label} {combo}: {idx.size} points, corr eigenvalues "
-                  f"[{ev[0]:.3e}, {ev[-1]:.3e}], cond {ev[-1] / ev[0]:.3e}")
+            print(
+                f"\n{label} {combo}: {idx.size} points, corr eigenvalues "
+                f"[{ev[0]:.3e}, {ev[-1]:.3e}], cond {ev[-1] / ev[0]:.3e}",
+            )
             assert ev[0] > 0
             np.linalg.cholesky(Cm)
 
 
-def test_counts_block_and_zero_cross(cov_signal, setup):
+def test_counts_block_and_zero_cross(
+    cov_signal,  # the fixture (object, matrix) of the signal mode
+    setup,  # the module fixture (its counts covariance cN)
+):
     """The counts block is the counts covariance, and N x 2pt is exactly zero.
 
     Arguments:
@@ -449,19 +575,36 @@ def test_reduction_to_ref_covariance(setup):
     Arguments:
       setup = the module fixture.
     """
-    fc = make_fc(setup, "none", noise="lsum")
+    fc = make_fc(
+        setup,
+        "none",
+        noise="lsum",
+    )
     cov = fc.full(setup["M"])
     ref, s = setup["ref"], setup["settings"]
     lay = fc.layout
     cg = setup["ds"]["cg_lens_bins"]
     sp = ref.spectra()
-    sub = dict(sp, C_cg=sp["C_cg"][:, :, cg], C_gg=sp["C_gg"][np.ix_(cg, cg)],
-               C_gs=sp["C_gs"][cg])
-    gc = GaussianCovariance(sub, ref.counts(), ref.cluster.Omega_s, ref.edges, ref.T,
-                            s["lmax"],
-                            n_lens_arcmin2=[ref.settings["n_lens_arcmin2"][g] for g in cg],
-                            n_src_arcmin2=ref.settings["n_src_arcmin2"],
-                            sigma_e=ref.settings["sigma_e"], lens_bins=list(range(len(cg))))
+    sub = dict(
+        sp,
+        C_cg=sp["C_cg"][:, :, cg],
+        C_gg=sp["C_gg"][np.ix_(cg, cg)],
+        C_gs=sp["C_gs"][cg],
+    )
+    gc = GaussianCovariance(
+        sub,
+        ref.counts(),
+        ref.cluster.Omega_s,
+        ref.edges,
+        ref.T,
+        s["lmax"],
+        n_lens_arcmin2=[ref.settings["n_lens_arcmin2"][g] for g in cg],
+        n_src_arcmin2=ref.settings["n_src_arcmin2"],
+        sigma_e=ref.settings["sigma_e"],
+        lens_bins=list(
+            range(len(cg)),
+        ),
+    )
     c2, obs = gc.twopoint(y_transform=True)
 
     def label(o):
@@ -475,15 +618,25 @@ def test_reduction_to_ref_covariance(setup):
           the label tuple of the joint layout.
         """
         # ref_covariance labels cg by (i, A); the joint layout by (i, g, A)
-        return (o[3][0], cg[o[3][0]], o[3][1]) if o[0] == "cg" else o[3]
+        return (
+            o[3][0],
+            cg[o[3][0]],
+            o[3][1],
+        ) if o[0] == "cg" else o[3]
 
-    idx = np.concatenate([lay["index"][obs_index(lay, o[0], label(o))] for o in obs])
+    idx = np.concatenate([lay["index"][obs_index(
+        lay,
+        o[0],
+        label(o),
+    )] for o in obs])
     mine = cov[np.ix_(idx, idx)]
     ok = np.outer(np.diag(c2) > 0, np.diag(c2) > 0)
     d = np.max(np.abs(mine - c2)[ok] / scaled(c2)[ok])
     zero = np.max(np.abs(mine[~ok])) if np.any(~ok) else 0.0
-    print(f"\ncluster 2pt blocks vs ref_covariance.py: max |dC|/sqrt(CiiCjj) = {d:.2e}; "
-          f"rows with zero variance (last cs bin) max |C| = {zero:.1e}")
+    print(
+        f"\ncluster 2pt blocks vs ref_covariance.py: max |dC|/sqrt(CiiCjj) = {d:.2e}; "
+        f"rows with zero variance (last cs bin) max |C| = {zero:.1e}",
+    )
     assert d < TOL_REDUCTION
     assert zero == 0.0
     iN = lay["N_index"].ravel()
@@ -494,7 +647,10 @@ def test_reduction_to_ref_covariance(setup):
 # ----------------------------------------------------------------------
 # brute-force elements
 # ----------------------------------------------------------------------
-def test_bruteforce_xi_xi(setup, cov_signal):
+def test_bruteforce_xi_xi(
+    setup,  # the module fixture
+    cov_signal,  # the fixture (object, matrix) of the signal mode
+):
     """xi+(s1 s1) x xi+(s1 s1) and xi+ x xi-: E-mode 2 (S + N)^2 +/- B-mode
     2 N^2. The pieces with signal are summed over every integer l < LMAX;
     the noise x noise piece (2 N^2 E + 2 N^2 B for ++, 0 for +-) is the
@@ -516,32 +672,77 @@ def test_bruteforce_xi_xi(setup, cov_signal):
     j = 1
     N = fc.sigma_e**2 / fc.n_src[j]
     S = sp["C_ss"][j, j]
-    op = obs_index(lay, "ss", ("xip", j, j))
-    om = obs_index(lay, "ss", ("xim", j, j))
+    op = obs_index(
+        lay,
+        "ss",
+        (
+            "xip",
+            j,
+            j,
+        ),
+    )
+    om = obs_index(
+        lay,
+        "ss",
+        (
+            "xim",
+            j,
+            j,
+        ),
+    )
     xe = np.cos(ref.edges)
     for ti, tj in ((3, 11), (3, 3)):
-        for o2, K2, sgn in ((op, K["xip"], 1.0), (om, K["xim"], -1.0)):
+        for (
+            o2,
+            K2,
+            sgn,
+        ) in ((
+            op,
+            K["xip"],
+            1.0,
+        ), (
+            om,
+            K["xim"],
+            -1.0,
+        )):
             nodes = 2.0 * S**2 + 4.0 * S * N
-            direct = spline_sum(sp["ells"], nodes, K["xip"][ti], K2[tj], lmax) / fc.fsky
+            direct = spline_sum(
+                sp["ells"],
+                nodes,
+                K["xip"][ti],
+                K2[tj],
+                lmax,
+            ) / fc.fsky
             if ti == tj and sgn > 0:
                 direct += 4.0 * N**2 / (8 * np.pi**2 * (xe[ti] - xe[ti + 1])) / fc.fsky
             el = cov[lay["index"][op][ti], lay["index"][o2][tj]]
             rel = abs(el / direct - 1.0)
-            print(f"\nxi+ x {'xi+' if sgn > 0 else 'xi-'} (s{j}s{j}, bins {ti},{tj}): "
-                  f"assembled {el:.10e}, direct {direct:.10e}, rel {rel:.1e}")
+            print(
+                f"\nxi+ x {'xi+' if sgn > 0 else 'xi-'} (s{j}s{j}, bins {ti},{tj}): "
+                f"assembled {el:.10e}, direct {direct:.10e}, rel {rel:.1e}",
+            )
             assert rel < TOL_BRUTE
     ti, tj = 3, 11
     # interpolating the spectrum instead of the product: an accuracy statement
-    l = np.arange(1, lmax, dtype=float)
+    l = np.arange(
+        1,
+        lmax,
+        dtype=float,
+    )
     Sl = CubicSpline(np.log(sp["ells"]), S)(np.log(l))
-    alt = np.sum(K["xip"][ti, 1:] * K["xip"][tj, 1:] * (2 * Sl**2 + 4 * Sl * N)
-                 / (2 * l + 1)) / fc.fsky
+    alt = np.sum(
+        K["xip"][ti, 1:] * K["xip"][tj, 1:] * (2 * Sl**2 + 4 * Sl * N)
+                 / (2 * l + 1),
+    ) / fc.fsky
     el = cov[lay["index"][op][ti], lay["index"][op][tj]]
     print(f"spline of C_l instead of the product: rel {abs(el / alt - 1):.1e}")
     assert abs(el / alt - 1.0) < 1e-3
 
 
-def test_bruteforce_gs_cs(setup, cov_signal):
+def test_bruteforce_gs_cs(
+    setup,  # the module fixture
+    cov_signal,  # the fixture (object, matrix) of the signal mode
+):
     """Cov(gamma_t[g1 s2](theta_i), Sigma[c(1,A=1) s2](theta_j)) =
     B_1(theta_j) sum_k T_jk sum_l Pg_i Pg_k [C_gc (C_ss + N_s) + C_gs C_sc]/((2l+1) f_sky)
     (the cluster leg never meets its own shot noise here, so it always
@@ -555,23 +756,56 @@ def test_bruteforce_gs_cs(setup, cov_signal):
     ref, lay = setup["ref"], fc.layout
     sp, lmax = ref.spectra(), setup["settings"]["lmax"]
     K = kernels(ref.edges, lmax)
-    g, j, i, A = 1, 2, 1, 1
+    (
+        g,
+        j,
+        i,
+        A,
+    ) = (
+        1,
+        2,
+        1,
+        1,
+    )
     Ns = fc.sigma_e**2 / fc.n_src[j]
     nodes = (sp["C_cg"][i, A, g] * (sp["C_ss"][j, j] + Ns)
              + sp["C_gs"][g, j] * sp["C_cs"][i, A, j])
     ti, tj = 7, 9
-    gam = np.array([spline_sum(sp["ells"], nodes, K["gt"][ti], K["gt"][k], lmax)
-                    for k in range(fc.nt)]) / fc.fsky
+    gam = np.array(
+        [spline_sum(
+            sp["ells"],
+            nodes,
+            K["gt"][ti],
+            K["gt"][k],
+            lmax,
+        )
+                    for k in range(fc.nt)],
+    ) / fc.fsky
     direct = fc.B[i, tj] * (1.0 + fc.m[j]) * (ref.T[tj] @ gam) * (1.0 + fc.m[j])
-    o1 = obs_index(lay, "gs", (g, j))
-    o2 = obs_index(lay, "cs", (i, j, A))
+    o1 = obs_index(
+        lay,
+        "gs",
+        (g, j),
+    )
+    o2 = obs_index(
+        lay,
+        "cs",
+        (
+            i,
+            j,
+            A,
+        ),
+    )
     el = cov[lay["index"][o1][ti], lay["index"][o2][tj]]
     rel = abs(el / direct - 1.0)
     print(f"\ngs x cs element: assembled {el:.10e}, direct {direct:.10e}, rel {rel:.1e}")
     assert rel < TOL_BRUTE
 
 
-def test_bruteforce_cc_selection(setup, cov_signal):
+def test_bruteforce_cc_selection(
+    setup,  # the module fixture
+    cov_signal,  # the fixture (object, matrix) of the signal mode
+):
     """w_cc(i, A, A) auto: 2 (B_i(t) B_i(t') C + N)^2 per l (signal mode);
     the 2 N^2 piece is the all-l value (zero off the diagonal).
 
@@ -590,18 +824,40 @@ def test_bruteforce_cc_selection(setup, cov_signal):
     S = sp["C_cc"][i, A, i, A]
     N = fc.Omega_s / fc.N[i, A]
     xe = np.cos(ref.edges)
-    o = obs_index(lay, "cc", (i, A, A))
+    o = obs_index(
+        lay,
+        "cc",
+        (
+            i,
+            A,
+            A,
+        ),
+    )
     for ti, tj in ((12, 15), (12, 12)):
         bi, bj = fc.B[i, ti], fc.B[i, tj]
-        direct = (2 * bi**2 * bj**2 * spline_sum(sp["ells"], S**2, K["w"][ti], K["w"][tj], lmax)
-                  + 4 * bi * bj * N * spline_sum(sp["ells"], S, K["w"][ti], K["w"][tj], lmax)
+        direct = (2 * bi**2 * bj**2 * spline_sum(
+            sp["ells"],
+            S**2,
+            K["w"][ti],
+            K["w"][tj],
+            lmax,
+        )
+                  + 4 * bi * bj * N * spline_sum(
+                      sp["ells"],
+                      S,
+                      K["w"][ti],
+                      K["w"][tj],
+                      lmax,
+                  )
                   ) / fc.fsky
         if ti == tj:
             direct += 2 * N**2 / (8 * np.pi**2 * (xe[ti] - xe[ti + 1])) / fc.fsky
         el = cov[lay["index"][o][ti], lay["index"][o][tj]]
         rel = abs(el / direct - 1.0)
-        print(f"\ncc auto element with selection (bins {ti},{tj}): assembled {el:.10e}, "
-              f"direct {direct:.10e}, rel {rel:.1e}")
+        print(
+            f"\ncc auto element with selection (bins {ti},{tj}): assembled {el:.10e}, "
+            f"direct {direct:.10e}, rel {rel:.1e}",
+        )
         assert rel < TOL_BRUTE
 
 
@@ -621,20 +877,41 @@ def test_pure_noise_is_pair_count_variance(setup):
       setup = the module fixture.
     """
     ref = setup["ref"]
-    zero = {k: (np.zeros_like(v) if k.startswith("C_") else v) for k, v in ref.spectra().items()}
-    fc = make_fc(setup, "signal", spectra=zero)
-    c2 = fc.twopoint(setup["M"]).reshape(len(fc.layout["obs"]), fc.nt,
-                                         len(fc.layout["obs"]), fc.nt)
+    zero = {k: (np.zeros_like(v) if k.startswith("C_") else v)
+        for k, v in ref.spectra().items()}
+    fc = make_fc(
+        setup,
+        "signal",
+        spectra=zero,
+    )
+    c2 = fc.twopoint(setup["M"]).reshape(
+        len(fc.layout["obs"]),
+        fc.nt,
+        len(fc.layout["obs"]),
+        fc.nt,
+    )
     xe = np.cos(ref.edges)
     Dx = xe[:-1] - xe[1:]
     Om = fc.Omega_s
     se2 = fc.sigma_e**2
     Nc = fc.N / Om
     worst = 0.0
-    for o, (block, legs, kind, lab) in enumerate(fc.layout["obs"]):
+    for o, (
+        block,
+        legs,
+        kind,
+        lab,
+    ) in enumerate(fc.layout["obs"]):
         if block == "ss":
-            _, i, j = lab
-            v = se2**2 / (fc.n_src[i] * fc.n_src[j] * Om * np.pi * Dx) * (2 if i == j else 1)
+            (
+                _,
+                i,
+                j,
+            ) = lab
+            v = (
+                se2**2 / (fc.n_src[i] * fc.n_src[j] * Om * np.pi * Dx)
+                    * (2 if i == j else 1)
+            )
         elif block == "gs":
             k, j = lab
             v = se2 / (fc.n_lens[k] * fc.n_src[j] * Om * 2 * np.pi * Dx)
@@ -642,13 +919,25 @@ def test_pure_noise_is_pair_count_variance(setup):
             (k,) = lab
             v = 1 / (fc.n_lens[k] ** 2 * Om * np.pi * Dx)
         elif block == "cg":
-            i, g, A = lab
+            (
+                i,
+                g,
+                A,
+            ) = lab
             v = 1 / (Nc[i, A] * fc.n_lens[g] * Om * 2 * np.pi * Dx)
         elif block == "cc":
-            i, A, B = lab
+            (
+                i,
+                A,
+                B,
+            ) = lab
             v = 1 / (Nc[i, A] * Nc[i, B] * Om * (np.pi if A == B else 2 * np.pi) * Dx)
         else:
-            i, j, A = lab
+            (
+                i,
+                j,
+                A,
+            ) = lab
             v0 = se2 / (Nc[i, A] * fc.n_src[j] * Om * 2 * np.pi * Dx)
             expect = ref.T @ np.diag(v0) @ ref.T.T
             got = c2[o, :, o, :]
@@ -663,7 +952,11 @@ def test_pure_noise_is_pair_count_variance(setup):
 # ----------------------------------------------------------------------
 # selection modes
 # ----------------------------------------------------------------------
-def test_selection_modes(setup, cov_signal, cov_none):
+def test_selection_modes(
+    setup,  # the module fixture
+    cov_signal,  # the fixture (object, matrix) of the signal mode
+    cov_none,  # the fixture (object, matrix) of the none mode
+):
     """The three selection modes obey their defining relations.
 
     "jacobian" equals R C_none R with R the diagonal of the whole model
@@ -698,16 +991,25 @@ def test_selection_modes(setup, cov_signal, cov_none):
     ok = scaled(cj) > 0
     assert np.max(np.abs(cj - D[:, None] * cn * D[None, :])[ok] / scaled(cj)[ok]) < 1e-13
     # signal with B = 1 is the selection-free covariance
-    fc1 = make_fc(setup, "signal", selection=np.ones_like(fcs.B))
+    fc1 = make_fc(
+        setup,
+        "signal",
+        selection=np.ones_like(fcs.B),
+    )
     c1 = fc1.full(setup["M"])
     ok = scaled(cn) > 0
     assert np.max(np.abs(c1 - cn)[ok] / scaled(cn)[ok]) < 1e-13
     # the signal mode sits between none and jacobian on the cluster diagonals
     dg = np.diag(cs)
-    assert np.all(dg <= np.diag(cj) * (1 + 1e-12)) and np.all(dg >= np.diag(cn) * (1 - 1e-12))
+    assert np.all(dg <= np.diag(cj) * (1 + 1e-12)) and np.all(
+        dg >= np.diag(cn) * (1 - 1e-12),
+    )
 
 
-def test_full_covariance_wrapper(setup, cov_signal):
+def test_full_covariance_wrapper(
+    setup,  # the module fixture
+    cov_signal,  # the fixture (object, matrix) of the signal mode
+):
     """full_covariance(ref) = the class assembled here.
 
     The convenience function used by scripts/make_synthetic_data.py must
@@ -718,7 +1020,11 @@ def test_full_covariance_wrapper(setup, cov_signal):
       cov_signal = the fixture (object, matrix) of the signal mode.
     """
     fc, cov = cov_signal
-    c2, info = full_covariance(setup["ref"], "signal", cg_lens_bins=setup["ds"]["cg_lens_bins"],
-                               M=setup["M"])
+    c2, info = full_covariance(
+        setup["ref"],
+        "signal",
+        cg_lens_bins=setup["ds"]["cg_lens_bins"],
+        M=setup["M"],
+    )
     ok = scaled(cov) > 0
     assert np.max(np.abs(c2 - cov)[ok] / scaled(cov)[ok]) < 1e-13

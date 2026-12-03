@@ -61,7 +61,11 @@ EDGE_EPS = 1e-9          # half-gap of the node pair at an n(z) support end
 ONEPLUSZ0_IA = 1.62      # nuisance.oneplusz0_ia (IA_REDSHIFT_EVOLUTION)
 
 
-def default_ells(lmax=75000, l_exact=30, n_per_decade=40):
+def default_ells(
+    lmax=75000,  # last node (default 75000, the LMAX of the projections)
+    l_exact=30,  # first log-spaced node (default 30)
+    n_per_decade=40,  # logarithmic multipole nodes per decade
+):
     """Integer l = 1..l_exact-1, then log-spaced nodes up to lmax.
 
     The spectra are computed on these nodes and splined in ln l onto
@@ -81,8 +85,20 @@ def default_ells(lmax=75000, l_exact=30, n_per_decade=40):
       DEFAULT_SETTINGS).
     """
     n = int(np.ceil(n_per_decade * np.log10(lmax / l_exact))) + 1
-    return np.concatenate([np.arange(1, l_exact, dtype=float),
-                           np.logspace(np.log10(l_exact), np.log10(lmax), n)])
+    return np.concatenate(
+        [
+            np.arange(
+                1,
+                l_exact,
+                dtype=float,
+            ),
+            np.logspace(
+                np.log10(l_exact),
+                np.log10(lmax),
+                n,
+            ),
+        ],
+    )
 
 
 def ell_prefactors(ells):
@@ -100,7 +116,11 @@ def ell_prefactors(ells):
     """
     e1 = ells * (ells + 1.0) / (ells + 0.5) ** 2
     t = (ells - 1.0) * ells * (ells + 1.0) * (ells + 2.0)
-    e2 = np.where(t > 0, np.sqrt(np.maximum(t, 0.0)) / (ells + 0.5) ** 2, 0.0)
+    e2 = np.where(
+        t > 0,
+        np.sqrt(np.maximum(t, 0.0)) / (ells + 0.5) ** 2,
+        0.0,
+    )
     return e1, e2
 
 
@@ -117,7 +137,14 @@ class NodeSet:
           spectrum is the sum over the nodes of L_X L_Y F (dimensionless).
     """
 
-    def __init__(self, cosmo, breaks, max_width, order, ells):
+    def __init__(
+        self,
+        cosmo,  # ref_cosmology.Cosmology
+        breaks,  # z break points of the quadrature (ref_cluster.gl_panels)
+        max_width,  # largest z panel width
+        order,  # Gauss-Legendre nodes per panel
+        ells,  # multipoles, numpy array (nl,)
+    ):
         """Build the nodes and read the background and P_NL on them.
 
         Arguments:
@@ -127,7 +154,11 @@ class NodeSet:
           order = Gauss-Legendre nodes per panel.
           ells = multipoles, numpy array (nl,).
         """
-        self.z, self.w = gl_panels(breaks, max_width, order)
+        self.z, self.w = gl_panels(
+            breaks,
+            max_width,
+            order,
+        )
         self.chi = cosmo.chi(self.z)
         self.E = cosmo.E(self.z)
         self.dchidz = COVERH0 / self.E
@@ -150,10 +181,26 @@ class LimberModel:
     cluster spectra; far: gg, gs and ss) and summed in compute().
     """
 
-    def __init__(self, cosmo, cluster, nz_src, nz_lens, nuis, kernel_mode=0,
-                 ells=None, lens_bins=None, z_panel=0.01, z_panel_far=0.02, order=8,
-                 mag_ell_prefactor=True, spin2_prefactor=True, C_c=-2.0,
-                 include_1h=True, dz_fine=2e-4, source_g_zmax=None):
+    def __init__(
+        self,
+        cosmo,  # ref_cosmology.Cosmology
+        cluster,  # ref_cluster.ClusterModel
+        nz_src,  # source redshift distributions by bin
+        nz_lens,  # lens redshift distributions by bin
+        nuis,  # source and lens nuisance parameter dictionary
+        kernel_mode=0,  # cluster radial kernel: 0 for volume, 1 for abundance
+        ells=None,  # node multipoles (None: default_ells())
+        lens_bins=None,  # lens-bin indices in the redshift distribution file
+        z_panel=0.01,  # largest z panel of the near node set (default 0.01)
+        z_panel_far=0.02,  # largest z panel of the far node set (default 0.02)
+        order=8,  # Gauss-Legendre nodes per panel (default 8)
+        mag_ell_prefactor=True,  # apply the multipole prefactor to magnification terms
+        spin2_prefactor=True,  # True: e2(l) on the shear legs; False: 1
+        C_c=-2.0,  # cluster magnification coefficient
+        include_1h=True,  # True: the one-halo term enters C_cs
+        dz_fine=2e-4,  # redshift spacing of the fine source and lens grids
+        source_g_zmax=None,  # optional upper redshift cutoff in the lensing efficiency
+    ):
         """Store the inputs and build the two node sets.
 
         Arguments:
@@ -191,7 +238,9 @@ class LimberModel:
         self.nuis = nuis
         self.kernel_mode = kernel_mode
         self.ells = default_ells() if ells is None else np.asarray(ells, dtype=float)
-        self.lens_bins = list(range(cluster.nzc)) if lens_bins is None else list(lens_bins)
+        self.lens_bins = list(range(cluster.nzc)) if lens_bins is None else list(
+            lens_bins,
+        )
         self.C_c = C_c
         self.include_1h = include_1h
         e1, e2 = ell_prefactors(self.ells)
@@ -209,15 +258,33 @@ class LimberModel:
         cl_breaks = [1e-4, zc_top]
         for i in range(cluster.nzc):
             cl_breaks += cluster.breaks(i)
-        self.near = NodeSet(cosmo, cl_breaks, z_panel, order, self.ells)
+        self.near = NodeSet(
+            cosmo,
+            cl_breaks,
+            z_panel,
+            order,
+            self.ells,
+        )
         # far: wider panels up to z_top for gg, gs and ss (and the top of
         # the fine grids of _fine). A positive photo-z shift moves an n(z)
         # up by dz; the extra 0.1 on the lens side extends the range above
         # the shifted lens support (the reason for the value is not
         # documented).
-        z_top = max(nz_src.z_nodes[-1] + max(0.0, max(nuis["source_dz"])),
-                    nz_lens.z_nodes[-1] + max(0.0, max(nuis["lens_dz"])) + 0.1)
-        self.far = NodeSet(cosmo, [1e-4, zc_top, z_top], z_panel_far, order, self.ells)
+        z_top = max(
+            nz_src.z_nodes[-1] + max(0.0, max(nuis["source_dz"])),
+            nz_lens.z_nodes[-1] + max(0.0, max(nuis["lens_dz"])) + 0.1,
+        )
+        self.far = NodeSet(
+            cosmo,
+            [
+                1e-4,
+                zc_top,
+                z_top,
+            ],
+            z_panel_far,
+            order,
+            self.ells,
+        )
         self.z_top = z_top
 
     # ------------------------------------------------------------------
@@ -239,7 +306,11 @@ class LimberModel:
           (zf, chif): the grid 0, dz_fine, 2 dz_fine, ... up to z_top plus
           the node pairs, sorted, and chi(zf) in Mpc/h.
         """
-        zf = np.arange(0.0, self.z_top + self.dz_fine, self.dz_fine)
+        zf = np.arange(
+            0.0,
+            self.z_top + self.dz_fine,
+            self.dz_fine,
+        )
         if len(edges):
             # one node pair straddling every support end (a list of pairs,
             # flattened by np.concatenate); pairs at z <= 0 are dropped,
@@ -273,22 +344,44 @@ class LimberModel:
         for s in range(self.nz_src.nbin):
             dz = nu["source_dz"][s]
             zf, chif = self._fine(self.nz_src.support(s, shift=dz))
-            nf = self.nz_src(zf, s, shift=dz)
+            nf = self.nz_src(
+                zf,
+                s,
+                shift=dz,
+            )
             if self.source_g_zmax is not None:
                 # Diagnostic only: the lensing efficiency ignores the
                 # sources above source_g_zmax. The "diagnostic" variant of
                 # tests/validation/compare_reference.py sets it to the
                 # upper edge of the unshifted source n(z) file, to measure
                 # an integral that stops at that edge.
-                nf = np.where(zf <= self.source_g_zmax, nf, 0.0)
-            g = lensing_efficiency(ns.z, ns.chi, zf, nf, chif)
+                nf = np.where(
+                    zf <= self.source_g_zmax,
+                    nf,
+                    0.0,
+                )
+            g = lensing_efficiency(
+                ns.z,
+                ns.chi,
+                zf,
+                nf,
+                chif,
+            )
             Wk.append(pref * g)
-            Ws.append(self.nz_src(ns.z, s, shift=dz) * ns.E / COVERH0)
+            Ws.append(self.nz_src(
+                ns.z,
+                s,
+                shift=dz,
+            ) * ns.E / COVERH0)
         # dict.get(key, default): 0 when nuis carries no IA entries
         A1 = nu.get("IA_A1", 0.0)
         eta = nu.get("IA_eta1", 0.0)
         C1 = A1 * ((1.0 + ns.z) / ONEPLUSZ0_IA) ** eta * Om * C1RHOCRIT / ns.D
-        return np.array(Wk), np.array(Ws), C1
+        return (
+            np.array(Wk),
+            np.array(Ws),
+            C1,
+        )
 
     def lens_kernels(self, ns):
         """W_g (g, n) and W_mag,g (g, n) for the lens bins in use.
@@ -312,10 +405,30 @@ class LimberModel:
             dz = nu["lens_dz"][g]
             # stretch of lens bin g (1 when nuis has no "lens_stretch")
             st = nu.get("lens_stretch", [1.0] * self.nz_lens.nbin)[g]
-            zf, chif = self._fine(self.nz_lens.support(g, shift=dz, stretch=st))
-            nf = self.nz_lens(zf, g, shift=dz, stretch=st)
-            Wm.append(pref * lensing_efficiency(ns.z, ns.chi, zf, nf, chif))
-            Wg.append(self.nz_lens(ns.z, g, shift=dz, stretch=st) * ns.E / COVERH0)
+            zf, chif = self._fine(self.nz_lens.support(
+                g,
+                shift=dz,
+                stretch=st,
+            ))
+            nf = self.nz_lens(
+                zf,
+                g,
+                shift=dz,
+                stretch=st,
+            )
+            Wm.append(pref * lensing_efficiency(
+                ns.z,
+                ns.chi,
+                zf,
+                nf,
+                chif,
+            ))
+            Wg.append(self.nz_lens(
+                ns.z,
+                g,
+                shift=dz,
+                stretch=st,
+            ) * ns.E / COVERH0)
         return np.array(Wg), np.array(Wm)
 
     def cluster_kernels(self, ns):
@@ -338,16 +451,40 @@ class LimberModel:
         norms = cl.kernel_norms(self.kernel_mode)
         n, b = cl.n_b(ns.z)
         pref = 1.5 * cosmo.Omega_m / COVERH0**2 * ns.chi * (1.0 + ns.z)
-        Wc = np.zeros((cl.nzc, cl.nA, ns.z.size))
+        Wc = np.zeros((
+            cl.nzc,
+            cl.nA,
+            ns.z.size,
+        ))
         Wm = np.zeros_like(Wc)
         for i in range(cl.nzc):
-            q = cl.q(ns.z, i, self.kernel_mode, norms, nb=(n, b))
+            q = cl.q(
+                ns.z,
+                i,
+                self.kernel_mode,
+                norms,
+                nb=(n, b),
+            )
             Wc[i] = q * (ns.E / COVERH0)[None, :]
-            Wm[i] = pref[None, :] * cl.magnification_efficiency(ns.z, i, self.kernel_mode, norms)
+            Wm[i] = pref[None, :] * cl.magnification_efficiency(
+                ns.z,
+                i,
+                self.kernel_mode,
+                norms,
+            )
         self.norms = norms
-        return Wc, Wm, b, n
+        return (
+            Wc,
+            Wm,
+            b,
+            n,
+        )
 
-    def p1h_on_nodes(self, ns, Wc):
+    def p1h_on_nodes(
+        self,
+        ns,  # line-of-sight integration nodes and their wavenumber grid
+        Wc,  # cluster kernels of cluster_kernels, (nzc, nA, nn)
+    ):
         """P^1h_A(k_ln, z_n) (A, l, n); zero where no cluster kernel lives.
 
         The one-halo term enters C_cs multiplied by W_c, so it is computed
@@ -360,7 +497,11 @@ class LimberModel:
         Returns:
           numpy array of shape (nA, nl, nn) in (Mpc/h)^3.
         """
-        P1 = np.zeros((self.cl.nA, self.ells.size, ns.z.size))
+        P1 = np.zeros((
+            self.cl.nA,
+            self.ells.size,
+            ns.z.size,
+        ))
         # indices of the nodes where any W_c[i, A] > 0 (np.any over the
         # axes i and A)
         live = np.where(np.any(Wc > 0, axis=(0, 1)))[0]
@@ -395,8 +536,17 @@ class LimberModel:
         ns = self.near
         # e1 as a column (nl, 1), to multiply legs of shape (.., nl, nn)
         e1 = self.e1[:, None]
-        Wc, Wmc, b, nA = self.cluster_kernels(ns)
-        Wk, Wsrc, C1 = self.source_kernels(ns)
+        (
+            Wc,
+            Wmc,
+            b,
+            nA,
+        ) = self.cluster_kernels(ns)
+        (
+            Wk,
+            Wsrc,
+            C1,
+        ) = self.source_kernels(ns)
         Wg, Wmg = self.lens_kernels(ns)
         bg = np.array([self.nuis["lens_b1"][g] for g in self.lens_bins])
         bm = np.array([self.nuis["lens_bmag"][g] for g in self.lens_bins])
@@ -408,7 +558,10 @@ class LimberModel:
         Lc = (b[None, :, None, :] * Wc[:, :, None, :]
               + self.C_c * e1[None, None] * Wmc[:, :, None, :])          # (i, A, l, n)
         Ls = Wk - Wsrc * C1[None, :]                                      # (s, n)
-        Lg = bg[:, None, None] * Wg[:, None, :] + bm[:, None, None] * e1[None] * Wmg[:, None, :]
+        Lg = (
+            bg[:, None, None] * Wg[:, None, :] + bm[:, None, None]
+                * e1[None] * Wmg[:, None, :]
+        )
 
         F = ns.F
         out = {"ells": self.ells}
@@ -417,15 +570,34 @@ class LimberModel:
         # C_cc[i,a,j,b,l] = sum_n Lc[i,a,l,n] Lc[j,b,l,n] F[l,n], the sum
         # over the z nodes n. optimize=True lets numpy choose the order of
         # the pairwise contractions.
-        out["C_cc"] = np.einsum("ialn,jbln,ln->iajbl", Lc, Lc, F, optimize=True)
+        out["C_cc"] = np.einsum(
+            "ialn,jbln,ln->iajbl",
+            Lc,
+            Lc,
+            F,
+            optimize=True,
+        )
         # two-halo: C_cs[i,a,s,l] = sum_n Lc[i,a,l,n] Ls[s,n] F[l,n]
-        cs2h = np.einsum("ialn,sn,ln->iasl", Lc, Ls, F, optimize=True)
+        cs2h = np.einsum(
+            "ialn,sn,ln->iasl",
+            Lc,
+            Ls,
+            F,
+            optimize=True,
+        )
         if self.include_1h:
             P1 = self.p1h_on_nodes(ns, Wc)
             # one-halo: W_c W_kappa P^1h with the Limber measure
             # w dchi/dz/chi^2 (no P_NL); no bias, magnification or IA
             meas = ns.w * ns.dchidz / ns.chi**2
-            cs1h = np.einsum("ian,sn,aln,n->iasl", Wc, Wk, P1, meas, optimize=True)
+            cs1h = np.einsum(
+                "ian,sn,aln,n->iasl",
+                Wc,
+                Wk,
+                P1,
+                meas,
+                optimize=True,
+            )
         else:
             P1 = None
             cs1h = np.zeros_like(cs2h)
@@ -434,23 +606,61 @@ class LimberModel:
         out["C_cs"] = (cs2h + cs1h) * self.e2[None, None, None, :]
         out["C_cs_1h"] = cs1h * self.e2[None, None, None, :]
         # C_cg[i,a,g,l] = sum_n Lc[i,a,l,n] Lg[g,l,n] F[l,n]
-        out["C_cg"] = np.einsum("ialn,gln,ln->iagl", Lc, Lg, F, optimize=True)
+        out["C_cg"] = np.einsum(
+            "ialn,gln,ln->iagl",
+            Lc,
+            Lg,
+            F,
+            optimize=True,
+        )
 
         # node-level diagnostics
-        self.nodes = dict(z=ns.z, Wc=Wc, Wmag_c=Wmc, b_A=b, n_A=nA, Wkappa=Wk, Wsrc=Wsrc,
-                          Wg=Wg, Wmag_g=Wmg, C1=C1)
+        self.nodes = dict(
+            z=ns.z,
+            Wc=Wc,
+            Wmag_c=Wmc,
+            b_A=b,
+            n_A=nA,
+            Wkappa=Wk,
+            Wsrc=Wsrc,
+            Wg=Wg,
+            Wmag_g=Wmg,
+            C1=C1,
+        )
         # gg, gs and ss on the far node set; C_gs carries e2 once (one
         # shear leg), C_ss e2^2 (two)
         if with_cov_spectra:
             fs = self.far
-            Wk_f, Ws_f, C1_f = self.source_kernels(fs)
+            (
+                Wk_f,
+                Ws_f,
+                C1_f,
+            ) = self.source_kernels(fs)
             Wg_f, Wmg_f = self.lens_kernels(fs)
             Ls_f = Wk_f - Ws_f * C1_f[None, :]
             Lg_f = (bg[:, None, None] * Wg_f[:, None, :]
                     + bm[:, None, None] * e1[None] * Wmg_f[:, None, :])
-            out["C_gg"] = np.einsum("gln,hln,ln->ghl", Lg_f, Lg_f, fs.F, optimize=True)
-            out["C_gs"] = (np.einsum("gln,sn,ln->gsl", Lg_f, Ls_f, fs.F, optimize=True)
+            out["C_gg"] = np.einsum(
+                "gln,hln,ln->ghl",
+                Lg_f,
+                Lg_f,
+                fs.F,
+                optimize=True,
+            )
+            out["C_gs"] = (np.einsum(
+                "gln,sn,ln->gsl",
+                Lg_f,
+                Ls_f,
+                fs.F,
+                optimize=True,
+            )
                            * self.e2[None, None, :])
-            out["C_ss"] = (np.einsum("sn,tn,ln->stl", Ls_f, Ls_f, fs.F, optimize=True)
+            out["C_ss"] = (np.einsum(
+                "sn,tn,ln->stl",
+                Ls_f,
+                Ls_f,
+                fs.F,
+                optimize=True,
+            )
                            * (self.e2**2)[None, None, :])
         return out

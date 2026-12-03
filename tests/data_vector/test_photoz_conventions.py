@@ -124,11 +124,31 @@ REFERENCE_KEY = "example3_nla"
 # default first and last (the round trip), and between them one
 # alternative per row, each changing one key from the default
 SETTINGS = (
-    ("cspline/Z_LOW (default)", 0, 0),
-    ("linear", 1, 0),
-    ("steffen", 2, 0),
-    ("Z_MID", 0, 1),
-    ("default again (round trip)", 0, 0),
+    (
+        "cspline/Z_LOW (default)",
+        0,
+        0,
+    ),
+    (
+        "linear",
+        1,
+        0,
+    ),
+    (
+        "steffen",
+        2,
+        0,
+    ),
+    (
+        "Z_MID",
+        0,
+        1,
+    ),
+    (
+        "default again (round trip)",
+        0,
+        0,
+    ),
 )
 
 # Each alternative must change the data vector: a dead flag or a stale
@@ -138,7 +158,11 @@ SETTINGS = (
 # source n(z) file, covariance and mask (3.1e-4 linear, 1.6e-5 Steffen,
 # 0.30 Z_MID; its tests/data_vector/README.md), so only a change of a
 # delta chi2 by more than that factor can trip them.
-DCHI2_FLOORS = {"linear": 1.0e-8, "steffen": 1.0e-8, "Z_MID": 1.0e-2}
+DCHI2_FLOORS = {
+    "linear": 1.0e-8,
+    "steffen": 1.0e-8,
+    "Z_MID": 1.0e-2,
+}
 
 
 class TestPhotozConventions(unittest.TestCase):
@@ -231,13 +255,21 @@ class TestPhotozConventions(unittest.TestCase):
         # directory with its files, and a deletion error cannot replace
         # the test result.
         vectors_dir = tempfile.mkdtemp(prefix="photoz_conventions_")
-        self.addCleanup(shutil.rmtree, vectors_dir, ignore_errors=True)
+        self.addCleanup(
+            shutil.rmtree,
+            vectors_dir,
+            ignore_errors=True,
+        )
 
         # results maps a report tag to its (chi2, printed vector) pair;
         # icov is read once, from the first model (None = not read yet)
         results = {}
         icov = None
-        for tag, interp, zmid in SETTINGS:
+        for (
+            tag,
+            interp,
+            zmid,
+        ) in SETTINGS:
             print(f"  building model ({EXAMPLE}, NLA, {tag}) ...",
                   flush=True)
             # load_frozen_info returns the frozen configuration as a
@@ -266,7 +298,11 @@ class TestPhotozConventions(unittest.TestCase):
             # build_point returns the frozen point after checking that
             # it names exactly the parameters the model samples
             model = u.make_model(info)
-            point = u.build_point(model, EXAMPLE, tatt=False)
+            point = u.build_point(
+                model,
+                EXAMPLE,
+                tatt=False,
+            )
             chi2 = u.evaluate_chi2(model, point)
             # a missing file means the likelihood did not print: stop
             # with its path rather than fail inside the loader
@@ -287,29 +323,40 @@ class TestPhotozConventions(unittest.TestCase):
         chi2_default, dv_default = results[SETTINGS[0][0]]
 
         print(f"\n  chi2 report ({EXAMPLE}, NLA):")
-        print(f"    default: chi2 = {chi2_default:.6f} "
-              f"(frozen reference {self.reference[REFERENCE_KEY]:.6f})")
+        print(
+            f"    default: chi2 = {chi2_default:.6f} "
+            f"(frozen reference {self.reference[REFERENCE_KEY]:.6f})",
+        )
         # the three alternatives: @ is the matrix product, so
         # delta @ icov @ delta = delta^T C^-1 delta, one number; {tag:8s}
         # pads the tag to 8 characters, and :.6e prints six decimals in
         # exponent notation
-        for tag in ("linear", "steffen", "Z_MID"):
+        for tag in (
+            "linear",
+            "steffen",
+            "Z_MID",
+        ):
             chi2, dv = results[tag]
             delta = dv - dv_default
             dchi2 = float(delta @ icov @ delta)
-            print(f"    {tag:8s}: chi2 = {chi2:.6f}, "
-                  f"delta^T C^-1 delta vs default = {dchi2:.6e}")
+            print(
+                f"    {tag:8s}: chi2 = {chi2:.6f}, "
+                f"delta^T C^-1 delta vs default = {dchi2:.6e}",
+            )
             self.assertGreater(
-                dchi2, DCHI2_FLOORS[tag],
+                dchi2,
+                DCHI2_FLOORS[tag],
                 f"{tag}: the flag change was not seen by the n(z) "
-                "cache (delta chi2 at or below the dead-flag floor)")
+                "cache (delta chi2 at or below the dead-flag floor)",
+            )
 
         # the default evaluation passes the same check as the
         # frozen-reference tests (test 5 of test_example3.py):
         # |chi2 - reference| < CHI2_TOLERANCE = 0.2
         self.assertLess(
             abs(chi2_default - self.reference[REFERENCE_KEY]),
-            u.CHI2_TOLERANCE)
+            u.CHI2_TOLERANCE,
+        )
 
         # round trip: after the three alternatives, the default settings
         # must reproduce the first printed vector entry for entry
@@ -322,7 +369,8 @@ class TestPhotozConventions(unittest.TestCase):
             np.array_equal(dv_return, dv_default),
             "returning to the default settings did not reproduce the "
             "default data vector bit for bit; the n(z) cache did not "
-            "rebuild cleanly on the way back")
+            "rebuild cleanly on the way back",
+        )
 
 
 # __name__ is "__main__" only when this file runs as a script: the

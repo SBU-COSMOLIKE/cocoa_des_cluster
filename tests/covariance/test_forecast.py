@@ -55,6 +55,8 @@ def test_forecast_adapter(tmp_path):
     # (400 + 480 + 120), and the Fourier vector one spectrum per
     # pair in 15 bands ((10 + 24 + 6) x 15).
     check_project_forecast(
-        interface=ci, survey=survey, expected_sizes=(1000, 600),
+        interface=ci,
+        survey=survey,
+        expected_sizes=(1000, 600),
         directory=tmp_path,
     )

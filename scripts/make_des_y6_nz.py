@@ -61,7 +61,10 @@ LIGHTHOUSE_Y6 = ("/Users/vivianmiranda/data/COCOA/september2026/test/"
                  "lighthouse/analysis/des_y6_code_comparison")
 
 
-def read_nz(path, ntomo):
+def read_nz(
+    path,  # path to the redshift table, one column per bin
+    ntomo,  # the number of bin columns the file must have
+):
   """Read one n(z) table and check its shape and its z grid.
 
   Arguments:
@@ -83,7 +86,12 @@ def read_nz(path, ntomo):
                      f"found {table.shape[1]}")
   z = table[:, 0]
   dz = np.diff(z)
-  if not (np.all(dz > 0) and np.allclose(dz, dz[0], rtol=1e-8, atol=1e-12)):
+  if not (np.all(dz > 0) and np.allclose(
+      dz,
+      dz[0],
+      rtol=1e-8,
+      atol=1e-12,
+  )):
     raise SystemExit(f"{path}: z column is not uniform and increasing")
   return table
 
@@ -105,11 +113,22 @@ def clean(table):
   nneg = int(np.sum(nz < 0))
   most_negative = float(nz.min()) if nneg > 0 else 0.0
   cleaned = table.copy()
-  cleaned[:, 1:] = np.clip(nz, 0.0, None)
-  return cleaned, nneg, most_negative
+  cleaned[:, 1:] = np.clip(
+      nz,
+      0.0,
+      None,
+  )
+  return (
+      cleaned,
+      nneg,
+      most_negative,
+  )
 
 
-def bin_means(table, zmid_convention):
+def bin_means(
+    table,  # n(z) table with a uniform z column, then one column per bin
+    zmid_convention,  # redshift coordinate: 0 for the lower edge, 1 for the midpoint
+):
   """Mean redshift of each bin under the chosen reading of the z column.
 
   Arguments:
@@ -130,7 +149,11 @@ def bin_means(table, zmid_convention):
   return (nz * node[:, None]).sum(axis=0) / nz.sum(axis=0)
 
 
-def write_nz(path, table, header_lines):
+def write_nz(
+    path,  # output file; an existing file is overwritten
+    table,  # n(z) table (z column, then one column per bin)
+    header_lines,  # list of strings, the '#' comment lines
+):
   """Write an n(z) table in the cosmolike text format.
 
   Each header line is written after "# "; then one row per z node, z with
@@ -180,8 +203,10 @@ def main():
   """
   # __doc__ is the module docstring; RawDescriptionHelpFormatter makes
   # --help print it with its line breaks kept
-  parser = argparse.ArgumentParser(description=__doc__,
-      formatter_class=argparse.RawDescriptionHelpFormatter)
+  parser = argparse.ArgumentParser(
+      description=__doc__,
+      formatter_class=argparse.RawDescriptionHelpFormatter,
+  )
   parser.add_argument("--lens-in", default=os.path.join(LIGHTHOUSE_Y6, "lens.nz"))
   parser.add_argument("--source-in", default=os.path.join(LIGHTHOUSE_Y6, "source.nz"))
   parser.add_argument("--outdir", default=os.path.join(PROJECT_DIR, "data"))
@@ -190,36 +215,63 @@ def main():
   # one (label, input file, number of bins, output file name) tuple per
   # sample; the for statement unpacks each tuple into four names
   samples = [
-    ("lens (MagLim)", args.lens_in, 6, "des_y6_maglim.nz"),
-    ("source", args.source_in, 4, "des_y6_source.nz"),
+      (
+          "lens (MagLim)",
+          args.lens_in,
+          6,
+          "des_y6_maglim.nz",
+      ),
+      (
+          "source",
+          args.source_in,
+          4,
+          "des_y6_source.nz",
+      ),
   ]
-  for name, path_in, ntomo, fname_out in samples:
+  for (
+      name,
+      path_in,
+      ntomo,
+      fname_out,
+  ) in samples:
     # clean returns three values, unpacked into three names
-    table, nneg, most_negative = clean(read_nz(path_in, ntomo))
+    (
+        table,
+        nneg,
+        most_negative,
+    ) = clean(read_nz(path_in, ntomo))
     means_low = bin_means(table, 0)
     means_mid = bin_means(table, 1)
     # each entry becomes one '#' line of the file; adjacent string
     # literals are joined into one string before the % formatting applies
     header = [
-      f"DES Y6-like {name} n(z), {ntomo} tomographic bins "
-      "(des_cluster synthetic analysis, arXiv 2503.13631)",
-      f"source: {path_in}",
-      "columns: z, then n(z) of bin 1 .. %d (unnormalized)" % ntomo,
-      "z column = Z_LOW (left bin edges): read with photoz_zmid_convention"
-      " = 0 (values at z + dz/2), the lighthouse reading",
-      "negative round-off entries set to zero: %d (most negative %.2e)"
+        f"DES Y6-like {name} n(z), {ntomo} tomographic bins "
+        "(des_cluster synthetic analysis, arXiv 2503.13631)",
+        f"source: {path_in}",
+        "columns: z, then n(z) of bin 1 .. %d (unnormalized)" % ntomo,
+        "z column = Z_LOW (left bin edges): read with photoz_zmid_convention"
+        " = 0 (values at z + dz/2), the lighthouse reading",
+        "negative round-off entries set to zero: %d (most negative %.2e)"
       % (nneg, most_negative),
-      "mean z per bin (Z_LOW reading): "
+        "mean z per bin (Z_LOW reading): "
       + " ".join("%.4f" % m for m in means_low),
     ]
     path_out = os.path.join(args.outdir, fname_out)
-    write_nz(path_out, table, header)
+    write_nz(
+        path_out,
+        table,
+        header,
+    )
     print(f"{name}: wrote {path_out} ({table.shape[0]} rows, {ntomo} bins)")
     print(f"  negative entries zeroed: {nneg} (most negative {most_negative:.2e})")
-    print("  mean z, Z_LOW reading (convention 0):",
-          " ".join("%.4f" % m for m in means_low))
-    print("  mean z, Z_MID reading (convention 1):",
-          " ".join("%.4f" % m for m in means_mid))
+    print(
+        "  mean z, Z_LOW reading (convention 0):",
+        " ".join("%.4f" % m for m in means_low),
+    )
+    print(
+        "  mean z, Z_MID reading (convention 1):",
+        " ".join("%.4f" % m for m in means_mid),
+    )
 
 
 if __name__ == "__main__":

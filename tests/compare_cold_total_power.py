@@ -49,7 +49,15 @@ from cobaya.model import get_model
 from cobaya.yaml import yaml_load_file, yaml_dump
 import cosmolike_des_cluster_interface as ci
 
-def eh_cold_power_ratio(k, z, omega_m, h, fraction, species, temperature=2.7255):
+def eh_cold_power_ratio(
+    k,  # wavenumbers in physical 1/Mpc (no h), 1D array
+    z,  # redshifts, 1D array
+    omega_m,  # Omega_m, total matter density today
+    h,  # H0/100
+    fraction,  # neutrino fraction of the total matter density
+    species,  # number of massive neutrino species
+    temperature=2.7255,  # CMB temperature in K
+):
     """Return (T_cb/T_cbnu)^2 from Eisenstein and Hu's mixed-DM fit.
 
     T_cb and T_cbnu are the transfer functions of the cold field (cold
@@ -111,9 +119,22 @@ def eh_cold_power_ratio(k, z, omega_m, h, fraction, species, temperature=2.7255)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=["exact", "total", "rescaled", "eh"], required=True)
+    parser.add_argument(
+        "--mode",
+        choices=[
+            "exact",
+            "total",
+            "rescaled",
+            "eh",
+        ],
+        required=True,
+    )
     parser.add_argument("--configuration", default="EXAMPLE_EVALUATE1.yaml")
-    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--output",
+        type=Path,
+        required=True,
+    )
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
@@ -137,15 +158,25 @@ if __name__ == "__main__":
         assert configuration == (output / "exact_configuration.yaml").read_text()
     (output / (args.mode + "_configuration.yaml")).write_text(configuration)
     print(f"Effective CAMB settings: {camb}", flush=True)
-    points = [fiducial, dict(fiducial, omegam=0.25), dict(fiducial, omegam=0.40)]
-    np.savetxt(output / "points.txt", [[p[k] for k in fiducial] for p in points],
-               header=" ".join(fiducial))
+    points = [
+        fiducial,
+        dict(fiducial, omegam=0.25),
+        dict(fiducial, omegam=0.40),
+    ]
+    np.savetxt(
+        output / "points.txt",
+        [[p[k] for k in fiducial] for p in points],
+        header=" ".join(fiducial),
+    )
     model = get_model(info)
     likelihood = model.likelihood[name]
     original = model.provider.get_Pk_interpolator
     cold_requests = []
 
-    def read_power(var_pair=("delta_tot", "delta_tot"), **kwargs):
+    def read_power(
+        var_pair=("delta_tot", "delta_tot"),  # requested pair of CAMB transfer variables
+        **kwargs,  # power-spectrum query options
+    ):
         # This test-only substitution intercepts the provider request,
         # not the likelihood or native implementation. It replaces the
         # provider's get_Pk_interpolator below, records every cold-power
@@ -161,7 +192,10 @@ if __name__ == "__main__":
 
     model.provider.get_Pk_interpolator = read_power
     if args.mode in ("rescaled", "eh"):
-        def rescaled_neutrino_inputs(lnPL, h):
+        def rescaled_neutrino_inputs(
+            lnPL,  # flattened log linear matter power table
+            h,  # Hubble constant in units of 100 km/s/Mpc
+        ):
             # Replace the likelihood's cold spectrum by an approximation
             # of P_mm, and keep CAMB everywhere else, so the distance
             # isolates the error of the approximation alone. rescaled:
@@ -187,10 +221,17 @@ if __name__ == "__main__":
             return omega_nu_h2, lnPL + np.log(ratio).flatten(order="F")
 
         likelihood.get_neutrino_inputs = rescaled_neutrino_inputs
-    np.savetxt(output / "blocks.txt",
-               np.column_stack((ci.compute_data_vector_cluster_starts(),
-                                ci.compute_data_vector_cluster_sizes())),
-               fmt="%d", header="start size; rows: ss gs gg cg N cc cs")
+    np.savetxt(
+        output / "blocks.txt",
+        np.column_stack(
+            (
+                ci.compute_data_vector_cluster_starts(),
+                ci.compute_data_vector_cluster_sizes(),
+            ),
+        ),
+        fmt="%d",
+        header="start size; rows: ss gs gg cg N cc cs",
+    )
     # vectors and full_vectors hold the same full-length vectors; both are
     # saved, under the names *_vectors.npy and *_full_vectors.npy
     vectors = []
@@ -215,24 +256,53 @@ if __name__ == "__main__":
         vectors.append(vector.copy())
         # Inspect the two true CAMB spectra even in the substitution run.
         # These k values are physical 1/Mpc, with no h rescaling.
-        k = np.geomspace(1e-4, 10.0, 301)
-        z = np.array([0.0, 0.5, 1.0, 2.0])
+        k = np.geomspace(
+            1e-4,
+            10.0,
+            301,
+        )
+        z = np.array([
+            0.0,
+            0.5,
+            1.0,
+            2.0,
+        ])
         cold = original(var_pair=("delta_nonu", "delta_nonu"), nonlinear=False)
         total = original(var_pair=("delta_tot", "delta_tot"), nonlinear=False)
         ratio = total.P(z, k) / cold.P(z, k) - 1.0
-        np.savetxt(output / (args.mode + f"_power_{index}.txt"),
-                   np.column_stack((k, ratio.T)), header="k_per_Mpc Pmm_over_Pcb_minus1_z0 z0p5 z1 z2")
-        fraction = model.provider.get_param("omnuh2") / (point["omegam"] * (point["H0"] / 100)**2)
+        np.savetxt(
+            output / (args.mode + f"_power_{index}.txt"),
+            np.column_stack((k, ratio.T)),
+            header="k_per_Mpc Pmm_over_Pcb_minus1_z0 z0p5 z1 z2",
+        )
+        fraction = (
+            model.provider.get_param("omnuh2")
+                / (point["omegam"] * (point["H0"] / 100)**2)
+        )
         eh_ratio = eh_cold_power_ratio(
-            k=k, z=z, omega_m=point["omegam"], h=point["H0"] / 100,
-            fraction=fraction, species=camb["num_massive_neutrinos"],
+            k=k,
+            z=z,
+            omega_m=point["omegam"],
+            h=point["H0"] / 100,
+            fraction=fraction,
+            species=camb["num_massive_neutrinos"],
             temperature=camb.get("TCMB", 2.7255),
         )
-        np.savetxt(output / (args.mode + f"_eh_power_residual_{index}.txt"),
-                   np.column_stack((k, ((1 + ratio) * eh_ratio - 1).T)),
-                   header="k_per_Mpc Pmm_times_EH_over_Pcb_minus1_z0 z0p5 z1 z2")
-        print(args.mode, index, "f_nu", fraction,
-              "power_fraction_range", ratio.min(), ratio.max(), flush=True)
+        np.savetxt(
+            output / (args.mode + f"_eh_power_residual_{index}.txt"),
+            np.column_stack((k, ((1 + ratio) * eh_ratio - 1).T)),
+            header="k_per_Mpc Pmm_times_EH_over_Pcb_minus1_z0 z0p5 z1 z2",
+        )
+        print(
+            args.mode,
+            index,
+            "f_nu",
+            fraction,
+            "power_fraction_range",
+            ratio.min(),
+            ratio.max(),
+            flush=True,
+        )
     assert cold_requests, "The test must actually exercise a cold-power request."
     np.save(output / (args.mode + "_vectors.npy"), vectors)
     np.save(output / (args.mode + "_full_vectors.npy"), full_vectors)
@@ -244,17 +314,46 @@ if __name__ == "__main__":
         np.testing.assert_array_equal(precision, np.load(output / "precision.npy"))
         reference = np.load(output / "exact_vectors.npy")
         difference = np.asarray(vectors) - reference
-        distances = np.einsum("ni,ij,nj->n", difference, precision, difference)
-        np.savetxt(output / (args.mode + "_distances.txt"), distances, header="direct_vector_delta_chi2")
-        print("Direct-vector distances:", distances, flush=True)
+        distances = np.einsum(
+            "ni,ij,nj->n",
+            difference,
+            precision,
+            difference,
+        )
+        np.savetxt(
+            output / (args.mode + "_distances.txt"),
+            distances,
+            header="direct_vector_delta_chi2",
+        )
+        print(
+            "Direct-vector distances:",
+            distances,
+            flush=True,
+        )
     # provenance: the mode, the number of cold-power requests, the SHA-256
     # fingerprint of the compiled interface and the git revisions of the
     # project, the core and CAMB
     native = Path(ci.__file__)
-    record = ["mode " + args.mode, "cold_requests " + str(len(cold_requests)),
-              "native_sha256 " + hashlib.sha256(native.read_bytes()).hexdigest()]
-    for repo in [project, root / "external_modules/code/cosmolike_core", root / "external_modules/code/CAMB"]:
-        revision = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
+    record = [
+        "mode " + args.mode,
+        "cold_requests " + str(len(cold_requests)),
+        "native_sha256 " + hashlib.sha256(native.read_bytes()).hexdigest(),
+    ]
+    for repo in [
+        project,
+        root / "external_modules/code/cosmolike_core",
+        root / "external_modules/code/CAMB",
+    ]:
+        revision = subprocess.check_output(
+            [
+                "git",
+                "-C",
+                str(repo),
+                "rev-parse",
+                "HEAD",
+            ],
+            text=True,
+        ).strip()
         record.append(str(repo) + " " + revision)
     (output / (args.mode + "_provenance.txt")).write_text("\n".join(record) + "\n")
     model.close()

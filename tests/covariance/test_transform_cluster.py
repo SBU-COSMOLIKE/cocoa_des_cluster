@@ -51,12 +51,19 @@ def angular_operator(ntheta):
     Side effects:
       sets the angular binning of the compiled library.
     """
-    ci.init_binning(ntheta_bins=ntheta, theta_min_arcmin=2.5,
-                    theta_max_arcmin=250.0)
+    ci.init_binning(
+        ntheta_bins=ntheta,
+        theta_min_arcmin=2.5,
+        theta_max_arcmin=250.0,
+    )
     return np.asarray(a=ci.get_cluster_ytransform_matrix())
 
 
-@pytest.mark.parametrize('ntheta', [5, 7, 20])
+@pytest.mark.parametrize('ntheta', [
+    5,
+    7,
+    20,
+])
 def test_localization_of_angular_polynomials(ntheta):
     """For gamma=A+B*x, Y integrates 2*gamma+d(gamma)/dx exactly.
 
@@ -80,8 +87,12 @@ def test_localization_of_angular_polynomials(ntheta):
     outer = coordinate[-1]
     gamma = 0.3-0.2*coordinate
     expected = (0.6-0.2)*(outer-coordinate)-0.2*(outer**2-coordinate**2)
-    np.testing.assert_allclose(transform @ gamma, expected,
-                               rtol=2.e-14, atol=2.e-15)
+    np.testing.assert_allclose(
+        transform @ gamma,
+        expected,
+        rtol=2.e-14,
+        atol=2.e-15,
+    )
     np.testing.assert_array_equal(transform[-1], np.zeros(shape=ntheta))
 
 
@@ -127,13 +138,29 @@ def test_all_cross_blocks_against_dense_transformation(ntheta):
     expected = joint @ covariance @ joint.T
     baseline = None
 
-    for threads in (1, 2, 4, 8):
+    for threads in (
+        1,
+        2,
+        4,
+        8,
+    ):
         ci.set_omp_threads(n=threads)
-        actual = localize_covariance(interface=ci, covariance=covariance,
-                                     indices=positions, operator=transform)
-        np.testing.assert_allclose(actual, expected, rtol=5.e-13, atol=5.e-13)
-        np.testing.assert_array_equal(actual[np.ix_(untouched, untouched)],
-                                      covariance[np.ix_(untouched, untouched)])
+        actual = localize_covariance(
+            interface=ci,
+            covariance=covariance,
+            indices=positions,
+            operator=transform,
+        )
+        np.testing.assert_allclose(
+            actual,
+            expected,
+            rtol=5.e-13,
+            atol=5.e-13,
+        )
+        np.testing.assert_array_equal(
+            actual[np.ix_(untouched, untouched)],
+            covariance[np.ix_(untouched, untouched)],
+        )
         np.testing.assert_array_equal(actual[positions[:, -1]], 0.0)
         np.testing.assert_array_equal(actual[:, positions[:, -1]], 0.0)
         if baseline is None:
@@ -181,16 +208,24 @@ def test_signed_components_and_invalid_inputs():
     opposite['covariance'] = -covariance
     np.testing.assert_array_equal(localize_covariance(**opposite), -result)
 
-    for bad_indices in (positions.astype(float), [[0, 1], [1, 2]],
-                        [[0, 1], [3, 5]], [[-1, 1], [3, 4]], [], [0, 1]):
+    for bad_indices in (
+        positions.astype(float),
+        [[0, 1], [1, 2]],
+        [[0, 1], [3, 5]],
+        [[-1, 1], [3, 4]],
+        [],
+        [0, 1],
+    ):
         bad = dict(values)
         bad['indices'] = bad_indices
         with pytest.raises(ValueError):
             localize_covariance(**bad)
-    for key, replacement in (('covariance', np.ones(shape=(5, 4))),
-                             ('covariance', np.full(shape=(5, 5), fill_value=np.nan)),
-                             ('operator', np.ones(shape=(3, 3))),
-                             ('operator', np.full(shape=(2, 2), fill_value=np.inf))):
+    for key, replacement in (
+        ('covariance', np.ones(shape=(5, 4))),
+        ('covariance', np.full(shape=(5, 5), fill_value=np.nan)),
+        ('operator', np.ones(shape=(3, 3))),
+        ('operator', np.full(shape=(2, 2), fill_value=np.inf)),
+    ):
         bad = dict(values)
         bad[key] = replacement
         with pytest.raises(ValueError):

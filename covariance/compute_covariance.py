@@ -51,5 +51,8 @@ from cosmolike_notebook_utils.covariance.command_line import run_covariance
 # Python sets __name__ to "__main__" only when this file is run as a script.
 if __name__ == "__main__":
     run_covariance(
-        interface=ci, survey=survey, default_space="real", joint=True,
+        interface=ci,
+        survey=survey,
+        default_space="real",
+        joint=True,
     )

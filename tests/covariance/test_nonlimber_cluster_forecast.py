@@ -51,7 +51,11 @@ import des_cluster_joint_covariance as survey
 # check 1: multipoles, and the largest |FFTLog - direct| relative to the
 # direct exact spectrum (measured 2026-11-04: 2.6e-6 without RSD, 1.5e-5
 # with it)
-DIRECT_ELLS = (2, 8, 30)
+DIRECT_ELLS = (
+    2,
+    8,
+    30,
+)
 DIRECT_RTOL = 1.0e-4
 # the direct sum's radial rule and largest wavenumber (h/Mpc)
 DIRECT_NQUAD = 512
@@ -61,10 +65,18 @@ DIRECT_KMAX = 0.3
 GALAXY_ATOL = 1.0e-12
 # small grids shared by the checks (as test_joint_forecast.py)
 SMALL = {
-    'theta_edges_arcmin': np.geomspace(2.5, 250.0, 6),
+    'theta_edges_arcmin': np.geomspace(
+        2.5,
+        250.0,
+        6,
+    ),
     'ell_max': 128,
     'mask_ell_max': 128,
-    'ng_ell': np.geomspace(2.5, 128.5, 4)-0.5,
+    'ng_ell': np.geomspace(
+        2.5,
+        128.5,
+        4,
+    )-0.5,
     'angle_nquad': 64,
     'halo_mass_nquad': 64,
     'nwindow': 1025,
@@ -89,7 +101,11 @@ def settings():
     return resolved
 
 
-def correction(settings, lmax, rsd):
+def correction(
+    settings,  # the module fixture
+    lmax,  # last corrected multipole
+    rsd,  # include the Kaiser term
+):
     """covariance_cluster_nonlimber on the settings' radial rule.
 
     Arguments:
@@ -102,13 +118,19 @@ def correction(settings, lmax, rsd):
     """
     return ci.covariance_cluster_nonlimber(
         a_edges=np.asarray(settings['a_edges'], dtype=float),
-        nquad=settings['radial_nquad'], nwindow=settings['nwindow'],
-        include_rsd=rsd, nonlimber_lmax=lmax,
+        nquad=settings['radial_nquad'],
+        nwindow=settings['nwindow'],
+        include_rsd=rsd,
+        nonlimber_lmax=lmax,
         nonlimber_nchi=settings['nonlimber_nchi'],
     )
 
 
-def direct_cluster_correction(settings, ells, rsd):
+def direct_cluster_correction(
+    settings,  # the module fixture
+    ells,  # integer multipoles
+    rsd,  # include the Kaiser term
+):
     """Exact minus matched linear spectrum of cluster category 0, directly.
 
     The window q = f_K^2 phi_0 n_0/nbar times b_0 (and q f for the Kaiser
@@ -129,25 +151,53 @@ def direct_cluster_correction(settings, ells, rsd):
       numpy array [len(ells)] in the core harmonic convention.
     """
     snapshot = ci.covariance_limber_spectra(
-        ell=np.array([2.0]), a_edges=np.asarray(settings['a_edges'], dtype=float),
-        nquad=DIRECT_NQUAD, nwindow=settings['nwindow'],
-        include_ia=False, include_rsd=False, linear=False,
+        ell=np.array([2.0]),
+        a_edges=np.asarray(settings['a_edges'], dtype=float),
+        nquad=DIRECT_NQUAD,
+        nwindow=settings['nwindow'],
+        include_ia=False,
+        include_rsd=False,
+        linear=False,
     )
-    a, unused, fk, dchi = np.asarray(snapshot['geometry'])
+    (
+        a,
+        unused,
+        fk,
+        dchi,
+    ) = np.asarray(snapshot['geometry'])
     nrichness = len(settings['cluster_richness_edges'])-1
-    density = (np.asarray(ci.covariance.phi_cluster(z=np.ascontiguousarray(1.0/a-1.0)))[:, 0]
+    density = (np.asarray(ci.covariance.phi_cluster(z=np.ascontiguousarray(1.0/a-1.0)))[
+        :, 0]
                *np.asarray(ci.covariance.ncl_richness(a=np.ascontiguousarray(a)))[:, 0])
     bias = np.asarray(ci.covariance.bcl_richness(a=np.ascontiguousarray(a)))[:, 0]
     assert nrichness >= 1
     q = fk**2*density/np.sum(fk**2*density*dchi)
     keep = q > 0.0
-    a, fk, dchi, q, bias = a[keep], fk[keep], dchi[keep], q[keep], bias[keep]
+    (
+        a,
+        fk,
+        dchi,
+        q,
+        bias,
+    ) = (
+        a[keep],
+        fk[keep],
+        dchi[keep],
+        q[keep],
+        bias[keep],
+    )
     growth = np.array([ci.growfac(a=x) for x in a])
     step = 1.0e-4
-    rate = np.array([(np.log(ci.growfac(a=x*(1+step)))-np.log(ci.growfac(a=x*(1-step))))
-                     /(np.log1p(step)-np.log1p(-step)) for x in a])
+    rate = np.array(
+        [(np.log(ci.growfac(a=x*(1+step)))-np.log(ci.growfac(a=x*(1-step))))
+                     /(np.log1p(step)-np.log1p(-step)) for x in a],
+    )
     # k in c/H0 units (c/H0 = 2997.92458 Mpc/h)
-    k = np.geomspace(1.0e-4, DIRECT_KMAX, 3001)*2997.92458
+    k = np.geomspace(
+        1.0e-4,
+        DIRECT_KMAX,
+        3001,
+    )*2997.92458
     power = np.array([ci.p_lin(k=x, a=1.0) for x in k])
     result = []
     for ell in ells:
@@ -174,12 +224,22 @@ def test_cluster_correction_against_direct_bessel(settings):
     """
     nlens = len(settings['lens_density_arcmin2'])
     for rsd in (False, True):
-        fftlog = correction(settings, max(DIRECT_ELLS), rsd)['correction']
-        direct = direct_cluster_correction(settings, DIRECT_ELLS, rsd)
+        fftlog = correction(
+            settings,
+            max(DIRECT_ELLS),
+            rsd,
+        )['correction']
+        direct = direct_cluster_correction(
+            settings,
+            DIRECT_ELLS,
+            rsd,
+        )
         for (ell, (delta, exact)) in zip(DIRECT_ELLS, direct):
             value = fftlog[ell-2, nlens, nlens]
-            print(f"\n  rsd={rsd} l={ell}: FFTLog {value:.6e}, direct {delta:.6e}, "
-                  f"exact {exact:.6e}, |difference|/exact {abs(value-delta)/exact:.2e}")
+            print(
+                f"\n  rsd={rsd} l={ell}: FFTLog {value:.6e}, direct {delta:.6e}, "
+                f"exact {exact:.6e}, |difference|/exact {abs(value-delta)/exact:.2e}",
+            )
             assert abs(value-delta) < DIRECT_RTOL*abs(exact)
 
 
@@ -190,16 +250,34 @@ def test_galaxy_rows_match_galaxy_path(settings):
       settings = the module fixture.
     """
     lmax = 40
-    ell = np.arange(2, lmax+1, dtype=float)
-    common = dict(ell=ell, a_edges=np.asarray(settings['a_edges'], dtype=float),
-                  nquad=settings['radial_nquad'], nwindow=settings['nwindow'],
-                  include_ia=False, include_rsd=False, linear=False)
+    ell = np.arange(
+        2,
+        lmax+1,
+        dtype=float,
+    )
+    common = dict(
+        ell=ell,
+        a_edges=np.asarray(settings['a_edges'], dtype=float),
+        nquad=settings['radial_nquad'],
+        nwindow=settings['nwindow'],
+        include_ia=False,
+        include_rsd=False,
+        linear=False,
+    )
     limber = np.asarray(ci.covariance_limber_spectra(**common)['spectra'])
-    hybrid = np.asarray(ci.covariance_limber_spectra(
-        **common, nonlimber_lmax=lmax, nonlimber_nchi=settings['nonlimber_nchi'],
-    )['spectra'])
+    hybrid = np.asarray(
+        ci.covariance_limber_spectra(
+            **common,
+            nonlimber_lmax=lmax,
+            nonlimber_nchi=settings['nonlimber_nchi'],
+        )['spectra'],
+    )
     galaxy = hybrid-limber
-    joint = np.asarray(correction(settings, lmax, False)['correction'])
+    joint = np.asarray(correction(
+        settings,
+        lmax,
+        False,
+    )['correction'])
     nlens = len(settings['lens_density_arcmin2'])
     ncount = joint.shape[1]-galaxy.shape[1]
     keep = np.concatenate((np.arange(nlens), np.arange(nlens+ncount, joint.shape[1])))
@@ -220,15 +298,27 @@ def test_gaussian_model_changes_only_gaussian(settings):
     """
     nonlimber = survey.compute(interface=ci, settings=settings)
     limber_settings = dict(settings)
-    limber_settings['gaussian'] = dict(settings['gaussian'], nonlimber=False, rsd=False)
+    limber_settings['gaussian'] = dict(
+        settings['gaussian'],
+        nonlimber=False,
+        rsd=False,
+    )
     limber = survey.compute(interface=ci, settings=limber_settings)
-    for name in ('ssc', 'cng', 'mean_counts'):
+    for name in (
+        'ssc',
+        'cng',
+        'mean_counts',
+    ):
         np.testing.assert_array_equal(nonlimber[name], limber[name])
     counts = nonlimber['count_positions']
-    np.testing.assert_array_equal(nonlimber['gaussian'][np.ix_(counts, counts)],
-                                  limber['gaussian'][np.ix_(counts, counts)])
+    np.testing.assert_array_equal(
+        nonlimber['gaussian'][np.ix_(counts, counts)],
+        limber['gaussian'][np.ix_(counts, counts)],
+    )
     assert np.any(nonlimber['gaussian'] != limber['gaussian'])
-    assert 'all-pairs non-Limber corrections' not in nonlimber['settings']['omitted_terms']
+    assert (
+        'all-pairs non-Limber corrections' not in nonlimber['settings']['omitted_terms']
+    )
     assert 'all-pairs non-Limber corrections' in limber['settings']['omitted_terms']
     total = nonlimber['total']
     scale = np.sqrt(np.diag(total))

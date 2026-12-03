@@ -90,7 +90,11 @@ class AnalyticCatalog:
         return np.column_stack((1.0+a, 2.0+a))
 
     @staticmethod
-    def covariance_power(a, k, linear):
+    def covariance_power(
+        a,  # scale factors, float array
+        k,  # wavenumbers, float array of the same shape
+        linear,  # must be False: the cluster spectra use nonlinear power
+    ):
         """Supply a smooth nonlinear power with units of volume.
 
         Arguments:
@@ -105,7 +109,10 @@ class AnalyticCatalog:
         return a/(1.0+k)
 
     @staticmethod
-    def pcm_1h_richness(k, a):
+    def pcm_1h_richness(
+        k,  # wavenumbers, float array [nk]
+        a,  # scale factors, float array [na]
+    ):
         """Supply the public [k,a,richness] profile-power convention.
 
         Arguments:
@@ -127,12 +134,38 @@ def geometry():
       nodes, the geometry argument of selected_windows; f_K equals chi
       here (no spatial curvature).
     """
-    return np.array([
-        [0.5, 0.6, 0.7, 0.8, 0.9],
-        [0.8, 0.6, 0.4, 0.2, 0.1],
-        [0.8, 0.6, 0.4, 0.2, 0.1],
-        [0.1, 0.2, 0.3, 0.2, 0.1],
-    ])
+    return np.array(
+        [
+            [
+                0.5,
+                0.6,
+                0.7,
+                0.8,
+                0.9,
+            ],
+            [
+                0.8,
+                0.6,
+                0.4,
+                0.2,
+                0.1,
+            ],
+            [
+                0.8,
+                0.6,
+                0.4,
+                0.2,
+                0.1,
+            ],
+            [
+                0.1,
+                0.2,
+                0.3,
+                0.2,
+                0.1,
+            ],
+        ],
+    )
 
 
 def test_des_joint_order():
@@ -155,21 +188,83 @@ def test_des_joint_order():
     Returns:
       nothing; a failed assertion fails the test.
     """
-    layout = observable_layout(nlens=6, nsource=4, ncluster_z=3,
-                                nrichness=4, cg_lens_bin=[0, 1, 2], nbin=20)
+    layout = observable_layout(
+        nlens=6,
+        nsource=4,
+        ncluster_z=3,
+        nrichness=4,
+        cg_lens_bin=[
+            0,
+            1,
+            2,
+        ],
+        nbin=20,
+    )
     rows = layout['rows']
     assert rows.shape == (140, 3)
     np.testing.assert_array_equal(layout['count_positions'], np.arange(1240, 1252))
     complete = np.concatenate((layout['count_positions'], layout['two_point_positions']))
     np.testing.assert_array_equal(np.sort(complete), np.arange(2812))
-    np.testing.assert_array_equal(rows[50:54], [[3, 6, 0], [3, 7, 0],
-                                              [3, 8, 0], [3, 9, 0]])
-    np.testing.assert_array_equal(rows[62], [3, 6, 6])
-    np.testing.assert_array_equal(rows[92:96], [[2, 6, 18], [2, 7, 18],
-                                              [2, 8, 18], [2, 9, 18]])
+    np.testing.assert_array_equal(
+        rows[50:54],
+        [
+            [
+                3,
+                6,
+                0,
+            ],
+            [
+                3,
+                7,
+                0,
+            ],
+            [
+                3,
+                8,
+                0,
+            ],
+            [
+                3,
+                9,
+                0,
+            ],
+        ],
+    )
+    np.testing.assert_array_equal(rows[62], [
+        3,
+        6,
+        6,
+    ])
+    np.testing.assert_array_equal(
+        rows[92:96],
+        [
+            [
+                2,
+                6,
+                18,
+            ],
+            [
+                2,
+                7,
+                18,
+            ],
+            [
+                2,
+                8,
+                18,
+            ],
+            [
+                2,
+                9,
+                18,
+            ],
+        ],
+    )
     assert layout['cluster_lensing_positions'].shape == (48, 20)
-    np.testing.assert_array_equal(layout['cluster_lensing_positions'][0],
-                                  np.arange(1852, 1872))
+    np.testing.assert_array_equal(
+        layout['cluster_lensing_positions'][0],
+        np.arange(1852, 1872),
+    )
 
 
 def test_smaller_layout_and_measured_exclusion():
@@ -187,11 +282,21 @@ def test_smaller_layout_and_measured_exclusion():
     Returns:
       nothing; a failed assertion fails the test.
     """
-    layout = observable_layout(nlens=2, nsource=1, ncluster_z=2,
-                                nrichness=2, cg_lens_bin=[1, 0], nbin=3,
-                                excluded_gammat=[(0, 0)])
+    layout = observable_layout(
+        nlens=2,
+        nsource=1,
+        ncluster_z=2,
+        nrichness=2,
+        cg_lens_bin=[1, 0],
+        nbin=3,
+        excluded_gammat=[(0, 0)],
+    )
     assert layout['rows'].shape == (19, 3)
-    np.testing.assert_array_equal(layout['rows'][2], [2, 1, 6])
+    np.testing.assert_array_equal(layout['rows'][2], [
+        2,
+        1,
+        6,
+    ])
     np.testing.assert_array_equal(layout['count_positions'], np.arange(27, 31))
     assert layout['cluster_lensing_positions'].shape == (4, 3)
 
@@ -216,25 +321,50 @@ def test_selected_catalog_normalization_and_threads():
       sets the OpenMP thread count of the compiled library.
     """
     radial = geometry()
-    a, unused, distance, dchi = radial
+    (
+        a,
+        unused,
+        distance,
+        dchi,
+    ) = radial
     selection = np.array([0.2+0.1*(1.0/a-1.0), 0.6-0.1*(1.0/a-1.0)])
     number = np.array([2.0*a, 3.0*a])
     density = (selection[:, None, :]*number[None]).reshape(4, 5)
     bias = np.tile(np.array([1.0+a, 2.0+a]), (2, 1))
     per_sr = np.sum(density*distance**2*dchi, axis=1)
     previous = None
-    for threads in (1, 2, 4, 8):
+    for threads in (
+        1,
+        2,
+        4,
+        8,
+    ):
         ci.set_omp_threads(n=threads)
         result = selected_windows(interface=AnalyticCatalog(), geometry=radial)
         np.testing.assert_array_equal(result['density'], density)
         np.testing.assert_array_equal(result['derivative'], density*bias)
-        np.testing.assert_allclose(result['number_per_sr'], per_sr, rtol=3.e-15)
-        np.testing.assert_allclose(np.sum(result['window']*dchi, axis=1), 1.0,
-                                   rtol=3.e-15)
+        np.testing.assert_allclose(
+            result['number_per_sr'],
+            per_sr,
+            rtol=3.e-15,
+        )
+        np.testing.assert_allclose(
+            np.sum(result['window']*dchi, axis=1),
+            1.0,
+            rtol=3.e-15,
+        )
         if previous is not None:
-            for key in ('density', 'derivative', 'window', 'bias', 'number_per_sr'):
-                np.testing.assert_array_equal(result[key].view(np.uint64),
-                                              previous[key].view(np.uint64))
+            for key in (
+                'density',
+                'derivative',
+                'window',
+                'bias',
+                'number_per_sr',
+            ):
+                np.testing.assert_array_equal(
+                    result[key].view(np.uint64),
+                    previous[key].view(np.uint64),
+                )
         previous = result
 
 
@@ -263,19 +393,45 @@ def test_all_pairs_streaming_and_spin(nell):
     """
     radial = geometry()
     catalogs = selected_windows(interface=AnalyticCatalog(), geometry=radial)
-    ell = np.geomspace(2.0, 500.0, nell)
-    base = np.zeros((2, 3, 5))
+    ell = np.geomspace(
+        2.0,
+        500.0,
+        nell,
+    )
+    base = np.zeros((
+        2,
+        3,
+        5,
+    ))
     base[0, :2] = np.array([[0.4], [0.7]])
-    base[1, 2] = np.array([0.1, 0.3, 0.5, 0.6, 0.4])
-    original = np.full((nell, 3, 3), 0.01)
+    base[1, 2] = np.array([
+        0.1,
+        0.3,
+        0.5,
+        0.6,
+        0.4,
+    ])
+    original = np.full((
+        nell,
+        3,
+        3,
+    ), 0.01)
     snapshot = {
         'geometry': radial,
         'windows': base,
         'nlens': 2,
         'spectra': original,
     }
-    expected = np.empty((nell, 7, 7))
-    base_positions = np.array([0, 1, 6])
+    expected = np.empty((
+        nell,
+        7,
+        7,
+    ))
+    base_positions = np.array([
+        0,
+        1,
+        6,
+    ])
     # base_positions[:, None] (a column) and base_positions (a row) broadcast
     # to the 3x3 grid of (row, column) field pairs
     expected[:, base_positions[:, None], base_positions] = original
@@ -291,8 +447,10 @@ def test_all_pairs_streaming_and_spin(nell):
             # richness bin of the one-halo amplitude
             amplitude = [0.3, 0.7][cluster % 2]
             profile = amplitude*(wave+2.0)*radial[0]
-            cross[cluster, 2] += np.sum(catalogs['window'][cluster]*measure
-                                         *profile*ordinary[2])
+            cross[cluster, 2] += np.sum(
+                catalogs['window'][cluster]*measure
+                                         *profile*ordinary[2],
+            )
         spin = np.sqrt((mode-1)*mode*(mode+1)*(mode+2))/(mode+0.5)**2
         cross[:, 2] *= spin
         matrix = expected[index]
@@ -303,12 +461,27 @@ def test_all_pairs_streaming_and_spin(nell):
     baseline = None
     for threads in (1, 8):
         ci.set_omp_threads(n=threads)
-        actual = all_pairs_spectra(interface=AnalyticCatalog(), ell=ell,
-                                   snapshot=snapshot, catalogs=catalogs)
-        np.testing.assert_allclose(actual, expected, rtol=3.e-14)
-        np.testing.assert_array_equal(actual, actual.transpose(0, 2, 1))
+        actual = all_pairs_spectra(
+            interface=AnalyticCatalog(),
+            ell=ell,
+            snapshot=snapshot,
+            catalogs=catalogs,
+        )
+        np.testing.assert_allclose(
+            actual,
+            expected,
+            rtol=3.e-14,
+        )
+        np.testing.assert_array_equal(actual, actual.transpose(
+            0,
+            2,
+            1,
+        ))
         if baseline is not None:
-            np.testing.assert_array_equal(actual.view(np.uint64), baseline.view(np.uint64))
+            np.testing.assert_array_equal(
+                actual.view(np.uint64),
+                baseline.view(np.uint64),
+            )
         baseline = actual
 
 
@@ -326,11 +499,23 @@ def test_bad_layout_and_geometry():
       nothing; a failed assertion fails the test.
     """
     with pytest.raises(ValueError, match='cg_lens_bin'):
-        observable_layout(nlens=2, nsource=1, ncluster_z=2, nrichness=2,
-                          cg_lens_bin=[0], nbin=3)
+        observable_layout(
+            nlens=2,
+            nsource=1,
+            ncluster_z=2,
+            nrichness=2,
+            cg_lens_bin=[0],
+            nbin=3,
+        )
     with pytest.raises(ValueError, match='nbin'):
-        observable_layout(nlens=2, nsource=1, ncluster_z=2, nrichness=2,
-                          cg_lens_bin=[0, 1], nbin=0)
+        observable_layout(
+            nlens=2,
+            nsource=1,
+            ncluster_z=2,
+            nrichness=2,
+            cg_lens_bin=[0, 1],
+            nbin=0,
+        )
     bad = geometry()
     bad[2, 0] = 0.0
     with pytest.raises(ValueError, match='geometry'):

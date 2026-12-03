@@ -15,10 +15,21 @@ import sys
 # the core folder, computed from this file's location so the import
 # works no matter where pytest was launched from (covariance/ sits
 # four levels below the Cocoa/ folder)
-sys.path.insert(0, os.path.abspath(os.path.join(
-    os.path.dirname(os.path.abspath(__file__)),
-    "..", "..", "..", "..", "external_modules", "code",
-    "cosmolike_core")))
+sys.path.insert(
+    0,
+    os.path.abspath(
+        os.path.join(
+            os.path.dirname(os.path.abspath(__file__)),
+            "..",
+            "..",
+            "..",
+            "..",
+            "external_modules",
+            "code",
+            "cosmolike_core",
+        ),
+    ),
+)
 # the from-import binds the shared function as this module's own
 # name, so `from abort_check import assert_aborts` keeps working
 from cocoa_testing import assert_aborts

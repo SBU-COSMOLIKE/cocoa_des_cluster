@@ -50,8 +50,23 @@ TestCfastptVsFastptSweep = u.fastpt_sweep_suite(
     u,
     name="TestCfastptVsFastptSweep",
     cases=(
-        ("test_x17_cfastpt_vs_fastpt_shear", 17, "example3", "Cosmic shear (DES Y3"),
-        ("test_x18_cfastpt_vs_fastpt_3x2pt", 18, "example4", "3×2pt (DES Y3"),
-        ("test_x19_cfastpt_vs_fastpt_2x2pt", 19, "example4_2x2pt", "2×2pt (DES Y3"),
+        (
+            "test_x17_cfastpt_vs_fastpt_shear",
+            17,
+            "example3",
+            "Cosmic shear (DES Y3",
+        ),
+        (
+            "test_x18_cfastpt_vs_fastpt_3x2pt",
+            18,
+            "example4",
+            "3×2pt (DES Y3",
+        ),
+        (
+            "test_x19_cfastpt_vs_fastpt_2x2pt",
+            19,
+            "example4_2x2pt",
+            "2×2pt (DES Y3",
+        ),
     ),
 )

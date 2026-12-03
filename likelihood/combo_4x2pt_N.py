@@ -15,7 +15,9 @@ it the probe name "4x2pt_N". start_cocoa.sh links this folder into Cobaya
 as the package cobaya.likelihoods.des_cluster, so a YAML names the
 likelihood des_cluster.combo_4x2pt_N (file name = class name).
 """
-from cobaya.likelihoods.des_cluster._cosmolike_prototype_base import _cosmolike_prototype_base
+from cobaya.likelihoods.des_cluster._cosmolike_prototype_base import (
+    _cosmolike_prototype_base,
+)
 import cosmolike_des_cluster_interface as ci
 import numpy as np
 

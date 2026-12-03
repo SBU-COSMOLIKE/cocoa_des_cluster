@@ -68,11 +68,23 @@ def shell_inputs(nnode=9):
     nodes, weights = roots_legendre(n=nnode)
     distance = 0.5+0.3*nodes
     dchi = 0.3*weights
-    number = np.array([0.4, 0.2, 0.1])
-    bias = np.array([1.5, 2.0, 2.5])
+    number = np.array([
+        0.4,
+        0.2,
+        0.1,
+    ])
+    bias = np.array([
+        1.5,
+        2.0,
+        2.5,
+    ])
     # number[:, None] is a [3, 1] column; repeat copies it into nnode
     # columns, giving the [count bin, node] layout
-    density = np.repeat(number[:, None], nnode, axis=1)
+    density = np.repeat(
+        number[:, None],
+        nnode,
+        axis=1,
+    )
     return {
         "distance": distance,
         "dchi": dchi,
@@ -102,9 +114,15 @@ def two_point_shell(distance):
     amplitude = np.array([0.02, -0.07])
     shape = (2, len(distance))
     return ci.covariance_ssc_shell_response(
-        distance=distance, signal=np.zeros(2),
-        pair_window=np.ones(shape), mean_window=np.zeros(shape),
-        power_response=np.repeat(amplitude[:, None], len(distance), axis=1),
+        distance=distance,
+        signal=np.zeros(2),
+        pair_window=np.ones(shape),
+        mean_window=np.zeros(shape),
+        power_response=np.repeat(
+            amplitude[:, None],
+            len(distance),
+            axis=1,
+        ),
     )
 
 
@@ -125,9 +143,21 @@ def test_counts_and_cross_ssc_against_closed_integrals():
     """
     inputs = shell_inputs()
     other = two_point_shell(distance=inputs["distance"])
-    actual = count_statistics(interface=ci, two_point_response=other, **inputs)
-    number = np.array([0.4, 0.2, 0.1])
-    biased_number = number*np.array([1.5, 2.0, 2.5])
+    actual = count_statistics(
+        interface=ci,
+        two_point_response=other,
+        **inputs,
+    )
+    number = np.array([
+        0.4,
+        0.2,
+        0.1,
+    ])
+    biased_number = number*np.array([
+        1.5,
+        2.0,
+        2.5,
+    ])
 
     # Integral chi^2 dchi gives a volume; the count SSC contains chi^4.
     expected_mean = 0.7*number*(0.8**3-0.2**3)/3.0
@@ -139,10 +169,26 @@ def test_counts_and_cross_ssc_against_closed_integrals():
     # would grow as chi^2 and fail this check.
     expected_cross = (0.7*0.03*(0.8-0.2)
                       *np.outer(biased_number, np.array([0.02, -0.07])))
-    np.testing.assert_allclose(actual["mean"], expected_mean, rtol=2.e-14)
-    np.testing.assert_allclose(actual["poisson"], np.diag(expected_mean), rtol=2.e-14)
-    np.testing.assert_allclose(actual["ssc"], expected_ssc, rtol=2.e-14)
-    np.testing.assert_allclose(actual["cross_ssc"], expected_cross, rtol=2.e-14)
+    np.testing.assert_allclose(
+        actual["mean"],
+        expected_mean,
+        rtol=2.e-14,
+    )
+    np.testing.assert_allclose(
+        actual["poisson"],
+        np.diag(expected_mean),
+        rtol=2.e-14,
+    )
+    np.testing.assert_allclose(
+        actual["ssc"],
+        expected_ssc,
+        rtol=2.e-14,
+    )
+    np.testing.assert_allclose(
+        actual["cross_ssc"],
+        expected_cross,
+        rtol=2.e-14,
+    )
     assert np.linalg.eigvalsh(actual["total"])[0] > 0.0
 
     # The joint SSC comes from one background field. Negative cross entries
@@ -153,13 +199,16 @@ def test_counts_and_cross_ssc_against_closed_integrals():
     # eigenvalue may fall below zero only by rounding relative to the
     # largest one.
     other_ssc = ci.covariance_project(
-        left=other, right=other,
+        left=other,
+        right=other,
         weight=inputs["dchi"]*inputs["background_variance"],
     )
-    joint = np.block([
-        [actual["ssc"], actual["cross_ssc"]],
-        [actual["cross_ssc"].T, other_ssc],
-    ])
+    joint = np.block(
+        [
+            [actual["ssc"], actual["cross_ssc"]],
+            [actual["cross_ssc"].T, other_ssc],
+        ],
+    )
     eigenvalues = np.linalg.eigvalsh(joint)
     assert eigenvalues[0] > -2.e-15*eigenvalues[-1]
 
@@ -178,7 +227,11 @@ def test_length_units_and_observable_transform():
     """
     inputs = shell_inputs()
     other = two_point_shell(distance=inputs["distance"])
-    original = count_statistics(interface=ci, two_point_response=other, **inputs)
+    original = count_statistics(
+        interface=ci,
+        two_point_response=other,
+        **inputs,
+    )
 
     # A larger numerical distance unit scales n and dn by its inverse cube,
     # Phi by its inverse, and the collapsed background variance by its length.
@@ -192,26 +245,49 @@ def test_length_units_and_observable_transform():
     converted["derivative"] = inputs["derivative"]/factor**3
     converted["background_variance"] = inputs["background_variance"]*factor
     actual = count_statistics(
-        interface=ci, two_point_response=other/factor, **converted,
+        interface=ci,
+        two_point_response=other/factor,
+        **converted,
     )
-    for key in ("mean", "poisson", "ssc", "total", "cross_ssc"):
-        np.testing.assert_allclose(actual[key], original[key], rtol=2.e-14)
+    for key in (
+        "mean",
+        "poisson",
+        "ssc",
+        "total",
+        "cross_ssc",
+    ):
+        np.testing.assert_allclose(
+            actual[key],
+            original[key],
+            rtol=2.e-14,
+        )
 
     # Counts have one index; only the two-point side receives this transform.
     # A linear map T of the two-point rows (an angular-bin average and the Y
     # localization are such maps) turns the cross block X into X T^t; here T
     # is a [3, 2] matrix and @ is the matrix product.
-    transform = np.array([[1.0, 0.4], [0.2, -0.3], [-0.5, 1.0]])
+    transform = np.array([
+        [1.0, 0.4],
+        [0.2, -0.3],
+        [-0.5, 1.0],
+    ])
     combined = count_statistics(
-        interface=ci, two_point_response=transform @ other, **inputs,
+        interface=ci,
+        two_point_response=transform @ other,
+        **inputs,
     )
     np.testing.assert_allclose(
-        combined["cross_ssc"], original["cross_ssc"] @ transform.T,
+        combined["cross_ssc"],
+        original["cross_ssc"] @ transform.T,
         rtol=2.e-14,
     )
 
 
-@pytest.mark.parametrize("nnode", [1, 6, 9])
+@pytest.mark.parametrize("nnode", [
+    1,
+    6,
+    9,
+])
 def test_threads_tails_and_output_ownership(nnode):
     """Single, paired and odd shell arrays repeat bitwise with owned outputs.
 
@@ -237,7 +313,12 @@ def test_threads_tails_and_output_ownership(nnode):
     """
     inputs = shell_inputs(nnode=nnode)
     baseline = None
-    for threads in (1, 2, 4, 8):
+    for threads in (
+        1,
+        2,
+        4,
+        8,
+    ):
         ci.set_omp_threads(n=threads)
         actual = count_statistics(interface=ci, **inputs)
         assert actual["cross_ssc"].shape == (3, 0)
@@ -245,7 +326,8 @@ def test_threads_tails_and_output_ownership(nnode):
             baseline = actual
         for key in actual:
             np.testing.assert_array_equal(
-                actual[key].view(np.uint64), baseline[key].view(np.uint64),
+                actual[key].view(np.uint64),
+                baseline[key].view(np.uint64),
             )
 
     saved = baseline["shell_density"].copy()

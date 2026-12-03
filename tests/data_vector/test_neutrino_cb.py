@@ -110,7 +110,13 @@ OMNUH2_TOP = 0.00644
 # Halo masses (M_sun/h) at which checks 1-3 and 5 read sigma^2(M): the
 # range the richness bins select, from the lowest richness bin (~1e14)
 # to the heaviest halos, with 1e13 below.
-SIGMA2_MASSES = (1.0e13, 3.0e13, 1.0e14, 3.0e14, 1.0e15)
+SIGMA2_MASSES = (
+    1.0e13,
+    3.0e13,
+    1.0e14,
+    3.0e14,
+    1.0e15,
+)
 
 # Relative tolerance of check 3, |C/reference - 1|: the same 1e-4 as the
 # table target of tests/validation/compare_reference.py (TABLE_TOL). It
@@ -139,9 +145,21 @@ BIAS_RATIO_BAND = (0.97, 0.999)
 # The galaxy blocks of the joint vector: no halo statistic enters them,
 # so check 4 requires them unchanged. 4x2pt + N switches ss and gs off
 # (they hold zeros in every evaluation here), so gg carries that check.
-GALAXY_BLOCKS = ("ss", "gs", "gg")
+GALAXY_BLOCKS = (
+    "ss",
+    "gs",
+    "gg",
+)
 # The seven blocks in the order of the joint vector (block_slices).
-BLOCKS = ("ss", "gs", "gg", "cg", "N", "cc", "cs")
+BLOCKS = (
+    "ss",
+    "gs",
+    "gg",
+    "cg",
+    "N",
+    "cc",
+    "cs",
+)
 
 # Part of the message the C guard of check 6 prints before it ends the
 # process (cosmo3D.c, sigma2_field_read, reached through the
@@ -194,11 +212,26 @@ def build_state(omnuh2_values):
 
     cfg = cr.load_config()
     workdir = tempfile.mkdtemp(prefix="des_cluster_neutrino_cb_")
-    ci, info = cr.init_c(cfg, workdir, threads=4)
+    ci, info = cr.init_c(
+        cfg,
+        workdir,
+        threads=4,
+    )
     ones = np.ones(info["ndata"], dtype=int)
-    ci.init_data_cluster(info["covf"], cr.write_mask(workdir, "ones.mask", ones),
-                         info["dvf"])
-    cr.set_nuisance_c(ci, cfg, dict(FIDUCIAL))
+    ci.init_data_cluster(
+        info["covf"],
+        cr.write_mask(
+            workdir,
+            "ones.mask",
+            ones,
+        ),
+        info["dvf"],
+    )
+    cr.set_nuisance_c(
+        ci,
+        cfg,
+        dict(FIDUCIAL),
+    )
 
     tables = {}
     cosmologies = {}
@@ -209,15 +242,33 @@ def build_state(omnuh2_values):
         for key in COSMO_KEYS:
             params[key] = FIDUCIAL[key]
         params["Omega_nu_h2"] = omnuh2
-        print(f"  CAMB at Omega_nu h^2 = {omnuh2} (three degenerate "
-              "states) ...", flush=True)
+        print(
+            f"  CAMB at Omega_nu h^2 = {omnuh2} (three degenerate "
+            "states) ...",
+            flush=True,
+        )
         cosmo = Cosmology(params)
         cosmologies[omnuh2] = cosmo
-        tables[omnuh2] = cr.cosmology_inputs(cosmo, cfg, "production")
-    return ci, cfg, tables, cosmologies, workdir
+        tables[omnuh2] = cr.cosmology_inputs(
+            cosmo,
+            cfg,
+            "production",
+        )
+    return (
+        ci,
+        cfg,
+        tables,
+        cosmologies,
+        workdir,
+    )
 
 
-def set_cosmology(ci, R, omegan2, lnPL_cb):
+def set_cosmology(
+    ci,  # the compiled interface
+    R,  # reference cosmology input arrays
+    omegan2,  # Omega_nu h^2 handed over (float, >= 0)
+    lnPL_cb,  # flattened log linear cold dark matter and baryon power
+):
     """Call ci.set_cosmology with the tables R and the given neutrino inputs.
 
     Everything except the two neutrino inputs comes from R, so a check
@@ -241,12 +292,21 @@ def set_cosmology(ci, R, omegan2, lnPL_cb):
     Returns:
       nothing; cosmolike's cosmology is set.
     """
-    ci.set_cosmology(omegam=float(R["cin_omegam"]), omegab=float(R["cin_omegab"]),
-                     H0=float(R["cin_H0"]), log10k_2D=R["cin_log10k_2D"],
-                     z_2D=R["cin_z_2D"], lnP_linear=R["cin_lnPL"],
-                     lnP_nonlinear=R["cin_lnPNL"], G=R["cin_G"], z_G=R["cin_z_G"],
-                     z_1D=R["cin_z_1D"], chi=R["cin_chi"], omegan2=omegan2,
-                     lnP_linear_cb=lnPL_cb)
+    ci.set_cosmology(
+        omegam=float(R["cin_omegam"]),
+        omegab=float(R["cin_omegab"]),
+        H0=float(R["cin_H0"]),
+        log10k_2D=R["cin_log10k_2D"],
+        z_2D=R["cin_z_2D"],
+        lnP_linear=R["cin_lnPL"],
+        lnP_nonlinear=R["cin_lnPNL"],
+        G=R["cin_G"],
+        z_G=R["cin_z_G"],
+        z_1D=R["cin_z_1D"],
+        chi=R["cin_chi"],
+        omegan2=omegan2,
+        lnP_linear_cb=lnPL_cb,
+    )
 
 
 def evaluate(ci):
@@ -287,11 +347,20 @@ def evaluate(ci):
     bias = []
     for richness_bin in range(counts.shape[1]):
         row = []
-        for z in (0.3, 0.475, 0.6):
+        for z in (
+            0.3,
+            0.475,
+            0.6,
+        ):
             row.append(ci.bcl_richness(1.0/(1.0 + z), richness_bin))
         bias.append(row)
     # dict(name=value, ...) builds the dictionary from keyword arguments
-    return dict(dv=dv, sigma2=np.array(sigma2), N=counts, bias=np.array(bias))
+    return dict(
+        dv=dv,
+        sigma2=np.array(sigma2),
+        N=counts,
+        bias=np.array(bias),
+    )
 
 
 def block_slices(ci):
@@ -335,9 +404,20 @@ def abort_child():
     """
     # (OMNUH2_FIDUCIAL,) is a one-element tuple (the trailing comma makes
     # it one), the type build_state loops over
-    ci, cfg, tables, cosmologies, workdir = build_state((OMNUH2_FIDUCIAL,))
+    (
+        ci,
+        cfg,
+        tables,
+        cosmologies,
+        workdir,
+    ) = build_state((OMNUH2_FIDUCIAL,))
     R = tables[OMNUH2_FIDUCIAL]
-    set_cosmology(ci, R, omegan2=float(R["cin_omnuh2"]), lnPL_cb=[])
+    set_cosmology(
+        ci,
+        R,
+        omegan2=float(R["cin_omnuh2"]),
+        lnPL_cb=[],
+    )
     value = ci.sigma2(M=1.0e14, field=1)
     print(f"sigma2 returned {value} without a P_cb table", flush=True)
     sys.exit(0)
@@ -410,7 +490,13 @@ class TestNeutrinoCB(unittest.TestCase):
         import numpy as np
         from ref_halo import HaloModel
 
-        ci, cfg, tables, cosmologies, workdir = build_state(
+        (
+            ci,
+            cfg,
+            tables,
+            cosmologies,
+            workdir,
+        ) = build_state(
             (OMNUH2_FIDUCIAL, OMNUH2_TOP))
         slices = block_slices(ci)
         # the fiducial tables and the two neutrino inputs the likelihood
@@ -425,9 +511,19 @@ class TestNeutrinoCB(unittest.TestCase):
         # without the cb inputs, then with the fiducial ones;
         # assert_array_equal raises AssertionError unless every element
         # is exactly equal
-        set_cosmology(ci, R, omegan2=0.0, lnPL_cb=[])
+        set_cosmology(
+            ci,
+            R,
+            omegan2=0.0,
+            lnPL_cb=[],
+        )
         plain = np.array([ci.sigma2(M=mass, field=0) for mass in SIGMA2_MASSES])
-        set_cosmology(ci, R, omegan2=omegan2, lnPL_cb=lnPL_cb)
+        set_cosmology(
+            ci,
+            R,
+            omegan2=omegan2,
+            lnPL_cb=lnPL_cb,
+        )
         with_inputs = np.array([ci.sigma2(M=mass, field=0) for mass in SIGMA2_MASSES])
         np.testing.assert_array_equal(plain, with_inputs)
 
@@ -436,12 +532,32 @@ class TestNeutrinoCB(unittest.TestCase):
         # over an independent array with the same values): the two
         # fields must agree exactly (assertEqual on two floats demands
         # equality) at every mass and scale factor
-        set_cosmology(ci, R, omegan2=0.0, lnPL_cb=R["cin_lnPL"].copy())
+        set_cosmology(
+            ci,
+            R,
+            omegan2=0.0,
+            lnPL_cb=R["cin_lnPL"].copy(),
+        )
         total = evaluate(ci)
-        for a in (1.0, 0.8, 0.55, 0.3):
+        for a in (
+            1.0,
+            0.8,
+            0.55,
+            0.3,
+        ):
             for mass in SIGMA2_MASSES:
-                self.assertEqual(ci.sigma2(M=mass, a=a, field=0),
-                                 ci.sigma2(M=mass, a=a, field=1))
+                self.assertEqual(
+                    ci.sigma2(
+                        M=mass,
+                        a=a,
+                        field=0,
+                    ),
+                    ci.sigma2(
+                        M=mass,
+                        a=a,
+                        field=1,
+                    ),
+                )
 
         # --- 3. sigma^2(M) against the Python reference ---
         print("  3. sigma^2(M): C / reference - 1", flush=True)
@@ -452,42 +568,73 @@ class TestNeutrinoCB(unittest.TestCase):
             # choice): 1 = cb (P_cb and rho_cb), 0 = total matter (P_lin
             # and rho_m); the C side always gets the physical inputs
             for field, hmf_matter in ((1, "cb"), (0, "tot")):
-                set_cosmology(ci, Rn, omegan2=float(Rn["cin_omnuh2"]),
-                              lnPL_cb=Rn["cin_lnPL_cb"])
+                set_cosmology(
+                    ci,
+                    Rn,
+                    omegan2=float(Rn["cin_omnuh2"]),
+                    lnPL_cb=Rn["cin_lnPL_cb"],
+                )
                 # HaloModel builds the reference variance table of that
                 # field from the same Cosmology (the same CAMB run)
                 reference = HaloModel(cosmologies[omnuh2], hmf_matter=hmf_matter)
-                for a in (1.0, 0.8, 0.55, 0.3):
+                for a in (
+                    1.0,
+                    0.8,
+                    0.55,
+                    0.3,
+                ):
                     # reference.sig.sigma returns sigma (not squared) at
                     # ln M and the redshift z = 1/a - 1
                     ratios = []
                     for mass in SIGMA2_MASSES:
                         sigma_ref = reference.sig.sigma(np.log(mass), z=1.0/a-1.0)
-                        ratios.append(ci.sigma2(M=mass, a=a, field=field)/sigma_ref**2-1.0)
+                        ratios.append(
+                            ci.sigma2(
+                                M=mass,
+                                a=a,
+                                field=field,
+                            )/sigma_ref**2-1.0,
+                        )
                     ratios = np.array(ratios)
                     worst = max(worst, float(np.max(np.abs(ratios))))
                     # the generator inside join formats each ratio with
                     # its sign in scientific notation, two decimals
                     # (+1.23e-05), and join glues them with spaces
-                    print(f"     Omega_nu h^2 = {omnuh2}, {hmf_matter}, a={a}: "
-                          + " ".join(f"{r:+.2e}" for r in ratios), flush=True)
+                    print(
+                        f"     Omega_nu h^2 = {omnuh2}, {hmf_matter}, a={a}: "
+                          + " ".join(f"{r:+.2e}" for r in ratios),
+                        flush=True,
+                    )
                     self.assertLess(float(np.max(np.abs(ratios))), SIGMA2_RTOL)
 
         # --- 4. direction and size at the fiducial ---
         # A diagnostic total-field surrogate uses P_cb=P_m and Omega_nu=0
         # in the halo inputs. The background and non-halo spectra are fixed.
-        set_cosmology(ci, R, omegan2=0.0, lnPL_cb=R["cin_lnPL"])
+        set_cosmology(
+            ci,
+            R,
+            omegan2=0.0,
+            lnPL_cb=R["cin_lnPL"],
+        )
         total = evaluate(ci)
-        set_cosmology(ci, R, omegan2=omegan2, lnPL_cb=lnPL_cb)
+        set_cosmology(
+            ci,
+            R,
+            omegan2=omegan2,
+            lnPL_cb=lnPL_cb,
+        )
         cb = evaluate(ci)
         # element-by-element ratios, [3, 4] for the counts and [4, 3]
         # for the bias; their smallest and largest values must sit
         # inside the bands
         counts_ratio = cb["N"]/total["N"]
         bias_ratio = cb["bias"]/total["bias"]
-        print(f"  4. cb / total at the fiducial: counts {counts_ratio.min():.4f}"
-              f" .. {counts_ratio.max():.4f}, richness-bin bias "
-              f"{bias_ratio.min():.4f} .. {bias_ratio.max():.4f}", flush=True)
+        print(
+            f"  4. cb / total at the fiducial: counts {counts_ratio.min():.4f}"
+            f" .. {counts_ratio.max():.4f}, richness-bin bias "
+            f"{bias_ratio.min():.4f} .. {bias_ratio.max():.4f}",
+            flush=True,
+        )
         self.assertGreater(float(counts_ratio.min()), COUNTS_RATIO_BAND[0])
         self.assertLess(float(counts_ratio.max()), COUNTS_RATIO_BAND[1])
         self.assertGreater(float(bias_ratio.min()), BIAS_RATIO_BAND[0])
@@ -501,30 +648,53 @@ class TestNeutrinoCB(unittest.TestCase):
         # --- 5. the cache keys ---
         # a changed Omega_nu h^2 alone: rho_cb and R(M) move, so sigma^2
         # must
-        set_cosmology(ci, R, omegan2=1.5*omegan2, lnPL_cb=lnPL_cb)
+        set_cosmology(
+            ci,
+            R,
+            omegan2=1.5*omegan2,
+            lnPL_cb=lnPL_cb,
+        )
         moved_omnuh2 = evaluate(ci)
         # a changed P_cb table alone: numpy adds 0.01 to every element
         # of ln P_cb, which multiplies P_cb by exp(0.01) at every k and z
-        set_cosmology(ci, R, omegan2=omegan2, lnPL_cb=lnPL_cb + 0.01)
+        set_cosmology(
+            ci,
+            R,
+            omegan2=omegan2,
+            lnPL_cb=lnPL_cb + 0.01,
+        )
         moved_table = evaluate(ci)
         # Return to the fiducial after both independent input changes.
-        set_cosmology(ci, R, omegan2=omegan2, lnPL_cb=lnPL_cb)
+        set_cosmology(
+            ci,
+            R,
+            omegan2=omegan2,
+            lnPL_cb=lnPL_cb,
+        )
         back = evaluate(ci)
         # the f-string fields hold expressions: not np.array_equal(...)
         # prints True when the two arrays differ
-        print("  5. cache: Omega_nu h^2 alone moves sigma^2 "
-              f"{not np.array_equal(moved_omnuh2['sigma2'], cb['sigma2'])}; "
-              "P_cb alone moves sigma^2 "
-              f"{not np.array_equal(moved_table['sigma2'], cb['sigma2'])}; "
-              f"input roundtrip bitwise {np.array_equal(back['dv'], cb['dv'])}",
-              flush=True)
-        self.assertFalse(np.array_equal(moved_omnuh2["sigma2"], cb["sigma2"]),
-                         "a new Omega_nu h^2 left sigma^2 unchanged (stale cache)")
-        self.assertFalse(np.array_equal(moved_table["sigma2"], cb["sigma2"]),
-                         "a new P_cb table left sigma^2 unchanged (stale cache)")
-        self.assertTrue(np.array_equal(back["dv"], cb["dv"]),
-                        "input roundtrip did not return the data vector bit "
-                        "for bit")
+        print(
+            "  5. cache: Omega_nu h^2 alone moves sigma^2 "
+            f"{not np.array_equal(moved_omnuh2['sigma2'], cb['sigma2'])}; "
+            "P_cb alone moves sigma^2 "
+            f"{not np.array_equal(moved_table['sigma2'], cb['sigma2'])}; "
+            f"input roundtrip bitwise {np.array_equal(back['dv'], cb['dv'])}",
+            flush=True,
+        )
+        self.assertFalse(
+            np.array_equal(moved_omnuh2["sigma2"], cb["sigma2"]),
+            "a new Omega_nu h^2 left sigma^2 unchanged (stale cache)",
+        )
+        self.assertFalse(
+            np.array_equal(moved_table["sigma2"], cb["sigma2"]),
+            "a new P_cb table left sigma^2 unchanged (stale cache)",
+        )
+        self.assertTrue(
+            np.array_equal(back["dv"], cb["dv"]),
+            "input roundtrip did not return the data vector bit "
+            "for bit",
+        )
 
         # Changing thread count rebuilds work buffers, not the answer.
         # set_omp_threads sets cosmolike's OpenMP thread count. The
@@ -535,7 +705,11 @@ class TestNeutrinoCB(unittest.TestCase):
         # setting restores the count build_state used.
         parallel_threads = int(os.environ.get("COCOA_TEST_OMP_THREADS", "8"))
         original_threads = int(os.environ["OMP_NUM_THREADS"])
-        for threads in (1, parallel_threads, original_threads):
+        for threads in (
+            1,
+            parallel_threads,
+            original_threads,
+        ):
             ci.set_omp_threads(threads)
             np.testing.assert_array_equal(evaluate(ci)["sigma2"], cb["sigma2"])
 
@@ -553,18 +727,34 @@ class TestNeutrinoCB(unittest.TestCase):
         # strings instead of streaming it, so the message can be
         # searched
         completed = subprocess.run(
-            [sys.executable, os.path.abspath(__file__), ABORT_CHILD_FLAG],
-            env=environment, capture_output=True, text=True)
+            [
+                sys.executable,
+                os.path.abspath(__file__),
+                ABORT_CHILD_FLAG,
+            ],
+            env=environment,
+            capture_output=True,
+            text=True,
+        )
         output = completed.stdout + completed.stderr
-        print(f"  6. cb field without a P_cb table: exit code "
-              f"{completed.returncode}", flush=True)
+        print(
+            f"  6. cb field without a P_cb table: exit code "
+            f"{completed.returncode}",
+            flush=True,
+        )
         # the child must fail (a nonzero exit code), and its output must
         # contain the guard's message (assertIn tests for a substring)
-        self.assertNotEqual(completed.returncode, 0,
-                            "cb sigma^2 returned "
-                            "without a P_cb table (silent fallback)")
-        self.assertIn(ABORT_MESSAGE, output,
-                      "the abort did not name the missing P_cb table")
+        self.assertNotEqual(
+            completed.returncode,
+            0,
+            "cb sigma^2 returned "
+            "without a P_cb table (silent fallback)",
+        )
+        self.assertIn(
+            ABORT_MESSAGE,
+            output,
+            "the abort did not name the missing P_cb table",
+        )
 
 
 # __name__ is "__main__" only when this file runs directly as a script

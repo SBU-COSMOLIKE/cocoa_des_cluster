@@ -51,7 +51,13 @@ from scipy.integrate import simpson
 from scipy.special import spherical_jn
 
 
-def k_grid(kmin=1e-5, k_lin=5e-3, kmax=0.5, n_log=400, dk=2.5e-4):
+def k_grid(
+    kmin=1e-5,  # first node (default 1e-5)
+    k_lin=5e-3,  # end of the logarithmic part (default 5e-3)
+    kmax=0.5,  # largest sampled wavenumber in h/Mpc
+    n_log=400,  # number of logarithmic nodes (default 400)
+    dk=2.5e-4,  # step of the uniform part (default 2.5e-4; module docstring)
+):
     """Return the k grid of the exact integrals, in h/Mpc.
 
     n_log nodes uniform in ln k on [kmin, k_lin], then a uniform step dk
@@ -68,12 +74,25 @@ def k_grid(kmin=1e-5, k_lin=5e-3, kmax=0.5, n_log=400, dk=2.5e-4):
     Returns:
       numpy array of increasing wavenumbers.
     """
-    lo = np.exp(np.linspace(np.log(kmin), np.log(k_lin), n_log))
-    hi = np.arange(k_lin + dk, kmax + 0.5 * dk, dk)
+    lo = np.exp(np.linspace(
+        np.log(kmin),
+        np.log(k_lin),
+        n_log,
+    ))
+    hi = np.arange(
+        k_lin + dk,
+        kmax + 0.5 * dk,
+        dk,
+    )
     return np.concatenate([lo, hi])
 
 
-def delta_l(ell, chi, kernels, k):
+def delta_l(
+    ell,  # multipole l (converted to int)
+    chi,  # uniform comoving-distance grid in Mpc/h, (nchi,)
+    kernels,  # radial kernels indexed by field and comoving distance
+    k,  # wavenumbers in h/Mpc, (nk,)
+):
     """Delta[f, k] = int dchi kernels[f](chi) j_l(k chi), Simpson in chi.
 
     Arguments:
@@ -93,11 +112,21 @@ def delta_l(ell, chi, kernels, k):
     # (nf, chunk, nchi), and simpson integrates the last axis (chi)
     for sl in np.array_split(np.arange(k.size), max(1, k.size // 200)):
         J = spherical_jn(int(ell), np.outer(k[sl], chi))          # (k, chi)
-        out[:, sl] = simpson(kernels[:, None, :] * J[None], x=chi, axis=-1)
+        out[:, sl] = simpson(
+            kernels[:, None, :] * J[None],
+            x=chi,
+            axis=-1,
+        )
     return out
 
 
-def cl_exact_linear(cosmo, ells, chi, kernels, k=None):
+def cl_exact_linear(
+    cosmo,  # ref_cosmology.Cosmology
+    ells,  # multipoles (one Bessel table per multipole)
+    chi,  # uniform comoving-distance grid in Mpc/h, (nchi,)
+    kernels,  # (nf, nchi) radial kernels in 1/(Mpc/h)
+    k=None,  # wavenumbers in h/Mpc (None: k_grid())
+):
     """(2/pi) int dk k^2 P_lin(k,0) Delta_f Delta_f', shape (nl, nf, nf).
 
     kernels (nf, nchi) must already contain every z-dependent factor
@@ -119,18 +148,36 @@ def cl_exact_linear(cosmo, ells, chi, kernels, k=None):
     """
     k = k_grid() if k is None else k
     pk = cosmo.P_lin(k, np.zeros_like(k))
-    out = np.empty((len(ells), kernels.shape[0], kernels.shape[0]))
+    out = np.empty((
+        len(ells),
+        kernels.shape[0],
+        kernels.shape[0],
+    ))
     lnk = np.log(k)
     for a, ell in enumerate(ells):
-        d = delta_l(ell, chi, kernels, k)
+        d = delta_l(
+            ell,
+            chi,
+            kernels,
+            k,
+        )
         # d[:, None, :] * d[None, :, :] is the outer product over the
         # kernel index, (nf, nf, nk), holding Delta_f Delta_f'
         integrand = (k**3 * pk)[None, None, :] * d[:, None, :] * d[None, :, :]
-        out[a] = 2.0 / np.pi * simpson(integrand, x=lnk, axis=-1)
+        out[a] = 2.0 / np.pi * simpson(
+            integrand,
+            x=lnk,
+            axis=-1,
+        )
     return out
 
 
-def cl_limber_linear(cosmo, ells, chi, kernels):
+def cl_limber_linear(
+    cosmo,  # ref_cosmology.Cosmology
+    ells,  # multipoles
+    chi,  # uniform comoving-distance grid in Mpc/h, (nchi,)
+    kernels,  # (nf, nchi) radial kernels, as for cl_exact_linear
+):
     """Limber counterpart of cl_exact_linear on the same kernels.
 
     C_l = int dchi K_f K_f' P_lin((l + 1/2)/chi, 0)/chi^2, Simpson in chi.
@@ -152,10 +199,17 @@ def cl_limber_linear(cosmo, ells, chi, kernels):
     # (pk/chi^2)[:, None, None, :] adds the multipole axis
     integrand = (kernels[None, :, None, :] * kernels[None, None, :, :]
                  * (pk / chi[None, :] ** 2)[:, None, None, :])
-    return simpson(integrand, x=chi, axis=-1)
+    return simpson(
+        integrand,
+        x=chi,
+        axis=-1,
+    )
 
 
-def simpson_weights(n, dx):
+def simpson_weights(
+    n,  # odd number of evenly spaced nodes
+    dx,  # spacing between adjacent nodes
+):
     """Simpson weights of n (odd) uniform nodes of step dx."""
     if n % 2 == 0 or n < 3:
         raise ValueError(f"Simpson needs an odd number of nodes >= 3, got {n}")
@@ -165,7 +219,15 @@ def simpson_weights(n, dx):
     return w * dx / 3.0
 
 
-def fkem_corrections(lim, cosmo, ells, dchi=1.0, k=None, rsd=True, magnification=True):
+def fkem_corrections(
+    lim,  # Limber reference model supplying the radial kernels
+    cosmo,  # ref_cosmology.Cosmology
+    ells,  # integer multipoles of the corrections
+    dchi=1.0,  # radial grid spacing [Mpc/h]
+    k=None,  # wavenumbers in h/Mpc (None: k_grid())
+    rsd=True,  # include redshift-space velocity terms
+    magnification=True,  # include the magnification kernel
+):
     """Non-Limber corrections of every clustering spectrum (FKEM, with RSD).
 
     The non-Limber spectrum of the likelihood (cosmolike_core
@@ -231,27 +293,60 @@ def fkem_corrections(lim, cosmo, ells, dchi=1.0, k=None, rsd=True, magnification
     chi0, chi1 = cosmo.chi(1e-4), cosmo.chi(lim.z_top)
     n = int(np.ceil((chi1 - chi0) / dchi)) + 1
     n += (n + 1) % 2
-    chi = np.linspace(chi0, chi1, n)
+    chi = np.linspace(
+        chi0,
+        chi1,
+        n,
+    )
     wchi = simpson_weights(n, chi[1] - chi[0])
     z = cosmo.z_of_chi(chi)
     D = cosmo.growth(z)
     # f = dln D/dln a = -(1 + z) dln D/dz, by central differences
     h = 1e-4
-    f = -(1.0 + z) * (np.log(cosmo.growth(z + h)) - np.log(cosmo.growth(np.maximum(z - h, 0.0)))) \
+    f = -(1.0 + z) * (np.log(cosmo.growth(z + h)) - np.log(
+        cosmo.growth(
+            np.maximum(
+                z - h,
+                0.0,
+            ),
+        ),
+    )) \
         / (z + h - np.maximum(z - h, 0.0))
-    ns = SimpleNamespace(z=z, chi=chi, E=cosmo.E(z))
+    ns = SimpleNamespace(
+        z=z,
+        chi=chi,
+        E=cosmo.E(z),
+    )
 
     # the kernels of ref_limber on the chi grid. The cluster kernels and
     # their lensing efficiency vanish above the top of the cluster support,
     # so they are evaluated below it only (inside the cluster mass tables)
     zc_top = max(lim.cl.support(i)[1] for i in range(lim.cl.nzc))
     near = z <= zc_top
-    Wc_n, Wmc_n, b_n, _ = lim.cluster_kernels(
-        SimpleNamespace(z=z[near], chi=chi[near], E=ns.E[near]))
+    (
+        Wc_n,
+        Wmc_n,
+        b_n,
+        _,
+    ) = lim.cluster_kernels(
+        SimpleNamespace(
+            z=z[near],
+            chi=chi[near],
+            E=ns.E[near],
+        ),
+    )
     Wc = np.zeros(Wc_n.shape[:2] + (n,))
     Wmc = np.zeros_like(Wc)
     b = np.zeros((b_n.shape[0], n))
-    Wc[..., near], Wmc[..., near], b[:, near] = Wc_n, Wmc_n, b_n
+    (
+        Wc[..., near],
+        Wmc[..., near],
+        b[:, near],
+    ) = (
+        Wc_n,
+        Wmc_n,
+        b_n,
+    )
     Wg, Wmg = lim.lens_kernels(ns)                   # (g, n)
     bg = np.array([lim.nuis["lens_b1"][g] for g in lim.lens_bins])
     bm = np.array([lim.nuis["lens_bmag"][g] for g in lim.lens_bins])
@@ -271,12 +366,26 @@ def fkem_corrections(lim, cosmo, ells, dchi=1.0, k=None, rsd=True, magnification
     used = np.flatnonzero(np.any((Kd != 0) | (Kv != 0) | (Km != 0), axis=0))
     m = int(used[-1]) + 1 if used.size else n       # n is odd, so m + 1 <= n
     m += (m + 1) % 2
-    chi, Kd, Kv, Km = chi[:m], Kd[:, :m], Kv[:, :m], Km[:, :m]
+    (
+        chi,
+        Kd,
+        Kv,
+        Km,
+    ) = (
+        chi[:m],
+        Kd[:, :m],
+        Kv[:, :m],
+        Km[:, :m],
+    )
     wchi = simpson_weights(m, chi[1] - chi[0])
 
     lnk = np.log(k)
     pk = cosmo.P_lin(k, np.zeros_like(k))
-    dC = np.empty((ells.size, nf, nf))
+    dC = np.empty((
+        ells.size,
+        nf,
+        nf,
+    ))
     for a, ell in enumerate(ells):
         lp = ell * (ell + 1.0)
         delta = np.empty((nf, k.size))
@@ -293,8 +402,12 @@ def fkem_corrections(lim, cosmo, ells, dchi=1.0, k=None, rsd=True, magnification
             j2 = -(2.0 / x) * jp - (1.0 - lp / x**2) * j
             delta[:, sl] = ((Kd * wchi) @ j.T + (Kv * wchi) @ j2.T
                             + lp * ((Km * wchi) @ (j / x**2).T))
-        exact = 2.0 / np.pi * simpson((k**3 * pk)[None, None, :]
-                                      * delta[:, None, :] * delta[None, :, :], x=lnk, axis=-1)
+        exact = 2.0 / np.pi * simpson(
+            (k**3 * pk)[None, None, :]
+                                      * delta[:, None, :] * delta[None, :, :],
+            x=lnk,
+            axis=-1,
+        )
         e1 = lp / (ell + 0.5) ** 2
         L = Kd + e1 * Km
         kl = (ell + 0.5) / chi
@@ -304,15 +417,44 @@ def fkem_corrections(lim, cosmo, ells, dchi=1.0, k=None, rsd=True, magnification
 
     nc = nzc * nA
     # move the multipole axis last, as in the ref_limber spectra
-    cc = dC[:, :nc, :nc].reshape(ells.size, nzc, nA, nzc, nA)
-    cg = dC[:, :nc, nc:].reshape(ells.size, nzc, nA, ng)
+    cc = dC[:, :nc, :nc].reshape(
+        ells.size,
+        nzc,
+        nA,
+        nzc,
+        nA,
+    )
+    cg = dC[:, :nc, nc:].reshape(
+        ells.size,
+        nzc,
+        nA,
+        ng,
+    )
     gg = dC[:, nc:, nc:]
-    return dict(ells=ells.astype(float),
-                dC_cc=np.moveaxis(cc, 0, -1), dC_cg=np.moveaxis(cg, 0, -1),
-                dC_gg=np.moveaxis(gg, 0, -1))
+    return dict(
+        ells=ells.astype(float),
+        dC_cc=np.moveaxis(
+            cc,
+            0,
+            -1,
+        ),
+        dC_cg=np.moveaxis(
+            cg,
+            0,
+            -1,
+        ),
+        dC_gg=np.moveaxis(
+            gg,
+            0,
+            -1,
+        ),
+    )
 
 
-def correction_nodes(ells, steps=((20, 2), (40, 4))):
+def correction_nodes(
+    ells,  # increasing integer target multipoles
+    steps=((20, 2), (40, 4)),  # (start, step) pairs, increasing starts
+):
     """Multipoles at which to evaluate fkem_corrections for the targets ells.
 
     Every integer target below the first entry of steps, then every
@@ -334,13 +476,22 @@ def correction_nodes(ells, steps=((20, 2), (40, 4))):
     nodes = [ells[ells < steps[0][0]]]
     bounds = [s for s, _ in steps] + [ells[-1] + 1]
     for (start, step), stop in zip(steps, bounds[1:]):
-        nodes.append(np.arange(max(start, ells[0]), min(stop, ells[-1] + 1), step))
+        nodes.append(np.arange(
+            max(start, ells[0]),
+            min(stop, ells[-1] + 1),
+            step,
+        ))
     nodes.append(ells[-1:])
     nodes = np.union1d(np.concatenate(nodes), [])
     return nodes[(nodes >= ells[0]) & (nodes <= ells[-1])].astype(int)
 
 
-def fkem_on_integers(lim, cosmo, ells, **kwargs):
+def fkem_on_integers(
+    lim,  # Limber reference model
+    cosmo,  # background and matter power for the radial kernels
+    ells,  # increasing integer target multipoles
+    **kwargs,  # passed to fkem_corrections
+):
     """fkem_corrections on correction_nodes(ells), splined onto ells.
 
     A cubic spline in ln l of each correction (not-a-knot, scipy's
@@ -357,8 +508,21 @@ def fkem_on_integers(lim, cosmo, ells, **kwargs):
     from scipy.interpolate import CubicSpline
     ells = np.asarray(ells, dtype=int)
     nodes = correction_nodes(ells)
-    corr = fkem_corrections(lim, cosmo, nodes, **kwargs)
+    corr = fkem_corrections(
+        lim,
+        cosmo,
+        nodes,
+        **kwargs,
+    )
     out = dict(ells=ells.astype(float))
-    for key in ("dC_cc", "dC_cg", "dC_gg"):
-        out[key] = CubicSpline(np.log(nodes), corr[key], axis=-1)(np.log(ells))
+    for key in (
+        "dC_cc",
+        "dC_cg",
+        "dC_gg",
+    ):
+        out[key] = CubicSpline(
+            np.log(nodes),
+            corr[key],
+            axis=-1,
+        )(np.log(ells))
     return out

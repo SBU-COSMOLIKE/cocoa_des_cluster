@@ -61,9 +61,17 @@ REFERENCE_FILE = os.path.join(FROZEN_DIR, "reference_chi2.json")
 # The import is path-based (tests/ is three levels below Cocoa/, which
 # holds external_modules/code/cosmolike_core) so it works before
 # start_cocoa.sh's python-path setup runs.
-_CORE_DIR = os.path.abspath(os.path.join(
-    TESTS_DIR, "..", "..", "..", "external_modules", "code",
-    "cosmolike_core"))
+_CORE_DIR = os.path.abspath(
+    os.path.join(
+        TESTS_DIR,
+        "..",
+        "..",
+        "..",
+        "external_modules",
+        "code",
+        "cosmolike_core",
+    ),
+)
 if _CORE_DIR not in sys.path:
     sys.path.insert(0, _CORE_DIR)
 import cocoa_testing as _cct

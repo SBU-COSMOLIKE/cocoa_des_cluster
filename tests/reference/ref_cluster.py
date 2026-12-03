@@ -63,7 +63,11 @@ from ref_halo import u_nfw
 DEG2_TO_SR = (np.pi / 180.0) ** 2
 
 
-def gl_panels(breaks, max_width, order=8):
+def gl_panels(
+    breaks,  # integration panel boundaries, in any order
+    max_width,  # largest panel width, in the unit of breaks
+    order=8,  # Gauss-Legendre nodes per panel (default 8)
+):
     """Composite Gauss-Legendre nodes and weights on [breaks[0], breaks[-1]].
 
     Every interval between consecutive breaks is split into equal panels
@@ -91,7 +95,11 @@ def gl_panels(breaks, max_width, order=8):
         # width that is a multiple of max_width (up to rounding) from
         # gaining one more panel
         n = max(1, int(np.ceil((b - a) / max_width - 1e-9)))
-        e = np.linspace(a, b, n + 1)
+        e = np.linspace(
+            a,
+            b,
+            n + 1,
+        )
         half = 0.5 * np.diff(e)
         mid = 0.5 * (e[1:] + e[:-1])
         # x0 mapped to every panel, x = mid + half x0 and w = half w0: the
@@ -102,7 +110,10 @@ def gl_panels(breaks, max_width, order=8):
     return np.concatenate(xs), np.concatenate(ws)
 
 
-def rev_cumtrapz(y, x):
+def rev_cumtrapz(
+    y,  # integrand samples, 1-D array
+    x,  # increasing sample points, 1-D array of the length of y
+):
     """R(x_i) = int_{x_i}^{x_end} y dx (trapezoid), same length as x.
 
     Arguments:
@@ -121,7 +132,13 @@ def rev_cumtrapz(y, x):
     return out
 
 
-def lensing_efficiency(z_eval, chi_eval, zf, nf, chif):
+def lensing_efficiency(
+    z_eval,  # redshifts where g is wanted, 1-D array
+    chi_eval,  # chi(z_eval) in Mpc/h
+    zf,  # fine redshift grid, ascending, covering the support of n
+    nf,  # redshift density evaluated on the fine grid
+    chif,  # comoving distances on the fine redshift grid [Mpc/h]
+):
     """g(z) = int_z^inf dz' n(z') (1 - chi(z)/chi(z')) from fine samples.
 
     zf ascending, nf = n(zf) (dN/dz), chif = chi(zf). Linear interpolation
@@ -146,13 +163,29 @@ def lensing_efficiency(z_eval, chi_eval, zf, nf, chif):
     # n/chi, with 0 where chi = 0 (z = 0): np.errstate silences numpy's
     # division warnings inside the `with` block, np.where puts the 0
     with np.errstate(divide="ignore", invalid="ignore"):
-        n_over_chi = np.where(chif > 0, nf / chif, 0.0)
+        n_over_chi = np.where(
+            chif > 0,
+            nf / chif,
+            0.0,
+        )
     Q0 = rev_cumtrapz(nf, zf)
     Q1 = rev_cumtrapz(n_over_chi, zf)
-    q0 = np.interp(z_eval, zf, Q0)
-    q1 = np.interp(z_eval, zf, Q1)
+    q0 = np.interp(
+        z_eval,
+        zf,
+        Q0,
+    )
+    q1 = np.interp(
+        z_eval,
+        zf,
+        Q1,
+    )
     g = q0 - chi_eval * q1
-    return np.where(z_eval < zf[-1], np.maximum(g, 0.0), 0.0)
+    return np.where(
+        z_eval < zf[-1],
+        np.maximum(g, 0.0),
+        0.0,
+    )
 
 
 class ClusterModel:
@@ -168,12 +201,36 @@ class ClusterModel:
     HaloModel, the distances from a ref_cosmology Cosmology.
     """
 
-    def __init__(self, cosmo, halo, mor, lambda_edges=(20, 30, 45, 60, 500),
-                 zc_edges=(0.2, 0.4, 0.55, 0.65), area_deg2=4143.0,
-                 photoz="gaussian", sigma_z0=0.006, M_piv=5e14, z_piv=1.45,
-                 lnM_min=np.log(1e12), lnM_max=np.log(1e16),
-                 mass_panel_width=0.25, mass_order=8, nsig_support=10.0,
-                 phi_table=None):
+    def __init__(
+        self,
+        cosmo,  # ref_cosmology.Cosmology (distances, H(z))
+        halo,  # ref_halo.HaloModel (mass function, bias, concentration)
+        mor,  # mass-observable relation parameters
+        lambda_edges=(
+            20,
+            30,
+            45,
+            60,
+            500,
+        ),  # observed-richness bin edges
+        zc_edges=(
+            0.2,
+            0.4,
+            0.55,
+            0.65,
+        ),  # cluster redshift bin edges
+        area_deg2=4143.0,  # survey area in square degrees
+        photoz="gaussian",  # model for the cluster redshift selection kernel
+        sigma_z0=0.006,  # Gaussian photo-z width per unit of (1+z)
+        M_piv=5e14,  # MOR pivot mass in M_sun/h (default 5e14)
+        z_piv=1.45,  # mass-observable relation pivot for 1+z
+        lnM_min=np.log(1e12),  # lower log mass bound, mass in solar masses/h
+        lnM_max=np.log(1e16),  # upper log mass bound, mass in solar masses/h
+        mass_panel_width=0.25,  # width of each quadrature panel in log mass
+        mass_order=8,  # Gauss-Legendre nodes per mass panel
+        nsig_support=10.0,  # Gaussian support beyond each bin edge, in photo-z widths
+        phi_table=None,  # redshift nodes and selection columns for tabulated photo-z
+    ):
         """Store the sample definition and build the mass quadrature.
 
         Arguments:
@@ -238,7 +295,11 @@ class ClusterModel:
         # Mass quadrature: composite Gauss-Legendre nodes in ln M (296
         # nodes for the defaults, 37 panels of 8) and their weights; every
         # mass integral of this class is a sum over m of wM[m] f(lnM[m]).
-        self.lnM, self.wM = gl_panels([lnM_min, lnM_max], mass_panel_width, mass_order)
+        self.lnM, self.wM = gl_panels(
+            [lnM_min, lnM_max],
+            mass_panel_width,
+            mass_order,
+        )
         self.nsig = nsig_support
         if photoz == "table":
             if phi_table is None:
@@ -248,8 +309,10 @@ class ClusterModel:
             # assignment)
             ztab, tab = (np.asarray(x, dtype=float) for x in phi_table)
             if tab.ndim != 2 or tab.shape != (ztab.size, self.nzc):
-                raise ValueError(f"phi_table: expected ({ztab.size}, {self.nzc}), "
-                                 f"got {tab.shape}")
+                raise ValueError(
+                    f"phi_table: expected ({ztab.size}, {self.nzc}), "
+                    f"got {tab.shape}",
+                )
             self.phi_z, self.phi_tab = ztab, tab
             # support of bin i: the zero nodes bracketing its nonzero values.
             # np.nonzero(...)[0] lists the rows where the column is
@@ -265,7 +328,11 @@ class ClusterModel:
     # ------------------------------------------------------------------
     # mass-observable relation
     # ------------------------------------------------------------------
-    def mor_mean_sigma(self, lnM, z):
+    def mor_mean_sigma(
+        self,
+        lnM,  # ln(M/(M_sun/h)), scalar or array
+        z,  # true redshift, broadcast against lnM
+    ):
         """Return the MOR mean mu = <ln lambda|M, z> and scatter sigma_lnlambda.
 
         Eqs. 18-19 (module docstring); the Poisson term (e^mu - 1)/e^(2 mu)
@@ -283,10 +350,18 @@ class ClusterModel:
         mu = (m["lnlambda0"] + m["A"] * (lnM - np.log(self.M_piv))
               + m["B"] * np.log((1.0 + z) / self.z_piv))
         # np.where keeps the Poisson term where mu > 0 and 0 elsewhere
-        var = m["sigma_int"] ** 2 + np.where(mu > 0, (np.exp(mu) - 1.0) / np.exp(2.0 * mu), 0.0)
+        var = m["sigma_int"] ** 2 + np.where(
+            mu > 0,
+            (np.exp(mu) - 1.0) / np.exp(2.0 * mu),
+            0.0,
+        )
         return mu, np.sqrt(var)
 
-    def p_lambda_bins(self, lnM, z):
+    def p_lambda_bins(
+        self,
+        lnM,  # ln(M/(M_sun/h)), scalar or array
+        z,  # true redshift, broadcast against lnM
+    ):
         """P(lambda in A | M, z), shape (nA,) + broadcast(lnM, z).shape.
 
         The lognormal MOR integrated over each richness bin in closed
@@ -305,7 +380,11 @@ class ClusterModel:
         # ll.reshape((-1,) + (1,) * np.ndim(mu)) gives the nA + 1 edges one
         # trailing length-1 axis per axis of mu, so they broadcast against
         # mu: cdf has shape (nA + 1,) + mu.shape
-        cdf = 0.5 * (1.0 + erf((ll.reshape((-1,) + (1,) * np.ndim(mu)) - mu) / (np.sqrt(2.0) * s)))
+        cdf = 0.5 * (1.0 + erf(
+            (ll.reshape((-1,) + (1,) * np.ndim(mu)) - mu) / (np.sqrt(
+                2.0,
+            ) * s),
+        ))
         # upper-edge minus lower-edge value of every bin
         return cdf[1:] - cdf[:-1]
 
@@ -328,9 +407,18 @@ class ClusterModel:
         # broadcasting gives every quantity the shape (nM, nz)
         lnM = self.lnM[:, None]
         nu = self.halo.nu(lnM, z[None, :])
-        dn = self.halo.dndlnM(lnM, z[None, :], nu=nu)              # (M, z)
+        dn = self.halo.dndlnM(
+            lnM,
+            z[None, :],
+            nu=nu,
+        )              # (M, z)
         P = self.p_lambda_bins(lnM, z[None, :])                    # (A, M, z)
-        return z, nu, dn, P
+        return (
+            z,
+            nu,
+            dn,
+            P,
+        )
 
     def n_b(self, z):
         """n_A(z) [(h/Mpc)^3] and b_A(z), each shape (nA, nz).
@@ -345,15 +433,32 @@ class ClusterModel:
         Returns:
           (n, b): two numpy arrays of shape (nA, nz).
         """
-        z, nu, dn, P = self._mass_grid(z)
+        (
+            z,
+            nu,
+            dn,
+            P,
+        ) = self._mass_grid(z)
         wdn = self.wM[:, None] * dn
         # np.einsum("mz,amz->az", wdn, P) multiplies wdn[m, z] by
         # P[a, m, z] and sums over m, the index missing from the output
         # string "az": n[a, z] = sum_m wdn[m, z] P[a, m, z]
-        n = np.einsum("mz,amz->az", wdn, P)
+        n = np.einsum(
+            "mz,amz->az",
+            wdn,
+            P,
+        )
         # bias(None, None, nu=nu): lnM and z are not read when the peak
         # heights are given
-        b = np.einsum("mz,amz->az", wdn * self.halo.bias(None, None, nu=nu), P) / n
+        b = np.einsum(
+            "mz,amz->az",
+            wdn * self.halo.bias(
+                None,
+                None,
+                nu=nu,
+            ),
+            P,
+        ) / n
         return n, b
 
     def mean_mass(self, z):
@@ -368,12 +473,29 @@ class ClusterModel:
         Returns:
           numpy array of shape (nA, nz).
         """
-        z, nu, dn, P = self._mass_grid(z)
+        (
+            z,
+            nu,
+            dn,
+            P,
+        ) = self._mass_grid(z)
         wdn = self.wM[:, None] * dn
-        n = np.einsum("mz,amz->az", wdn, P)
-        return np.einsum("mz,amz->az", wdn * np.exp(self.lnM)[:, None], P) / n
+        n = np.einsum(
+            "mz,amz->az",
+            wdn,
+            P,
+        )
+        return np.einsum(
+            "mz,amz->az",
+            wdn * np.exp(self.lnM)[:, None],
+            P,
+        ) / n
 
-    def p1h(self, k, z):
+    def p1h(
+        self,
+        k,  # comoving wavenumber in h/Mpc, scalar or array
+        z,  # one redshift (a float)
+    ):
         """P^1h_A(k, z) at one redshift z for an array k (h/Mpc): shape (nA, nk).
 
         u(k|M) is the truncated NFW with the Bhattacharya concentration;
@@ -397,22 +519,48 @@ class ClusterModel:
         """
         z = float(z)
         k = np.asarray(k, dtype=float)
-        zz, nu, dn, P = self._mass_grid(np.array([z]))
+        (
+            zz,
+            nu,
+            dn,
+            P,
+        ) = self._mass_grid(np.array([z]))
         # keep the single redshift column: nu and dn (nM,), P (nA, nM)
-        nu, dn, P = nu[:, 0], dn[:, 0], P[:, :, 0]
-        c = self.halo.conc(self.lnM, z, nu=nu)
+        (
+            nu,
+            dn,
+            P,
+        ) = (
+            nu[:, 0],
+            dn[:, 0],
+            P[:, :, 0],
+        )
+        c = self.halo.conc(
+            self.lnM,
+            z,
+            nu=nu,
+        )
         rd = self.halo.r_delta(self.lnM)
         wdn = self.wM * dn
         # n_A: the sum over the mass nodes as a matrix-vector product
         n = P @ wdn
-        wts = P * (wdn * np.exp(self.lnM) / self.halo.rho_m)[None, :] / n[:, None]   # (A, M)
-        U = u_nfw(k.reshape(-1)[:, None], rd[None, :], c[None, :])              # (nk, M)
+        # (A, M)
+        wts = P * (wdn * np.exp(self.lnM) / self.halo.rho_m)[None, :] / n[:, None]
+        U = u_nfw(
+            k.reshape(-1)[:, None],
+            rd[None, :],
+            c[None, :],
+        )              # (nk, M)
         return (wts @ U.T).reshape((self.nA,) + k.shape)
 
     # ------------------------------------------------------------------
     # selection in redshift
     # ------------------------------------------------------------------
-    def phi(self, z, i):
+    def phi(
+        self,
+        z,  # true redshift, scalar or array
+        i,  # cluster redshift bin, 0 <= i < nzc
+    ):
         """<phi_i|z_true>: probability that z_lambda falls in bin i.
 
         Three models (photoz): "table", the linear interpolant of the
@@ -432,12 +580,22 @@ class ClusterModel:
         lo, hi = self.zc_edges[i], self.zc_edges[i + 1]
         if self.photoz == "table":
             a, b = self.phi_support[i]
-            out = np.interp(z, self.phi_z, self.phi_tab[:, i])
-            return np.where((z >= a) & (z <= b), out, 0.0)
+            out = np.interp(
+                z,
+                self.phi_z,
+                self.phi_tab[:, i],
+            )
+            return np.where(
+                (z >= a) & (z <= b),
+                out,
+                0.0,
+            )
         if self.photoz == "tophat":
             return ((z >= lo) & (z < hi)).astype(float)
         s = self.sigma_z0 * (1.0 + z)
-        return 0.5 * (erf((hi - z) / (np.sqrt(2.0) * s)) - erf((lo - z) / (np.sqrt(2.0) * s)))
+        return 0.5 * (erf((hi - z) / (np.sqrt(2.0) * s)) - erf(
+            (lo - z) / (np.sqrt(2.0) * s),
+        ))
 
     def support(self, i):
         """Return the true-redshift interval (z_a, z_b) outside which
@@ -485,7 +643,12 @@ class ClusterModel:
             # {a, b} | set(...) is a set union, which drops repeated
             # values; sorted() returns a list
             return sorted({a, b} | set(zt[(zt >= a) & (zt <= b)].tolist()))
-        return sorted({a, b, self.zc_edges[i], self.zc_edges[i + 1]})
+        return sorted({
+            a,
+            b,
+            self.zc_edges[i],
+            self.zc_edges[i + 1],
+        })
 
     def dVdz(self, z):
         """chi^2 dchi/dz, comoving volume per unit z per sr [(Mpc/h)^3].
@@ -501,7 +664,11 @@ class ClusterModel:
     # ------------------------------------------------------------------
     # counts
     # ------------------------------------------------------------------
-    def counts(self, z_panel=0.005, order=8):
+    def counts(
+        self,
+        z_panel=0.005,  # largest z panel width (default 0.005)
+        order=8,  # Gauss-Legendre nodes per redshift panel
+    ):
         """N_iA, shape (nzc, nA).
 
         Eq. 16: N_iA = Omega_s int dz chi^2 (dchi/dz) <phi_i|z> n_A(z), the
@@ -520,14 +687,22 @@ class ClusterModel:
         """
         N = np.zeros((self.nzc, self.nA))
         for i in range(self.nzc):
-            z, w = gl_panels(self.breaks(i), z_panel, order)
+            z, w = gl_panels(
+                self.breaks(i),
+                z_panel,
+                order,
+            )
             n, _ = self.n_b(z)
             # n @ (...): (nA, nz) @ (nz,) sums over the z nodes, one count
             # per richness bin
             N[i] = self.Omega_s * n @ (w * self.dVdz(z) * self.phi(z, i))
         return N
 
-    def counts_weighted_bias(self, z_panel=0.005, order=8):
+    def counts_weighted_bias(
+        self,
+        z_panel=0.005,  # largest z panel width (default 0.005)
+        order=8,  # Gauss-Legendre nodes per panel (default 8)
+    ):
         """Count-weighted effective bias b_iA = int dV phi n_A b_A / int dV phi n_A.
 
         Arguments:
@@ -539,7 +714,11 @@ class ClusterModel:
         """
         out = np.zeros((self.nzc, self.nA))
         for i in range(self.nzc):
-            z, w = gl_panels(self.breaks(i), z_panel, order)
+            z, w = gl_panels(
+                self.breaks(i),
+                z_panel,
+                order,
+            )
             n, b = self.n_b(z)
             ww = w * self.dVdz(z) * self.phi(z, i)
             out[i] = (n * b) @ ww / (n @ ww)
@@ -548,7 +727,12 @@ class ClusterModel:
     # ------------------------------------------------------------------
     # radial kernels of the two-point functions
     # ------------------------------------------------------------------
-    def kernel_norms(self, kernel_mode=0, z_panel=0.005, order=8):
+    def kernel_norms(
+        self,
+        kernel_mode=0,  # cluster radial kernel: 0 for volume, 1 for abundance
+        z_panel=0.005,  # largest z panel width (default 0.005)
+        order=8,  # Gauss-Legendre nodes per panel (default 8)
+    ):
         """int dz chi^2 (c/H) <phi_i|z> [n_A(z)], shape (nzc, nA).
 
         The normalization of the radial kernels q: int dz dV/dz <phi_i|z>
@@ -567,7 +751,11 @@ class ClusterModel:
         """
         out = np.zeros((self.nzc, self.nA))
         for i in range(self.nzc):
-            z, w = gl_panels(self.breaks(i), z_panel, order)
+            z, w = gl_panels(
+                self.breaks(i),
+                z_panel,
+                order,
+            )
             base = w * self.dVdz(z) * self.phi(z, i)
             if kernel_mode == 0:
                 out[i] = base.sum()
@@ -576,7 +764,14 @@ class ClusterModel:
                 out[i] = n @ base
         return out
 
-    def q(self, z, i, kernel_mode=0, norms=None, nb=None):
+    def q(
+        self,
+        z,  # redshifts, 1-D array
+        i,  # cluster redshift bin, 0 <= i < nzc
+        kernel_mode=0,  # 0 (volume, default) or nonzero (abundance)
+        norms=None,  # precomputed radial-kernel normalizations, or None
+        nb=None,  # optional abundance and bias arrays on the supplied redshifts
+    ):
         """Normalized dN/dz of cluster bin i, shape (nA, nz); for kernel_mode 0
         all richness bins share it. `nb` = (n, b) at z (optional cache).
 
@@ -609,7 +804,14 @@ class ClusterModel:
         # norms[i][:, None] (one norm per richness bin)
         return n * base[None, :] / norms[i][:, None]
 
-    def magnification_efficiency(self, z_eval, i, kernel_mode=0, norms=None, dz_fine=5e-5):
+    def magnification_efficiency(
+        self,
+        z_eval,  # redshifts where g_c is wanted, 1-D array
+        i,  # cluster redshift bin, 0 <= i < nzc
+        kernel_mode=0,  # 0 (volume, default) or nonzero (abundance)
+        norms=None,  # kernel_norms(kernel_mode) (None: computed in q)
+        dz_fine=5e-5,  # step of the fine grid (default 5e-5)
+    ):
         """g_c,iA(z) = int dz' q_iA(z') (1 - chi(z)/chi(z')), shape (nA, nz).
 
         The integral runs over the whole cluster n(z) behind z: matter at
@@ -632,11 +834,28 @@ class ClusterModel:
           1e-3 at z = 1e-4).
         """
         a, b = self.support(i)
-        zf = np.arange(a, b + dz_fine, dz_fine)
+        zf = np.arange(
+            a,
+            b + dz_fine,
+            dz_fine,
+        )
         chif = self.cosmo.chi(zf)
-        qf = self.q(zf, i, kernel_mode, norms)
+        qf = self.q(
+            zf,
+            i,
+            kernel_mode,
+            norms,
+        )
         chi_e = self.cosmo.chi(z_eval)
         # one row per richness bin A (a list comprehension), stacked into
         # an (nA, nz) array
-        return np.array([lensing_efficiency(z_eval, chi_e, zf, qf[A], chif)
-                         for A in range(self.nA)])
+        return np.array(
+            [lensing_efficiency(
+                z_eval,
+                chi_e,
+                zf,
+                qf[A],
+                chif,
+            )
+                         for A in range(self.nA)],
+        )

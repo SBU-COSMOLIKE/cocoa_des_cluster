@@ -37,7 +37,11 @@ sys.path.insert(0, str(project/'interface'))
 import cosmolike_des_cluster_interface as ci
 
 
-def reference(weight, bias, profile):
+def reference(
+    weight,  # float [state, selection, mass], selected number weights
+    bias,  # float [state, mass], halo bias
+    profile,  # float [state, k, mass], profile times M/rho
+):
     """Evaluate each mass integral by independent NumPy tensor sums.
 
     np.einsum writes a sum over array indices as a string: each letter
@@ -54,20 +58,57 @@ def reference(weight, bias, profile):
       biased_density [state, selection]; J01 and J11 [state, selection,
       k]; J02, J03_KKQ and J03_KQQ [state, selection, k(k+1)/2].
     """
-    na, nselection, nmass = weight.shape
+    (
+        na,
+        nselection,
+        nmass,
+    ) = weight.shape
     nk = profile.shape[1]
     first, second = np.triu_indices(n=nk)
     # a=state, s=selection, m=mass, k=profile and p=triangular pair.
     density = np.stack((weight.sum(axis=2),
-                        np.einsum('asm,am->as', weight, bias)))
-    single = np.stack((np.einsum('asm,akm->ask', weight, profile),
-                       np.einsum('asm,am,akm->ask', weight, bias, profile)))
+                        np.einsum(
+                            'asm,am->as',
+                            weight,
+                            bias,
+                        )))
+    single = np.stack(
+        (
+            np.einsum(
+                'asm,akm->ask',
+                weight,
+                profile,
+            ),
+            np.einsum(
+                'asm,am,akm->ask',
+                weight,
+                bias,
+                profile,
+            ),
+        ),
+    )
     product = profile[:, first]*profile[:, second]
-    pair = np.stack((
-        np.einsum('asm,apm->asp', weight, product),
-        np.einsum('asm,apm,apm->asp', weight, product, profile[:, first]),
-        np.einsum('asm,apm,apm->asp', weight, product, profile[:, second]),
-    ))
+    pair = np.stack(
+        (
+            np.einsum(
+                'asm,apm->asp',
+                weight,
+                product,
+            ),
+            np.einsum(
+                'asm,apm,apm->asp',
+                weight,
+                product,
+                profile[:, first],
+            ),
+            np.einsum(
+                'asm,apm,apm->asp',
+                weight,
+                product,
+                profile[:, second],
+            ),
+        ),
+    )
     return {
         'density': density[0],
         'biased_density': density[1],
@@ -100,7 +141,11 @@ def test_closed_polynomial_integrals_and_selection_partition():
     mass = 1.5+0.5*nodes
     measure = 0.5*measure
     fraction = np.array([0.25, 0.75])
-    amplitude = np.array([1.0, 2.0, -0.5])
+    amplitude = np.array([
+        1.0,
+        2.0,
+        -0.5,
+    ])
     values = {
         'weight': np.ascontiguousarray(fraction[None, :, None]*measure),
         'bias': np.ascontiguousarray(mass[None, :]),
@@ -110,17 +155,21 @@ def test_closed_polynomial_integrals_and_selection_partition():
     # Integrals over x in [1,2]: int 1=1, int x=3/2, int x^2=7/3,
     # int x^3=15/4. Here b=x and p_k=amplitude_k*x.
     expected_density = np.stack((fraction, 1.5*fraction))[:, None, :]
-    expected_single = np.stack((
-        1.5*fraction[:, None]*amplitude,
-        (7.0/3.0)*fraction[:, None]*amplitude,
-    ))[:, None, :, :]
+    expected_single = np.stack(
+        (
+            1.5*fraction[:, None]*amplitude,
+            (7.0/3.0)*fraction[:, None]*amplitude,
+        ),
+    )[:, None, :, :]
     first, second = np.triu_indices(n=3)
     product = amplitude[first]*amplitude[second]
-    expected_pair = np.stack((
-        (7.0/3.0)*fraction[:, None]*product,
-        (15.0/4.0)*fraction[:, None]*product*amplitude[first],
-        (15.0/4.0)*fraction[:, None]*product*amplitude[second],
-    ))[:, None, :, :]
+    expected_pair = np.stack(
+        (
+            (7.0/3.0)*fraction[:, None]*product,
+            (15.0/4.0)*fraction[:, None]*product*amplitude[first],
+            (15.0/4.0)*fraction[:, None]*product*amplitude[second],
+        ),
+    )[:, None, :, :]
     for key, expected in (
         ('density', expected_density[0]),
         ('biased_density', expected_density[1]),
@@ -130,7 +179,11 @@ def test_closed_polynomial_integrals_and_selection_partition():
         ('J03_KKQ', expected_pair[1]),
         ('J03_KQQ', expected_pair[2]),
     ):
-        np.testing.assert_allclose(actual[key], expected, rtol=2.e-14)
+        np.testing.assert_allclose(
+            actual[key],
+            expected,
+            rtol=2.e-14,
+        )
 
     # A partition of observed categories recovers the unselected integral.
     # The true-mass ranges overlap entirely; that does not square S_i.
@@ -139,13 +192,22 @@ def test_closed_polynomial_integrals_and_selection_partition():
     union_result = ci.covariance_cluster_moments(**united)
     for key in actual:
         np.testing.assert_allclose(
-            actual[key].sum(axis=1, keepdims=True), union_result[key],
+            actual[key].sum(axis=1, keepdims=True),
+            union_result[key],
             rtol=2.e-14,
         )
 
 
-@pytest.mark.parametrize('nk,nmass', [(1, 1), (2, 6), (3, 9), (5, 257)])
-def test_signed_profiles_threads_units_and_ownership(nk, nmass):
+@pytest.mark.parametrize('nk,nmass', [
+    (1, 1),
+    (2, 6),
+    (3, 9),
+    (5, 257),
+])
+def test_signed_profiles_threads_units_and_ownership(
+    nk,  # number of wavenumbers, set by @pytest.mark.parametrize
+    nmass,  # number of mass samples, set by @pytest.mark.parametrize
+):
     """Odd/even tails preserve each ordered integral at 1/2/4/8 workers.
 
     Random positive weights and biases and signed profiles (fixed seed)
@@ -169,24 +231,53 @@ def test_signed_profiles_threads_units_and_ownership(nk, nmass):
     """
     rng = np.random.default_rng(seed=1017)
     values = {
-        'weight': rng.uniform(0.01, 0.1, size=(2, 3, nmass)),
-        'bias': rng.uniform(0.3, 2.5, size=(2, nmass)),
-        'profile': rng.uniform(-0.5, 2.0, size=(2, nk, nmass)),
+        'weight': rng.uniform(
+            0.01,
+            0.1,
+            size=(
+                2,
+                3,
+                nmass,
+            ),
+        ),
+        'bias': rng.uniform(
+            0.3,
+            2.5,
+            size=(2, nmass),
+        ),
+        'profile': rng.uniform(
+            -0.5,
+            2.0,
+            size=(
+                2,
+                nk,
+                nmass,
+            ),
+        ),
     }
     expected = reference(**values)
     baseline = None
-    for threads in (1, 2, 4, 8):
+    for threads in (
+        1,
+        2,
+        4,
+        8,
+    ):
         ci.set_omp_threads(n=threads)
         actual = ci.covariance_cluster_moments(**values)
         for key in actual:
             np.testing.assert_allclose(
-                actual[key], expected[key], rtol=2.e-14, atol=1.e-14,
+                actual[key],
+                expected[key],
+                rtol=2.e-14,
+                atol=1.e-14,
             )
         if baseline is None:
             baseline = actual
         for key in actual:
             np.testing.assert_array_equal(
-                actual[key].view(np.uint64), baseline[key].view(np.uint64),
+                actual[key].view(np.uint64),
+                baseline[key].view(np.uint64),
             )
 
     # A length conversion sends dn -> dn/f^3 and M/rho -> f^3 M/rho.
@@ -198,14 +289,29 @@ def test_signed_profiles_threads_units_and_ownership(nk, nmass):
     converted['profile'] = values['profile']*factor**3
     changed = ci.covariance_cluster_moments(**converted)
     for key in ('density', 'biased_density'):
-        np.testing.assert_allclose(changed[key]*factor**3, baseline[key],
-                                   rtol=2.e-14)
+        np.testing.assert_allclose(
+            changed[key]*factor**3,
+            baseline[key],
+            rtol=2.e-14,
+        )
     for key in ('J01', 'J11'):
-        np.testing.assert_allclose(changed[key], baseline[key],
-                                   rtol=2.e-14, atol=1.e-14)
-    for key, power in (('J02', 3), ('J03_KKQ', 6), ('J03_KQQ', 6)):
-        np.testing.assert_allclose(changed[key]/factor**power, baseline[key],
-                                   rtol=2.e-14, atol=1.e-14)
+        np.testing.assert_allclose(
+            changed[key],
+            baseline[key],
+            rtol=2.e-14,
+            atol=1.e-14,
+        )
+    for key, power in (
+        ('J02', 3),
+        ('J03_KKQ', 6),
+        ('J03_KQQ', 6),
+    ):
+        np.testing.assert_allclose(
+            changed[key]/factor**power,
+            baseline[key],
+            rtol=2.e-14,
+            atol=1.e-14,
+        )
     saved = baseline['J02'].copy()
     values['profile'] *= 2.0
     ci.covariance_cluster_moments(**values)
@@ -230,21 +336,49 @@ def test_empty_selection_and_input_guards():
       nothing; a failed assertion fails the test.
     """
     values = {
-        'weight': np.zeros(shape=(1, 2, 3)),
+        'weight': np.zeros(shape=(
+            1,
+            2,
+            3,
+        )),
         'bias': np.ones(shape=(1, 3)),
-        'profile': np.ones(shape=(1, 2, 3)),
+        'profile': np.ones(shape=(
+            1,
+            2,
+            3,
+        )),
     }
     for value in ci.covariance_cluster_moments(**values).values():
         np.testing.assert_array_equal(value, np.zeros_like(value))
     for key, bad in (
-        ('weight', -np.ones(shape=(1, 2, 3))),
-        ('weight', np.zeros(shape=(1, 0, 3))),
+        ('weight', -np.ones(shape=(
+            1,
+            2,
+            3,
+        ))),
+        ('weight', np.zeros(shape=(
+            1,
+            0,
+            3,
+        ))),
         ('weight', np.zeros(shape=(2, 3))),
         ('bias', np.ones(shape=(1, 2))),
         ('bias', np.full(shape=(1, 3), fill_value=np.nan)),
-        ('profile', np.ones(shape=(2, 2, 3))),
-        ('profile', np.ones(shape=(1, 2, 4))),
-        ('profile', np.full(shape=(1, 2, 3), fill_value=np.inf)),
+        ('profile', np.ones(shape=(
+            2,
+            2,
+            3,
+        ))),
+        ('profile', np.ones(shape=(
+            1,
+            2,
+            4,
+        ))),
+        ('profile', np.full(shape=(
+            1,
+            2,
+            3,
+        ), fill_value=np.inf)),
     ):
         malformed = dict(values)
         malformed[key] = bad
@@ -253,7 +387,11 @@ def test_empty_selection_and_input_guards():
         assert_aborts(attempt)
 
 
-@pytest.mark.parametrize('layout', ['fortran', 'sliced', 'readonly'])
+@pytest.mark.parametrize('layout', [
+    'fortran',
+    'sliced',
+    'readonly',
+])
 def test_named_armadillo_moments_preserve_notebook_inputs(layout):
     """Named matrices/cubes retain physical axes under notebook conversions.
 
@@ -273,21 +411,45 @@ def test_named_armadillo_moments_preserve_notebook_inputs(layout):
     """
     rng = np.random.default_rng(seed=762)
     values = {
-        'weight': rng.uniform(0.1, 0.4, size=(2, 3, 5)),
-        'bias': rng.uniform(0.5, 2.0, size=(2, 5)),
-        'profile': rng.normal(size=(2, 4, 5)),
+        'weight': rng.uniform(
+            0.1,
+            0.4,
+            size=(
+                2,
+                3,
+                5,
+            ),
+        ),
+        'bias': rng.uniform(
+            0.5,
+            2.0,
+            size=(2, 5),
+        ),
+        'profile': rng.normal(size=(
+            2,
+            4,
+            5,
+        )),
     }
     expected = reference(**values)
     for key, array in values.items():
         if layout == 'fortran':
-            values[key] = np.array(array, order='F', copy=True)
+            values[key] = np.array(
+                array,
+                order='F',
+                copy=True,
+            )
         elif layout == 'sliced':
             # a parent array twice as long on every axis; the slice ::2 on
             # each axis picks every second element, and view[...] = array
             # writes the values through the view into the parent
             shape = tuple(2*size for size in array.shape)
             parent = np.zeros(shape=shape)
-            selection = tuple(slice(None, None, 2) for size in array.shape)
+            selection = tuple(slice(
+                None,
+                None,
+                2,
+            ) for size in array.shape)
             view = parent[selection]
             view[...] = array
             values[key] = view
@@ -298,7 +460,11 @@ def test_named_armadillo_moments_preserve_notebook_inputs(layout):
         saved[key] = array.copy()
     actual = ci.covariance_cluster_moments(**values)
     for key, result in actual.items():
-        np.testing.assert_allclose(result, expected[key], rtol=2.e-14)
+        np.testing.assert_allclose(
+            result,
+            expected[key],
+            rtol=2.e-14,
+        )
         assert result.ndim <= 3
     for key, array in values.items():
         np.testing.assert_array_equal(array, saved[key])

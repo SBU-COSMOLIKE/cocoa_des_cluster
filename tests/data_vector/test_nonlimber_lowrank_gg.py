@@ -78,8 +78,11 @@ DCHI2_MEASURED = 1.83898048e-05
 # galaxy clustering, so the cluster-free galaxy 3x2pt is the vector
 # the comparison belongs to.
 TestNonLimberLowrankGG = u.lowrank_gg_suite(
-    u, name="TestNonLimberLowrankGG", measured=DCHI2_MEASURED,
-    example="example4")
+    u,
+    name="TestNonLimberLowrankGG",
+    measured=DCHI2_MEASURED,
+    example="example4",
+)
 
 # __name__ is "__main__" only when this file runs directly as a
 # script; pytest imports the module instead, so this block stays
