@@ -825,7 +825,12 @@ launcher; on Linux, use the `mpirun` options of that section.
       mpirun -n 2 --bind-to none python -m mpi4py \
         projects/des_cluster/tests/check_fom_convergence.py --mpi \
         --save-fisher-contours \
+        --configuration tests/fisher_reference/w0wa/benchmark.yaml \
         --output projects/des_cluster/chains/fisher_reference_candidate/w0wa
+
+`--configuration` (a path inside the project folder) names the 4x2pt + N
+benchmark; without it the FoM check reads `EXAMPLE_EVALUATE5.yaml`
+(6x2pt + N).
 
 The run writes the candidate to `reference/` inside the output folder;
 `tests/fisher_reference/` is not changed.
