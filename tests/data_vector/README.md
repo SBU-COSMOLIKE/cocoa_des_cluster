@@ -147,22 +147,22 @@ cover:
 
 | test | file | configuration | what it checks |
 |---|---|---|---|
-| 1 | `test_example1.py` | 4x2pt + N; IA modeling: NLA | χ² score drift against the stored fiducial reference |
-| 2 | `test_example1.py` | 4x2pt + N; IA modeling: NLA | race condition (OpenMP threading): fiducial alone vs after nine other cosmologies |
-| 3 | `test_example2.py` | 6x2pt + N; IA modeling: NLA | χ² score drift against the stored fiducial reference |
-| 4 | `test_example2.py` | 6x2pt + N; IA modeling: NLA | race condition (OpenMP threading): fiducial alone vs after nine other cosmologies |
-| 5 | `test_example3.py` | cosmic shear; IA modeling: NLA | χ² score drift against the stored fiducial reference |
-| 6 | `test_example3.py` | cosmic shear; IA modeling: NLA | race condition (OpenMP threading): fiducial alone vs after nine other cosmologies |
-| 7 | `test_example3.py` | cosmic shear; IA modeling: TATT | χ² score drift against the stored fiducial reference |
-| 8 | `test_example3.py` | cosmic shear; IA modeling: TATT | race condition (OpenMP threading): fiducial alone vs after nine other cosmologies |
-| 9 | `test_example4.py` | 3x2pt; IA modeling: NLA | χ² score drift against the stored fiducial reference |
-| 10 | `test_example4.py` | 3x2pt; IA modeling: NLA | race condition (OpenMP threading): fiducial alone vs after nine other cosmologies |
-| 11 | `test_example4.py` | 3x2pt; IA modeling: TATT | χ² score drift against the stored fiducial reference |
-| 12 | `test_example4.py` | 3x2pt; IA modeling: TATT | race condition (OpenMP threading): fiducial alone vs after nine other cosmologies |
-| 13 | `test_example4_2x2pt.py` | 2x2pt (`des_cluster.combo_2x2pt`); IA modeling: NLA | χ² score drift against the stored fiducial reference |
-| 14 | `test_example4_2x2pt.py` | 2x2pt (`des_cluster.combo_2x2pt`); IA modeling: NLA | race condition (OpenMP threading): fiducial alone vs after nine other cosmologies |
-| 15 | `test_example4_2x2pt.py` | 2x2pt (`des_cluster.combo_2x2pt`); IA modeling: TATT | χ² score drift against the stored fiducial reference |
-| 16 | `test_example4_2x2pt.py` | 2x2pt (`des_cluster.combo_2x2pt`); IA modeling: TATT | race condition (OpenMP threading): fiducial alone vs after nine other cosmologies |
+| 1 | `test_examples.py` | 4x2pt + N; IA modeling: NLA | χ² score drift against the stored fiducial reference |
+| 2 | `test_examples.py` | 4x2pt + N; IA modeling: NLA | race condition (OpenMP threading): fiducial alone vs after nine other cosmologies |
+| 3 | `test_examples.py` | 6x2pt + N; IA modeling: NLA | χ² score drift against the stored fiducial reference |
+| 4 | `test_examples.py` | 6x2pt + N; IA modeling: NLA | race condition (OpenMP threading): fiducial alone vs after nine other cosmologies |
+| 5 | `test_examples.py` | cosmic shear; IA modeling: NLA | χ² score drift against the stored fiducial reference |
+| 6 | `test_examples.py` | cosmic shear; IA modeling: NLA | race condition (OpenMP threading): fiducial alone vs after nine other cosmologies |
+| 7 | `test_examples.py` | cosmic shear; IA modeling: TATT | χ² score drift against the stored fiducial reference |
+| 8 | `test_examples.py` | cosmic shear; IA modeling: TATT | race condition (OpenMP threading): fiducial alone vs after nine other cosmologies |
+| 9 | `test_examples.py` | 3x2pt; IA modeling: NLA | χ² score drift against the stored fiducial reference |
+| 10 | `test_examples.py` | 3x2pt; IA modeling: NLA | race condition (OpenMP threading): fiducial alone vs after nine other cosmologies |
+| 11 | `test_examples.py` | 3x2pt; IA modeling: TATT | χ² score drift against the stored fiducial reference |
+| 12 | `test_examples.py` | 3x2pt; IA modeling: TATT | race condition (OpenMP threading): fiducial alone vs after nine other cosmologies |
+| 13 | `test_examples.py` | 2x2pt (`des_cluster.combo_2x2pt`); IA modeling: NLA | χ² score drift against the stored fiducial reference |
+| 14 | `test_examples.py` | 2x2pt (`des_cluster.combo_2x2pt`); IA modeling: NLA | race condition (OpenMP threading): fiducial alone vs after nine other cosmologies |
+| 15 | `test_examples.py` | 2x2pt (`des_cluster.combo_2x2pt`); IA modeling: TATT | χ² score drift against the stored fiducial reference |
+| 16 | `test_examples.py` | 2x2pt (`des_cluster.combo_2x2pt`); IA modeling: TATT | race condition (OpenMP threading): fiducial alone vs after nine other cosmologies |
 | 17 | `test_fastpt.py` | cosmic shear; IA modeling: TATT | CFASTPT and Python FAST-PT prediction difference over 30 alignment points |
 | 18 | `test_fastpt.py` | 3×2pt; IA modeling: TATT | CFASTPT and Python FAST-PT prediction difference over 30 alignment points |
 | 19 | `test_fastpt.py` | 2×2pt; IA modeling: TATT | CFASTPT and Python FAST-PT prediction difference over 30 alignment points |
@@ -174,7 +174,7 @@ cover:
 | - | `test_nz_cache_roundtrip.py` | no cosmology; synthetic histograms read by the compiled interface | the n(z) reading and reconstruction switches (left edges or sample points, midpoint curve or histogram plus Akima) take effect at the next query, and restoring the original choice restores every value bit for bit; shared core checks |
 | - | `test_setting_sequences.py` | the examples' configurations | settings changed in one process against a fresh process at the final settings, bit for bit; a change the loaded data layout cannot follow stops with a named error ([mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_sequences)) |
 | - | `test_nonlimber_endpoint.py` | 6x2pt + N (`example2`) with both cluster projections non-Limber; IA modeling: NLA | the end of the non-Limber radial grid (`nonlimber_zmax`; core default and this project's value 4.0, values below 4 refused): presets, resets, and moves to 5, 4.5 and back to 4 against fresh processes, bit for bit |
-| - | `test_nonlimber_lowrank_gg.py` | galaxy 3x2pt (`example4`); IA modeling: NLA | the FKEM and low-rank SVD engines of non-Limber galaxy clustering (`nonlimber_lowrank_gg`): only clustering entries move, the return to FKEM is bitwise, and Δχ² between the engines matches the measured value to 10% |
+| - | `test_nonlimber.py` | galaxy 3x2pt (`example4`); IA modeling: NLA | the FKEM and low-rank SVD engines of non-Limber galaxy clustering (`nonlimber_lowrank_gg`): only clustering entries move, the return to FKEM is bitwise, and Δχ² between the engines matches the measured value to 10% |
 | - | `test_cluster_area.py` | 4x2pt + N on the Python reference's CAMB run (no cobaya) | the optional survey area as a function of redshift (`cluster_area_file`): an empty table is the default, a constant table gives the default counts and leaves every two-point entry exact, a taper matches an independent integral, removing it restores the default, and a table that misses a cluster bin stops the process |
 | - | `test_cluster_zdist_convention.py` | 4x2pt + N on the Python reference's CAMB run (no cobaya) | the z convention of the cluster table (`cluster_zmid_convention`): left cell edges equal the cell centres read as sample points, exactly, and the default returns exactly |
 | - | `test_nonlimber_cluster.py` | 4x2pt + N on the Python reference's CAMB run (no cobaya) | non-Limber cluster–cluster correlation and cluster–galaxy correlation (`cluster_adopt_limber_cc`, `cluster_adopt_limber_cg`): only those blocks move, the measured ratios to Limber hold to 5%, the redshift-space boost is positive at 177 arcmin, the result is the same at 1, 8 and 4 threads, and Limber returns exactly |
@@ -529,7 +529,7 @@ To refresh the pushed reference, use the same environment.
 python projects/des_cluster/tests/generate_frozen_reference.py --nmodels
 ```
 
-### The non-Limber early-exit tolerance checks (`test_nonlimber_tolerance.py`) <a name="nonlimber_tolerance"></a>
+### The non-Limber early-exit tolerance checks (`test_nonlimber.py`) <a name="nonlimber_tolerance"></a>
 
 The non-Limber $C_\ell$ of $w(\theta)$ (and of $\gamma_t$ where
 `adopt_limber_gs: 0`) are computed in blocks of 16 multipoles, and a
@@ -556,7 +556,7 @@ column below drops from 2.86e-3 to 1.28e-4); the derivative helpers of
 evaluation and restore the yaml values afterwards. The production cap
 stays at the cosmolike default, `lmax_nonlimber: 150`.
 
-`test_nonlimber_tolerance.py` builds the `example4` (3x2pt, NLA) model
+`test_nonlimber.py` builds the `example4` (3x2pt, NLA) model
 once and runs the shared checks of `nonlimber_tolerance_suite`
 (`cosmolike_core/cocoa_testing_suites.py`): the frozen $\chi^2$, the
 documented defaults and a bit-for-bit tolerance round trip (tests 1-2);
@@ -599,7 +599,11 @@ at cap 150 and 1.66 times at cap 200).
 
 Run it alone with
 
-    python -m pytest ./projects/des_cluster/tests/data_vector/test_nonlimber_tolerance.py -s
+```bash
+python -m pytest projects/des_cluster/tests/data_vector/test_nonlimber.py \
+  -k TestNonLimberTolerance -s
+```
+
 
 ## Live radial projection accuracy <a name="radial_projection_accuracy"></a>
 

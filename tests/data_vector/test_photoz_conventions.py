@@ -351,7 +351,7 @@ class TestPhotozConventions(unittest.TestCase):
             )
 
         # the default evaluation passes the same check as the
-        # frozen-reference tests (test 5 of test_example3.py):
+        # frozen-reference tests (test 5 of test_examples.py):
         # |chi2 - reference| < CHI2_TOLERANCE = 0.2
         self.assertLess(
             abs(chi2_default - self.reference[REFERENCE_KEY]),
