@@ -124,7 +124,7 @@ def setup():
 
 
 def make_fc(
-    setup,  # the module fixture
+    setup,  # reference model, band matrices and count covariance
     mode="signal",  # selection_mode: "signal", "jacobian" or "none"
     selection="ref",  # reference selection factor or a supplied array
     noise="exact",  # noise summation mode, exact or lsum
@@ -543,8 +543,8 @@ def test_positive_definite_on_masks(cov_signal):
 
 
 def test_counts_block_and_zero_cross(
-    cov_signal,  # the fixture (object, matrix) of the signal mode
-    setup,  # the module fixture (its counts covariance cN)
+    cov_signal,  # covariance object and matrix for signal selection
+    setup,  # reference model and count covariance cN
 ):
     """The counts block is the counts covariance, and N x 2pt is exactly zero.
 
@@ -648,8 +648,8 @@ def test_reduction_to_ref_covariance(setup):
 # brute-force elements
 # ----------------------------------------------------------------------
 def test_bruteforce_xi_xi(
-    setup,  # the module fixture
-    cov_signal,  # the fixture (object, matrix) of the signal mode
+    setup,  # reference model, band matrices and count covariance
+    cov_signal,  # covariance object and matrix for signal selection
 ):
     """xi+(s1 s1) x xi+(s1 s1) and xi+ x xi-: E-mode 2 (S + N)^2 +/- B-mode
     2 N^2. The pieces with signal are summed over every integer l < LMAX;
@@ -740,8 +740,8 @@ def test_bruteforce_xi_xi(
 
 
 def test_bruteforce_gs_cs(
-    setup,  # the module fixture
-    cov_signal,  # the fixture (object, matrix) of the signal mode
+    setup,  # reference model, band matrices and count covariance
+    cov_signal,  # covariance object and matrix for signal selection
 ):
     """Cov(gamma_t[g1 s2](theta_i), Sigma[c(1,A=1) s2](theta_j)) =
     B_1(theta_j) sum_k T_jk sum_l Pg_i Pg_k [C_gc (C_ss + N_s) + C_gs C_sc]/((2l+1) f_sky)
@@ -803,8 +803,8 @@ def test_bruteforce_gs_cs(
 
 
 def test_bruteforce_cc_selection(
-    setup,  # the module fixture
-    cov_signal,  # the fixture (object, matrix) of the signal mode
+    setup,  # reference model, band matrices and count covariance
+    cov_signal,  # covariance object and matrix for signal selection
 ):
     """w_cc(i, A, A) auto: 2 (B_i(t) B_i(t') C + N)^2 per l (signal mode);
     the 2 N^2 piece is the all-l value (zero off the diagonal).
@@ -953,9 +953,9 @@ def test_pure_noise_is_pair_count_variance(setup):
 # selection modes
 # ----------------------------------------------------------------------
 def test_selection_modes(
-    setup,  # the module fixture
-    cov_signal,  # the fixture (object, matrix) of the signal mode
-    cov_none,  # the fixture (object, matrix) of the none mode
+    setup,  # reference model, band matrices and count covariance
+    cov_signal,  # covariance object and matrix for signal selection
+    cov_none,  # covariance object and matrix without selection factors
 ):
     """The three selection modes obey their defining relations.
 
@@ -1007,8 +1007,8 @@ def test_selection_modes(
 
 
 def test_full_covariance_wrapper(
-    setup,  # the module fixture
-    cov_signal,  # the fixture (object, matrix) of the signal mode
+    setup,  # reference model, band matrices and count covariance
+    cov_signal,  # covariance object and matrix for signal selection
 ):
     """full_covariance(ref) = the class assembled here.
 

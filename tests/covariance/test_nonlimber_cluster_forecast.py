@@ -102,7 +102,7 @@ def settings():
 
 
 def correction(
-    settings,  # the module fixture
+    settings,  # resolved small-grid joint forecast settings
     lmax,  # last corrected multipole
     rsd,  # include the Kaiser term
 ):
@@ -127,7 +127,7 @@ def correction(
 
 
 def direct_cluster_correction(
-    settings,  # the module fixture
+    settings,  # resolved small-grid joint forecast settings
     ells,  # integer multipoles
     rsd,  # include the Kaiser term
 ):

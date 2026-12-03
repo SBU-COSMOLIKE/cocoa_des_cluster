@@ -165,7 +165,7 @@ def sample_inputs(nmass):
     257,
 ])
 def test_samples_against_scalar_readers(
-    initialized,  # the fixture above (the forecast settings)
+    initialized,  # forecast settings after halo initialization
     mode,  # halo multiplicity normalization switch (0 or 1)
     nmass,  # number of mass nodes
 ):
