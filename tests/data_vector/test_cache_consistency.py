@@ -2,35 +2,27 @@
 
 THE CACHE UNDER TEST
 
-cosmolike keeps every expensive intermediate result in a table that
-survives from one evaluation to the next (C variables declared static
-or global, which keep their value between calls): distances, growth and
-power-spectrum tables, n(z) splines and lens efficiencies, the C_ell
-tables of each probe, and the cluster tables (the richness-weighted
-mass integrals, the one-halo lensing table, the cluster kernels, the
-Limber spectra of every cluster pair). Each group of inputs that feeds
-a table carries a cache key, a 64-bit number that cosmolike draws anew
-whenever one of the group's input values changes: cosmology.random for
-the cosmology, nuisance.random_ia for intrinsic alignment, the photo-z
-and galaxy-bias keys, and keys of the cluster code for the
-mass-observable relation (cluster.random_mor) and for the cluster
-redshift kernels read from the n(z) file (cluster.random_zdist). A
-table stores the keys of every group it was built from and refills
-when one of them differs; the cluster tables combine the cluster keys
-with the galaxy-side ones. The sectors of this test are groups of
-sampled parameters.
+CosmoLike stores expensive intermediate calculations in C static or
+global tables, which survive between calls: distances, growth, power
+spectra, n(z) splines, lens efficiencies, C_ell, and cluster mass
+integrals, one-halo lensing, redshift kernels and Limber spectra.
+Each input group has a cache key, a 64-bit number redrawn whenever
+an input changes: cosmology.random for cosmology,
+nuisance.random_ia for intrinsic alignment, photo-z and galaxy-bias
+keys, cluster.random_mor for the mass-observable relation, and
+cluster.random_zdist for the cluster n(z) kernels. Each table stores
+its input keys and refills when any differs; cluster tables include
+both cluster and galaxy keys. Here, a sector is a group of sampled
+parameters.
 
-A table that leaves one of its groups out of that list, or an update
-path that forgets to draw a new key, keeps the values of an earlier
-point: a stale table. Such a partial-invalidation bug produces silently
-wrong data vectors only in MIXED update sequences, where one sector
-moves while the others stay; the per-point tests (test_example*.py)
-never run those. Three sectors have no table of their own: the shear
-calibrations m and the selection bias of these examples (the Y6 model,
-eq. 23 of arXiv 2503.13631) rescale the data vector after the tables
-are read, and the point masses add their term to gamma_t there
-(cluster.random_selection keys only the Y1 selection model, which sits
-inside the bias mass integral).
+An omitted input key, or an update that fails to redraw it, leaves a
+table at an earlier point. Mixed updates expose this error by changing
+one sector while holding the others fixed; per-point example tests
+do not exercise that sequence. Three sectors have no separate table:
+shear calibration m and Y6 selection bias (eq. 23 of arXiv
+2503.13631) rescale the final vector, while point masses add to
+gamma_t. The cluster.random_selection key applies only to Y1
+selection, which enters the bias mass integral.
 
 THE DATA VECTOR
 
@@ -106,11 +98,10 @@ Assertions, for each combination (4x2pt + N and 6x2pt + N):
      every path of this process shares it; only a process that starts
      at the final point exposes it).
 
-Every evaluation forces a full recomputation: cobaya (the sampler
-framework that runs CAMB and the likelihood) can hand back a stored
-result when it sees the same parameters again, and u.evaluate_chi2
-switches that memoization off (cached=False), so each assertion tests
-cosmolike's own invalidation.
+Every call to u.evaluate_chi2 uses cached=False. This prevents
+Cobaya, which runs the theory and likelihood, from returning a stored
+result at a repeated point. Each check therefore exercises
+CosmoLike's table invalidation.
 
 The models are built in pytest's own process, not in worker
 subprocesses: the ladder reads the data vector from the compiled
