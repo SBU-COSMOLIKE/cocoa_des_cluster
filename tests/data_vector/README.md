@@ -939,7 +939,7 @@ differences of the five predictions used for each derivative to estimate
 $`a_j`$, and treats the derivative errors as centered and uncorrelated:
 
 ```math
-F_q \simeq F_0 + \operatorname{diag}(a_q), \qquad S_q = F_q^{-1}.
+F_q \simeq F_0 + \mathrm{diag}(a_q), \qquad S_q = F_q^{-1}.
 ```
 
 Here $`F_0`$ is the full default Fisher matrix, and each entry in
@@ -949,7 +949,7 @@ uses the dark-energy block of $`S_q`$; taking that block from the full
 inverse includes the marginalization over the other parameters. The
 reported estimate evaluates these small matrices directly, not the
 first-order formula above: the FoM ratio of setting $`q`$ to the default
-is $`\mathrm{FoM}[F_0+\operatorname{diag}(a_q)]/\mathrm{FoM}[F_0+\operatorname{diag}(a_0)]`$.
+is $`\mathrm{FoM}[F_0+\mathrm{diag}(a_q)]/\mathrm{FoM}[F_0+\mathrm{diag}(a_0)]`$.
 Only the default calculation needs every derivative: the higher settings
 reuse $`F_0`$ and measure the selected entries of $`a_q`$. Both
 refinements reevaluate the same selected derivatives, and both sides of
