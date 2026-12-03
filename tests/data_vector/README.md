@@ -575,7 +575,7 @@ for bit (test 9). The noise is $\sigma$ of `get_stencil_noise`
 of five evaluations spaced $h = 0.025$ apart, in $\sqrt{\chi^2}$ units,
 the jitter one evaluation adds to a derivative column.
 
-Measured on 2026-11-18 (OMP 4), $\sigma$ in $\sqrt{\chi^2}$ units:
+Measured with 4 OpenMP threads, $\sigma$ in $\sqrt{\chi^2}$ units:
 
 | stencil noise σ | w₀ | wₐ | `DES_B1_5` |
 |---|---|---|---|
@@ -1088,7 +1088,7 @@ the shipped data vector is synthetic. `scripts/make_synthetic_data.py`
 wrote the model, at the fiducial point of the examples (Table I of
 arXiv 2503.13631), into `data/des_cluster_y6.datavector`, and the
 frozen copy of that file serves `example1` and `example2`. The vector
-was last regenerated on 2026-11-04 with the current model (the halo
+was computed with the current model (the halo
 model's cb variance at each redshift, non-Limber $w_{cc}$ and $w_{cg}$),
 so the examples reproduce it exactly.
 

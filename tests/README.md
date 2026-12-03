@@ -251,7 +251,7 @@ EMUL2 route, at the same neutrino mass:
 python projects/des_cluster/tests/compare_cold_total_power.py --mode eh --output projects/des_cluster/chains/cold_total_mnu006
 ```
 
-At the 24 November 2026 run, the 4x2pt+counts covariance distances were:
+The measured 4x2pt+counts covariance distances are:
 
 | Omega_m | Total substituted | Constant correction | Eisenstein-Hu ratio |
 |---|---:|---:|---:|

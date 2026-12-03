@@ -69,21 +69,26 @@ From `Cocoa/Readme` instructions:
 > Cocoa provides several cosmolike projects that can be loaded and compiled using `setup_cocoa.sh` and `compile_cocoa.sh` scripts. Cocoa skips the project des_cluster by default. To activate it, comment the line `export IGNORE_COSMOLIKE_DES_CLUSTER_CODE=1` on `set_installation_options.sh`
 >
 >     [Adapted from Cocoa/set_installation_options.sh shell script]
->     (...)
->     # ------------------------------------------------------------------------------
->     # The keys below control which cosmolike projects will be installed and compiled 
->     # ------------------------------------------------------------------------------
 >     #export IGNORE_COSMOLIKE_LSST_Y1_CODE=1
+>     #export IGNORE_COSMOLIKE_DES_3PCF_CODE=1
 >     export IGNORE_COSMOLIKE_DES_Y3_CODE=1
+>     #export IGNORE_COSMOLIKE_DESXPLANCK_CODE=1
+>     export IGNORE_COSMOLIKE_ROMAN_FOURIER_CODE=1
+>     #export IGNORE_COSMOLIKE_ROMAN_REAL_CODE=1
+>     # WARNING: des_y6 is not production ready.
+>     #export IGNORE_COSMOLIKE_DES_Y6_CODE=1
 >     (...)
+>     # Private CosmoLike projects
+>     #export IGNORE_COSMOLIKE_LSSTY1XDESI_CODE=1
+>     export IGNORE_COSMOLIKE_ROMAN_KL_CODE=1
+>     # Generic project for testing CosmoLike cluster code.
+>     # DES cluster data are maintained in the DES Y6 project.
 >     export IGNORE_COSMOLIKE_DES_CLUSTER_CODE=1
 >     (...)
->     # URL of Cosmolike projects below ----------------------------------------------
->     (...)
 >     # WARNING: des_cluster is not production ready.
->     export DES_CLUSTER_URL="https://github.com/CosmoLike/cocoa_des_cluster.git"
+>     export DES_CLUSTER_URL="https://github.com/SBU-COSMOLIKE/cocoa_des_cluster.git"
 >     export DES_CLUSTER_NAME="des_cluster"
->     export DES_CLUSTER_GIT_TAG="v5.06"
+>     export DES_CLUSTER_GIT_BRANCH="lowrank_fftlog"
 
 > [!NOTE]
 > The covariance `data/des_cluster_y6_cov.npy` (32 MB) is stored with Git LFS. A clone without `git lfs pull` holds a small pointer file in its place, and the likelihoods cannot load it.
@@ -826,7 +831,7 @@ All halo statistics use cold dark matter plus baryons (cb). Massive neutrinos fr
 
 The NFW truncation radius still defines an M200m halo relative to the total mean density. The lensing mass weight $M/\rho_m$, lensing kernels, and nonlinear matter spectra also retain total matter. The likelihood always supplies $\Omega_\nu h^2$ and the cb spectrum.
 
-The shipped synthetic data and covariance were computed with this cb-variance calculation (regenerated on 2026-11-04), so the model reproduces the data vector at the fiducial point.
+The shipped synthetic data and covariance were computed with this cb-variance calculation, so the model reproduces the data vector at the fiducial point.
 
 The EMUL2 path requests linear `delta_nonu` power from the theory block,
 with `cold_power: eisenstein_hu` and `cold_neutrino_species: 1`. The theory
@@ -891,7 +896,7 @@ The fiducial cosmology of the synthetic data is `As_1e9` = 2.19, `ns` = 0.96859,
 
 # Synthetic data <a name="des_cluster_data"></a>
 
-The synthetic data set is Y6-like in the following sense: the lens and source redshift distributions are the n(z) files of the DES Y6 code comparison kept in the repository of the original CosmoLike cluster code (`lighthouse`), the binning and the scale cuts are those of arXiv:2503.13631, the parameters are those of its Table I, and the survey area is 4143 deg$^2$ (the DES Y3 cluster footprint of arXiv:2503.13632). The data vector is the model of this code at that point, without noise. The covariance is Gaussian: for the two-point blocks, the full-sky, bin-averaged Gaussian term with shape and shot noise (with the Y transform applied to the cluster-lensing rows); for the counts, Poisson plus sample variance. Its spectra are those of the likelihood: below $\ell = 150$ the clustering spectra of $w_{gg}$, $w_{cc}$ and $w_{cg}$ are non-Limber with redshift-space distortions (computed by the Python reference with spherical Bessel functions, not by FFTLog), and every other spectrum is Limber. The cross-covariance between the counts and the two-point blocks is zero, and the covariance has no super-sample and no trispectrum term. The signal-to-noise of the data vector is 110 for 4x2pt + N and 157 for 6x2pt + N. The files were last regenerated on 2026-11-04, with the cb variance of the halo model and the non-Limber $w_{cc}$ and $w_{cg}$; against the previous files (Limber $w_{cc}$ and $w_{cg}$) the data vector moved by $\Delta\chi^2 = 4.1$ under either mask.
+The synthetic data set is Y6-like in the following sense: the lens and source redshift distributions are the n(z) files of the DES Y6 code comparison kept in the repository of the original CosmoLike cluster code (`lighthouse`), the binning and the scale cuts are those of arXiv:2503.13631, the parameters are those of its Table I, and the survey area is 4143 deg$^2$ (the DES Y3 cluster footprint of arXiv:2503.13632). The data vector is the model of this code at that point, without noise. The covariance is Gaussian: for the two-point blocks, the full-sky, bin-averaged Gaussian term with shape and shot noise (with the Y transform applied to the cluster-lensing rows); for the counts, Poisson plus sample variance. Its spectra are those of the likelihood: below $\ell = 150$ the clustering spectra of $w_{gg}$, $w_{cc}$ and $w_{cg}$ are non-Limber with redshift-space distortions (computed by the Python reference with spherical Bessel functions, not by FFTLog), and every other spectrum is Limber. The cross-covariance between the counts and the two-point blocks is zero, and the covariance has no super-sample and no trispectrum term. The signal-to-noise of the data vector is 110 for 4x2pt + N and 157 for 6x2pt + N. The files use the cb variance of the halo model and the non-Limber $w_{cc}$ and $w_{cg}$.
 
 ## Files <a name="des_cluster_data_files"></a>
 
