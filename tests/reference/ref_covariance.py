@@ -476,7 +476,7 @@ class GaussianCovariance:
             # observable
             R = np.eye(no * nt)
             for o, ob in enumerate(obs):
-                if ob[0] == "cs":
+                if "cs" == ob[0]:
                     sl = slice(o * nt, (o + 1) * nt)
                     R[sl, sl] = self.T
             cov = R @ cov @ R.T

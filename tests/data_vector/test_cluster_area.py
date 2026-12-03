@@ -310,5 +310,5 @@ class TestClusterArea(unittest.TestCase):
         assert_aborts(uncovered)
 
 
-if __name__ == "__main__":
+if "__main__" == __name__:
     unittest.main()

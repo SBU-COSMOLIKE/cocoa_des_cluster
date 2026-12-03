@@ -467,7 +467,7 @@ class TestCacheConsistencyTATT(unittest.TestCase):
             # a comprehension with a condition: the sampled names that
             # no named sector claims. An empty list counts as false, so
             # assertFalse passes only when every name has a sector
-            stray = [n for n in fid if _sector_of(n) == "other"]
+            stray = [n for n in fid if "other" == _sector_of(n)]
             self.assertFalse(
                 stray, f"sampled parameters outside every sector: {stray}")
             # {sector: {parameter: offset}} for every SECTORS entry (the
@@ -483,7 +483,7 @@ class TestCacheConsistencyTATT(unittest.TestCase):
                     f"no sampled parameters in sector {s}",
                 )
 
-            phases = PHASES if order == "forward" else tuple(reversed(PHASES))
+            phases = PHASES if "forward" == order else tuple(reversed(PHASES))
             # every sector at step 0: the fiducial point
             steps = {s: 0 for s in self.sector_deltas}
             u.evaluate_chi2(model, self._point_at(fid, steps))
@@ -505,7 +505,7 @@ class TestCacheConsistencyTATT(unittest.TestCase):
                         f"{order}: {sector} step {r} left the data vector "
                         "unchanged (dead sector flag or stale cache)",
                     )
-                    if sector == "m":
+                    if "m" == sector:
                         # the M values after the step (a dictionary
                         # comprehension: one name: value entry per M)
                         m_now = {n: point[n]
@@ -520,15 +520,15 @@ class TestCacheConsistencyTATT(unittest.TestCase):
                         ratio = np.ones(dv.size)
                         for k in range(dv.size):
                             i, j = mfac[k]
-                            if j >= 0:
+                            if 0 <= j:
                                 ratio[k] *= ((1 + m_now[mp[j]]) /
                                              (1 + m_prev[mp[j]]))
-                            if i >= 0:
+                            if 0 <= i:
                                 ratio[k] *= ((1 + m_now[mp[i]]) /
                                              (1 + m_prev[mp[i]]))
                         # masked entries are 0 in both vectors and are
                         # skipped (the division would give nan there)
-                        nz = prev != 0
+                        nz = 0 != prev
                         rel = np.abs(dv[nz]/(prev[nz]*ratio[nz]) - 1.0)
                         self.assertLess(
                             rel.max(),
@@ -625,5 +625,5 @@ class TestCacheConsistencyTATT(unittest.TestCase):
 # runs the test named on the command line (own_process names one) or,
 # without a name, every test of the file; verbosity=2 prints one line
 # per test
-if __name__ == "__main__":
+if "__main__" == __name__:
     unittest.main(verbosity=2)

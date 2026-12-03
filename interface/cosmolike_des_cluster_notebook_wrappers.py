@@ -270,7 +270,7 @@ def configure(**overrides):
     """
     if "nonlimber_zmax" in overrides:
         endpoint = float(overrides["nonlimber_zmax"])
-        if not np.isfinite(endpoint) or endpoint < 4.0:
+        if not np.isfinite(endpoint) or 4.0 > endpoint:
             raise ValueError(f"nonlimber_zmax = {endpoint}; choose a finite value >= 4.0")
 
     if overrides.get("photoz_histogram_akima", 0) not in (0, 1):
@@ -583,7 +583,7 @@ def _apply_baryon_suppression(
                 "returns (the lookup needs exactly equal redshifts)",
             )
         suppression = np.asarray(sup[z_val])
-        if not (np.all(np.isfinite(suppression)) and np.all(suppression > 0.0)):
+        if not (np.all(np.isfinite(suppression)) and np.all(0.0 < suppression)):
             raise ValueError(
                 f"sup at z = {float(z_val)!r} holds a value of S that is not "
                 "positive and finite; ln S needs 0 < S < infinity: check "
@@ -1357,7 +1357,7 @@ def get_fisher_datavector(
             "param must contain two finite values [10^9 A_s, Omega_m]; "
             "supply the conditional Fisher parameter vector",
         )
-    if np.any(param <= 0.0):
+    if np.any(0.0 >= param):
         raise ValueError(
             "10^9 A_s and Omega_m must be positive; choose a physical "
             "conditional Fisher point",

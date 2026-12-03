@@ -91,8 +91,8 @@ def test_tinker_alpha_normalization():
     """
     # the HMF_ALPHA_NORMALIZED amplitude (halo.c's fnu):
     # halo.c header: alpha = 0.3684 at z = 0, 0.2520 for z >= 3
-    assert abs(tinker_alpha(1.0) - 0.3684) < 1e-4
-    assert abs(tinker_alpha(0.25) - 0.2520) < 1e-4
+    assert 1e-4 > abs(tinker_alpha(1.0) - 0.3684)
+    assert 1e-4 > abs(tinker_alpha(0.25) - 0.2520)
     # consistency relation int b f dnu = 1, with an independent quad in nu
     for aa in (
         1.0,
@@ -125,14 +125,14 @@ def test_tinker_alpha_normalization():
             )[0]
                   for a, b in zip(pts[:-1], pts[1:])
         )
-        assert abs(val - 1.0) < 1e-8, (aa, val)
+        assert 1e-8 > abs(val - 1.0), (aa, val)
     aa = np.linspace(
         0.26,
         0.99,
         7,
     ) + 0.003
     exact = np.array([tinker_alpha_exact(a) for a in aa])
-    assert np.max(np.abs(tinker_alpha(aa) / exact - 1)) < 1e-9
+    assert 1e-9 > np.max(np.abs(tinker_alpha(aa) / exact - 1))
 
 
 def test_hmf_alpha_modes(ref):
@@ -174,7 +174,7 @@ def test_hmf_alpha_modes(ref):
         ref.halo.hmf_alpha_mode = HMF_ALPHA_FIXED
     aa = np.maximum(1.0 / (1.0 + z), 0.25)
     expect = np.broadcast_to(tinker_alpha(aa) / TINKER_ALPHA_FIXED, dn0.shape)
-    assert np.max(np.abs(dn1 / dn0 / expect - 1)) < 1e-13
+    assert 1e-13 > np.max(np.abs(dn1 / dn0 / expect - 1))
     # the ratios quoted in structs_cluster.h (and the fall with z)
     zq = np.array([
         0.2,
@@ -184,13 +184,13 @@ def test_hmf_alpha_modes(ref):
         0.6,
     ])
     ratio = tinker_alpha(1.0 / (1.0 + zq)) / TINKER_ALPHA_FIXED
-    assert np.max(np.abs(ratio - np.array([
+    assert 5e-4 > np.max(np.abs(ratio - np.array([
         0.967,
         0.951,
         0.936,
         0.923,
         0.909,
-    ]))) < 5e-4
+    ])))
     print("\n  alpha(z)/0.368 at z = 0.2 .. 0.6:", np.array2string(ratio, precision=4))
 
 
@@ -253,7 +253,7 @@ def test_sigma2_table_and_slope(ref):
                      )[1:],
                  )
         )
-        assert abs(sig.sigma(np.log(M)) ** 2 / s2 - 1) < 2e-6, M
+        assert 2e-6 > abs(sig.sigma(np.log(M)) ** 2 / s2 - 1), M
     lnM = np.log(np.array([
         1e12,
         1e13,
@@ -263,7 +263,7 @@ def test_sigma2_table_and_slope(ref):
     ]))
     h = 1e-3
     fd = (np.log(sig.sigma(lnM + h) ** 2) - np.log(sig.sigma(lnM - h) ** 2)) / (2 * h)
-    assert np.max(np.abs(sig.dlns2(lnM) / fd - 1)) < 1e-5
+    assert 1e-5 > np.max(np.abs(sig.dlns2(lnM) / fd - 1))
 
 
 # ----------------------------------------------------------------------
@@ -299,10 +299,10 @@ def test_p_lambda_erf_vs_quad(ref):
                 epsrel=1e-12,
                 limit=200,
             )
-            assert abs(P[A] - num) < 1e-10
+            assert 1e-10 > abs(P[A] - num)
     # sigma: Poisson term only for mu > 0
     mu, s = cl.mor_mean_sigma(np.log(1e11), 0.3)
-    assert mu < 0 and abs(s - FIDUCIAL["sigma_int"]) < 1e-15
+    assert 0 > mu and 1e-15 > abs(s - FIDUCIAL["sigma_int"])
 
 
 def test_mass_integral_convergence(ref):
@@ -335,7 +335,7 @@ def test_mass_integral_convergence(ref):
     print(
         f"\n  mass quadrature (0.25 -> 0.1 panels): n_A {dn:.1e}, b_A {db:.1e}, P1h {dp:.1e}",
     )
-    assert dn < 1e-8 and db < 1e-8 and dp < 5e-5
+    assert 1e-8 > dn and 1e-8 > db and 5e-5 > dp
 
 
 def test_mass_range(ref):
@@ -365,7 +365,7 @@ def test_mass_range(ref):
             f"\n  mass range [{lo:.1e}, {hi:.1e}] vs [1e12, 1e16]: N {dN:.1e}, "
             f"n_A {np.max(np.abs(n1 / n0 - 1)):.1e}, b_A {np.max(np.abs(b1 / b0 - 1)):.1e}",
         )
-        assert dN < 1e-6
+        assert 1e-6 > dN
 
 
 def test_counts_and_kernel_quadrature(ref):
@@ -383,7 +383,7 @@ def test_counts_and_kernel_quadrature(ref):
     cl = ref.cluster
     N0 = cl.counts()
     N1 = cl.counts(z_panel=0.002, order=12)
-    assert np.max(np.abs(N1 / N0 - 1)) < 1e-9
+    assert 1e-9 > np.max(np.abs(N1 / N0 - 1))
     for mode in (0, 1):
         norms = cl.kernel_norms(mode)
         for i in range(cl.nzc):
@@ -399,18 +399,18 @@ def test_counts_and_kernel_quadrature(ref):
                 mode,
                 norms,
             )
-            assert np.max(np.abs(np.trapz(
+            assert 1e-6 > np.max(np.abs(np.trapz(
                 q,
                 zz,
                 axis=-1,
-            ) - 1)) < 1e-6
+            ) - 1))
             g = cl.magnification_efficiency(
                 np.array([1e-4]),
                 i,
                 mode,
                 norms,
             )
-            assert np.max(np.abs(g - 1)) < 1e-3
+            assert 1e-3 > np.max(np.abs(g - 1))
 
 
 def test_counts_vs_y3_printout(ref):
@@ -492,13 +492,13 @@ def test_legendre_polynomials():
         150,
         2000,
     ):
-        assert np.max(np.abs(P[:, l] - eval_legendre(l, x))) < 1e-12
+        assert 1e-12 > np.max(np.abs(P[:, l] - eval_legendre(l, x)))
     import mpmath
     mpmath.mp.dps = 40
     for l in (30000, 75000):
         for j, xx in enumerate(x):
             exact = float(mpmath.legendre(l, mpmath.mpf(float(xx))))
-            assert abs(P[j, l] - exact) < 1e-10, (l, xx)
+            assert 1e-10 > abs(P[j, l] - exact), (l, xx)
 
 
 def test_projection_vs_bruteforce():
@@ -535,8 +535,8 @@ def test_projection_vs_bruteforce():
             xx,
         ) for xx in xs])
         g_bf = np.sum(wts * (P2 @ ((2 * ll + 1) / (4 * np.pi * ll * (ll + 1)) * C[1:])))
-        assert abs(w_an[i] / w_bf - 1) < 1e-9, i
-        assert abs(g_an[i] / g_bf - 1) < 1e-8, i
+        assert 1e-9 > abs(w_an[i] / w_bf - 1), i
+        assert 1e-8 > abs(g_an[i] / g_bf - 1), i
 
 
 def test_cl_spline_reproduces_integer_nodes(ref):
@@ -579,7 +579,7 @@ def test_y_transform():
         D,
         T,
     ) = y_transform_matrices(20, np.log(100.0) / 20)
-    assert np.all(T[-1] == 0.0) and np.linalg.matrix_rank(T) == 19
+    assert np.all(0.0 == T[-1]) and 19 == np.linalg.matrix_rank(T)
     assert np.allclose(D[0, :5] * np.log(100.0) / 20, [
         -25 / 12,
         4,
@@ -670,7 +670,7 @@ def test_band_matrices_equal_direct_sum(ref):
       ref = the module fixture.
     """
     sp = ref.spectra()
-    ells = sp["ells"][sp["ells"] <= 5000]
+    ells = sp["ells"][5000 >= sp["ells"]]
     lmax = 5000
     edges = ref.edges
     M = band_matrices(
@@ -716,7 +716,7 @@ def test_wcc_limber_diagnostic(ref):
               )
           ),
     )
-    assert abs(d["ratio_exact_limber_lin"][-1] - 1) < 0.03
+    assert 0.03 > abs(d["ratio_exact_limber_lin"][-1] - 1)
 
 
 def test_fkem_density_piece(ref):

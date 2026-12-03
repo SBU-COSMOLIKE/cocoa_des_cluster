@@ -69,7 +69,7 @@ def configuration(
         **accuracy_overrides,
     )
     model = settings["gaussian"]
-    if model["ia"] != "none":
+    if "none" != model["ia"]:
         raise ValueError(
             "joint selected-cluster covariance still requires "
             "gaussian.ia=none; use the galaxy/shear adapter "
@@ -172,8 +172,8 @@ def initialize(
     if not cluster_file.is_file():
         raise FileNotFoundError(f"cluster redshift file does not exist: {cluster_file}")
     angles = np.asarray(settings['theta_edges_arcmin'], dtype=float)
-    if (angles.ndim != 1 or len(angles) < 6 or np.any(angles <= 0.0)
-            or not np.all(np.isfinite(angles)) or np.any(np.diff(angles) <= 0.0)):
+    if (1 != angles.ndim or 6 > len(angles) or np.any(0.0 >= angles)
+            or not np.all(np.isfinite(angles)) or np.any(0.0 >= np.diff(angles))):
         raise ValueError(
             "cluster angular bins need at least five finite positive intervals",
         )

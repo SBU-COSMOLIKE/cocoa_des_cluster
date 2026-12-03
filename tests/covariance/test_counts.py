@@ -189,7 +189,7 @@ def test_counts_and_cross_ssc_against_closed_integrals():
         expected_cross,
         rtol=2.e-14,
     )
-    assert np.linalg.eigvalsh(actual["total"])[0] > 0.0
+    assert 0.0 < np.linalg.eigvalsh(actual["total"])[0]
 
     # The joint SSC comes from one background field. Negative cross entries
     # are allowed; every joint variance must remain nonnegative to roundoff.

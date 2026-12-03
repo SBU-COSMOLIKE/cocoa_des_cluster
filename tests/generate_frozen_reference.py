@@ -78,7 +78,7 @@ yaml_string = r"""
 '''
 
 
-if __name__ == "__main__":
+if "__main__" == __name__:
     sys.exit(
         u.freeze_main(
             u,

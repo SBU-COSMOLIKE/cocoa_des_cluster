@@ -164,7 +164,7 @@ def lensing_efficiency(
     # division warnings inside the `with` block, np.where puts the 0
     with np.errstate(divide="ignore", invalid="ignore"):
         n_over_chi = np.where(
-            chif > 0,
+            0 < chif,
             nf / chif,
             0.0,
         )
@@ -301,14 +301,14 @@ class ClusterModel:
             mass_order,
         )
         self.nsig = nsig_support
-        if photoz == "table":
+        if "table" == photoz:
             if phi_table is None:
                 raise ValueError("photoz='table' needs phi_table = (z, columns)")
             # unpack the (z, columns) pair, each member converted to a
             # float array (a generator expression feeding a two-name
             # assignment)
             ztab, tab = (np.asarray(x, dtype=float) for x in phi_table)
-            if tab.ndim != 2 or tab.shape != (ztab.size, self.nzc):
+            if 2 != tab.ndim or tab.shape != (ztab.size, self.nzc):
                 raise ValueError(
                     f"phi_table: expected ({ztab.size}, {self.nzc}), "
                     f"got {tab.shape}",
@@ -321,7 +321,7 @@ class ClusterModel:
             # structs_cluster.h describes for the C table.
             self.phi_support = []
             for i in range(self.nzc):
-                nz = np.nonzero(tab[:, i] > 0)[0]
+                nz = np.nonzero(0 < tab[:, i])[0]
                 lo, hi = max(nz[0] - 1, 0), min(nz[-1] + 1, ztab.size - 1)
                 self.phi_support.append((ztab[lo], ztab[hi]))
 
@@ -351,7 +351,7 @@ class ClusterModel:
               + m["B"] * np.log((1.0 + z) / self.z_piv))
         # np.where keeps the Poisson term where mu > 0 and 0 elsewhere
         var = m["sigma_int"] ** 2 + np.where(
-            mu > 0,
+            0 < mu,
             (np.exp(mu) - 1.0) / np.exp(2.0 * mu),
             0.0,
         )
@@ -578,7 +578,7 @@ class ClusterModel:
         """
         z = np.asarray(z, dtype=float)
         lo, hi = self.zc_edges[i], self.zc_edges[i + 1]
-        if self.photoz == "table":
+        if "table" == self.photoz:
             a, b = self.phi_support[i]
             out = np.interp(
                 z,
@@ -590,7 +590,7 @@ class ClusterModel:
                 out,
                 0.0,
             )
-        if self.photoz == "tophat":
+        if "tophat" == self.photoz:
             return ((z >= lo) & (z < hi)).astype(float)
         s = self.sigma_z0 * (1.0 + z)
         return 0.5 * (erf((hi - z) / (np.sqrt(2.0) * s)) - erf(
@@ -616,9 +616,9 @@ class ClusterModel:
           tuple (z_a, z_b) of floats.
         """
         lo, hi = self.zc_edges[i], self.zc_edges[i + 1]
-        if self.photoz == "table":
+        if "table" == self.photoz:
             return self.phi_support[i]
-        if self.photoz == "tophat":
+        if "tophat" == self.photoz:
             return lo, hi
         s = self.nsig * self.sigma_z0
         return max(1e-4, lo - s * (1.0 + lo)), (hi + s * (1.0 + hi)) / (1.0 - s)
@@ -637,7 +637,7 @@ class ClusterModel:
           sorted list of floats.
         """
         a, b = self.support(i)
-        if self.photoz == "table":
+        if "table" == self.photoz:
             # every node of the piecewise-linear interpolant is a kink
             zt = self.phi_z
             # {a, b} | set(...) is a set union, which drops repeated
@@ -757,7 +757,7 @@ class ClusterModel:
                 order,
             )
             base = w * self.dVdz(z) * self.phi(z, i)
-            if kernel_mode == 0:
+            if 0 == kernel_mode:
                 out[i] = base.sum()
             else:
                 n, _ = self.n_b(z)
@@ -794,7 +794,7 @@ class ClusterModel:
         if norms is None:
             norms = self.kernel_norms(kernel_mode)
         base = self.dVdz(z) * self.phi(z, i)
-        if kernel_mode == 0:
+        if 0 == kernel_mode:
             # np.broadcast_to repeats the kernel along a new first axis of
             # length nA as a read-only view; .copy() makes it an ordinary
             # writable array

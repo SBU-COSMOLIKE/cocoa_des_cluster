@@ -59,7 +59,7 @@ from cobaya.model import get_model
 from emulmps.emulmps import emulmps
 
 
-if __name__ == "__main__":
+if "__main__" == __name__:
     # The linear network is always the installed one; only the nonlinear
     # network follows EMULATOR_DATA_DIR. fixed_params tells the emulator
     # the neutrino mass it does not sample.

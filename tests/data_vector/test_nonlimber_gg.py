@@ -389,7 +389,7 @@ class TestNonLimberGG(unittest.TestCase):
         # exactly zero
         outside = np.concatenate((delta[:gg0], delta[gg1:]))
         self.assertTrue(
-            np.all(outside == 0.0),
+            np.all(0.0 == outside),
             "entries outside the clustering block changed with "
             "adopt_limber_gg",
         )
@@ -429,5 +429,5 @@ class TestNonLimberGG(unittest.TestCase):
 # unittest.main runs that one test (every test of the file when no name
 # is given). pytest imports the module instead, so this block stays
 # idle under pytest.
-if __name__ == "__main__":
+if "__main__" == __name__:
     unittest.main(verbosity=2)

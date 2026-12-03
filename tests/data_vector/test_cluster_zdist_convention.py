@@ -181,5 +181,5 @@ class TestClusterZdistConvention(unittest.TestCase):
         self.assertTrue(np.array_equal(dv, dv0), "the default did not come back")
 
 
-if __name__ == "__main__":
+if "__main__" == __name__:
     unittest.main()

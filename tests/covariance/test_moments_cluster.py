@@ -433,13 +433,13 @@ def test_named_armadillo_moments_preserve_notebook_inputs(layout):
     }
     expected = reference(**values)
     for key, array in values.items():
-        if layout == 'fortran':
+        if 'fortran' == layout:
             values[key] = np.array(
                 array,
                 order='F',
                 copy=True,
             )
-        elif layout == 'sliced':
+        elif 'sliced' == layout:
             # a parent array twice as long on every axis; the slice ::2 on
             # each axis picks every second element, and view[...] = array
             # writes the values through the view into the parent
@@ -465,6 +465,6 @@ def test_named_armadillo_moments_preserve_notebook_inputs(layout):
             expected[key],
             rtol=2.e-14,
         )
-        assert result.ndim <= 3
+        assert 3 >= result.ndim
     for key, array in values.items():
         np.testing.assert_array_equal(array, saved[key])

@@ -51,5 +51,5 @@ from cocoa_hybrid_sampling import run
 # Python sets __name__ to "__main__" only in the file named on the command
 # line (each MPI rank runs it that way), so importing this file starts
 # no run.
-if __name__ == "__main__":
+if "__main__" == __name__:
     run(mode="nautilus", project=project, example=2)

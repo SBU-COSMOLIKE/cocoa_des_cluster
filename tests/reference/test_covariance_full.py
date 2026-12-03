@@ -219,7 +219,7 @@ def effective_mask(
     Returns:
       boolean array over the joint vector.
     """
-    m = np.loadtxt(path)[:, 1] > 0.5
+    m = 0.5 < np.loadtxt(path)[:, 1]
     return msd.effective_mask(m, lay)
 
 
@@ -401,7 +401,7 @@ def compiled_layout():
         ),
     )
     line = [x for x in r.stdout.splitlines() if x.startswith("LAYOUT_JSON ")]
-    assert r.returncode == 0 and line, r.stdout[-3000:] + r.stderr[-3000:]
+    assert 0 == r.returncode and line, r.stdout[-3000:] + r.stderr[-3000:]
     return json.loads(line[0][len("LAYOUT_JSON "):])
 
 
@@ -436,7 +436,7 @@ def test_layout_sizes_starts(compiled_layout):
     )
     assert compiled_layout["sizes"] == [lay["sizes"][b] for b in blocks]
     assert compiled_layout["starts"] == [lay["starts"][b] for b in blocks]
-    assert lay["ndata"] == 2812
+    assert 2812 == lay["ndata"]
     # every 2pt entry and every count has exactly one joint index
     allidx = np.concatenate([lay["index"].ravel(), lay["N_index"].ravel()])
     assert np.array_equal(np.sort(allidx), np.arange(lay["ndata"]))
@@ -460,9 +460,9 @@ def test_layout_pair_maps(compiled_layout):
         ds["n_theta"],
         ds["cg_lens_bins"],
     )
-    gs = [ob[3] for ob in lay["obs"] if ob[0] == "gs"]
+    gs = [ob[3] for ob in lay["obs"] if "gs" == ob[0]]
     assert [tuple(x) for x in compiled_layout["gs"]] == gs
-    cs = [(ob[3][0], ob[3][1]) for ob in lay["obs"] if ob[0] == "cs" and ob[3][2] == 0]
+    cs = [(ob[3][0], ob[3][1]) for ob in lay["obs"] if "cs" == ob[0] and 0 == ob[3][2]]
     assert [tuple(x) for x in compiled_layout["cs"]] == cs
     assert [tuple(x) for x in compiled_layout["cg"]] == lay["cg_pairs"]
     assert [tuple(x) for x in compiled_layout["cc"]] == cc_pairs(4)
@@ -486,7 +486,7 @@ def test_layout_masks_match_blocks():
     m4 = np.loadtxt(os.path.join(DATA, msd.MASKS["4x2pt_N"]))[:, 1]
     for b in ("ss", "gs"):
         s = lay["starts"][b]
-        assert m4[s:s + lay["sizes"][b]].sum() == 0
+        assert 0 == m4[s:s + lay["sizes"][b]].sum()
 
 
 # ----------------------------------------------------------------------
@@ -506,7 +506,7 @@ def test_symmetry(setup):
     c2 = fc.twopoint(setup["M"], symmetrize=False)
     asym = np.max(np.abs(c2 - c2.T) / np.maximum(scaled(c2), 1e-300))
     print(f"\nmax |C - C^T|/sqrt(C_ii C_jj) before symmetrization: {asym:.2e}")
-    assert asym < 1e-13
+    assert 1e-13 > asym
 
 
 def test_positive_definite_on_masks(cov_signal):
@@ -538,7 +538,7 @@ def test_positive_definite_on_masks(cov_signal):
                 f"\n{label} {combo}: {idx.size} points, corr eigenvalues "
                 f"[{ev[0]:.3e}, {ev[-1]:.3e}], cond {ev[-1] / ev[0]:.3e}",
             )
-            assert ev[0] > 0
+            assert 0 < ev[0]
             np.linalg.cholesky(Cm)
 
 
@@ -622,7 +622,7 @@ def test_reduction_to_ref_covariance(setup):
             o[3][0],
             cg[o[3][0]],
             o[3][1],
-        ) if o[0] == "cg" else o[3]
+        ) if "cg" == o[0] else o[3]
 
     idx = np.concatenate([lay["index"][obs_index(
         lay,
@@ -630,7 +630,7 @@ def test_reduction_to_ref_covariance(setup):
         label(o),
     )] for o in obs])
     mine = cov[np.ix_(idx, idx)]
-    ok = np.outer(np.diag(c2) > 0, np.diag(c2) > 0)
+    ok = np.outer(0 < np.diag(c2), 0 < np.diag(c2))
     d = np.max(np.abs(mine - c2)[ok] / scaled(c2)[ok])
     zero = np.max(np.abs(mine[~ok])) if np.any(~ok) else 0.0
     print(
@@ -638,7 +638,7 @@ def test_reduction_to_ref_covariance(setup):
         f"rows with zero variance (last cs bin) max |C| = {zero:.1e}",
     )
     assert d < TOL_REDUCTION
-    assert zero == 0.0
+    assert 0.0 == zero
     iN = lay["N_index"].ravel()
     cN_ref, _ = counts_covariance(ref)
     assert np.max(np.abs(cov[np.ix_(iN, iN)] - cN_ref) / scaled(cN_ref)) < TOL_REDUCTION
@@ -713,7 +713,7 @@ def test_bruteforce_xi_xi(
                 K2[tj],
                 lmax,
             ) / fc.fsky
-            if ti == tj and sgn > 0:
+            if ti == tj and 0 < sgn:
                 direct += 4.0 * N**2 / (8 * np.pi**2 * (xe[ti] - xe[ti + 1])) / fc.fsky
             el = cov[lay["index"][op][ti], lay["index"][o2][tj]]
             rel = abs(el / direct - 1.0)
@@ -736,7 +736,7 @@ def test_bruteforce_xi_xi(
     ) / fc.fsky
     el = cov[lay["index"][op][ti], lay["index"][op][tj]]
     print(f"spline of C_l instead of the product: rel {abs(el / alt - 1):.1e}")
-    assert abs(el / alt - 1.0) < 1e-3
+    assert 1e-3 > abs(el / alt - 1.0)
 
 
 def test_bruteforce_gs_cs(
@@ -902,7 +902,7 @@ def test_pure_noise_is_pair_count_variance(setup):
         kind,
         lab,
     ) in enumerate(fc.layout["obs"]):
-        if block == "ss":
+        if "ss" == block:
             (
                 _,
                 i,
@@ -912,20 +912,20 @@ def test_pure_noise_is_pair_count_variance(setup):
                 se2**2 / (fc.n_src[i] * fc.n_src[j] * Om * np.pi * Dx)
                     * (2 if i == j else 1)
             )
-        elif block == "gs":
+        elif "gs" == block:
             k, j = lab
             v = se2 / (fc.n_lens[k] * fc.n_src[j] * Om * 2 * np.pi * Dx)
-        elif block == "gg":
+        elif "gg" == block:
             (k,) = lab
             v = 1 / (fc.n_lens[k] ** 2 * Om * np.pi * Dx)
-        elif block == "cg":
+        elif "cg" == block:
             (
                 i,
                 g,
                 A,
             ) = lab
             v = 1 / (Nc[i, A] * fc.n_lens[g] * Om * 2 * np.pi * Dx)
-        elif block == "cc":
+        elif "cc" == block:
             (
                 i,
                 A,
@@ -946,7 +946,7 @@ def test_pure_noise_is_pair_count_variance(setup):
         got = c2[o, :, o, :]
         worst = max(worst, np.max(np.abs(got - np.diag(v))) / np.max(v))
     print(f"\npure noise vs pair-count variances: max |dC|/max C = {worst:.2e}")
-    assert worst < 1e-12
+    assert 1e-12 > worst
 
 
 # ----------------------------------------------------------------------
@@ -981,15 +981,15 @@ def test_selection_modes(
     for o, ob in enumerate(lay["obs"]):
         f = np.ones(fcj.nt)
         for leg in ob[1]:
-            if leg[0] == "c":
+            if "c" == leg[0]:
                 f = f * fcj.B[leg[1]]
-            elif leg[0] == "s":
+            elif "s" == leg[0]:
                 f = f * (1.0 + fcj.m[leg[1]])
         D[lay["index"][o]] = f
     iN = lay["N_index"].ravel()
     D[iN] = 1.0
-    ok = scaled(cj) > 0
-    assert np.max(np.abs(cj - D[:, None] * cn * D[None, :])[ok] / scaled(cj)[ok]) < 1e-13
+    ok = 0 < scaled(cj)
+    assert 1e-13 > np.max(np.abs(cj - D[:, None] * cn * D[None, :])[ok] / scaled(cj)[ok])
     # signal with B = 1 is the selection-free covariance
     fc1 = make_fc(
         setup,
@@ -997,8 +997,8 @@ def test_selection_modes(
         selection=np.ones_like(fcs.B),
     )
     c1 = fc1.full(setup["M"])
-    ok = scaled(cn) > 0
-    assert np.max(np.abs(c1 - cn)[ok] / scaled(cn)[ok]) < 1e-13
+    ok = 0 < scaled(cn)
+    assert 1e-13 > np.max(np.abs(c1 - cn)[ok] / scaled(cn)[ok])
     # the signal mode sits between none and jacobian on the cluster diagonals
     dg = np.diag(cs)
     assert np.all(dg <= np.diag(cj) * (1 + 1e-12)) and np.all(
@@ -1026,5 +1026,5 @@ def test_full_covariance_wrapper(
         cg_lens_bins=setup["ds"]["cg_lens_bins"],
         M=setup["M"],
     )
-    ok = scaled(cov) > 0
-    assert np.max(np.abs(c2 - cov)[ok] / scaled(cov)[ok]) < 1e-13
+    ok = 0 < scaled(cov)
+    assert 1e-13 > np.max(np.abs(c2 - cov)[ok] / scaled(cov)[ok])

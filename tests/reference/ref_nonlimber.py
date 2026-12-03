@@ -211,7 +211,7 @@ def simpson_weights(
     dx,  # spacing between adjacent nodes
 ):
     """Simpson weights of n (odd) uniform nodes of step dx."""
-    if n % 2 == 0 or n < 3:
+    if 0 == n % 2 or 3 > n:
         raise ValueError(f"Simpson needs an odd number of nodes >= 3, got {n}")
     w = np.full(n, 2.0)
     w[1::2] = 4.0
@@ -363,7 +363,7 @@ def fkem_corrections(
     # Beyond the last node where some kernel is nonzero (the top of the lens
     # n(z) tables) every integrand vanishes: drop those nodes, keeping an
     # odd count for Simpson. This changes no sum.
-    used = np.flatnonzero(np.any((Kd != 0) | (Kv != 0) | (Km != 0), axis=0))
+    used = np.flatnonzero(np.any((0 != Kd) | (0 != Kv) | (0 != Km), axis=0))
     m = int(used[-1]) + 1 if used.size else n       # n is odd, so m + 1 <= n
     m += (m + 1) % 2
     (
@@ -395,7 +395,7 @@ def fkem_corrections(
             j = spherical_jn(int(ell), x)
             # j_l' = j_(l-1) - (l+1) j_l/x (j_0' = -j_1): one Bessel call
             # instead of the two of spherical_jn(derivative=True)
-            if ell > 0:
+            if 0 < ell:
                 jp = spherical_jn(int(ell) - 1, x) - (ell + 1.0) * j / x
             else:
                 jp = -spherical_jn(1, x)

@@ -300,7 +300,7 @@ def main():
 
   edges = parse_list(args.edges)
   nbin = len(edges) - 1
-  if nbin < 1 or np.any(np.diff(edges) <= 0):
+  if 1 > nbin or np.any(0 >= np.diff(edges)):
     raise SystemExit("--edges must be increasing, at least two values")
   if args.sigma_per_bin is None:
     # list repetition: nbin copies of the one value
@@ -399,7 +399,7 @@ def main():
   for i in range(nbin):
     # np.nonzero returns one index array per dimension; [0] holds the
     # nodes where the column is positive, so its ends bound the support
-    nonzero = np.nonzero(phi[:, i] > 0)[0]
+    nonzero = np.nonzero(0 < phi[:, i])[0]
     print(
         f"  bin {i+1} [{edges[i]:g}, {edges[i+1]:g}): support "
         f"[{z[nonzero[0]]:.4f}, {z[nonzero[-1]]:.4f}], "
@@ -418,5 +418,5 @@ def main():
   )
 
 
-if __name__ == "__main__":
+if "__main__" == __name__:
   main()

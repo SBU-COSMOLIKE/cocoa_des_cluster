@@ -86,7 +86,7 @@ def read_nz(
                      f"found {table.shape[1]}")
   z = table[:, 0]
   dz = np.diff(z)
-  if not (np.all(dz > 0) and np.allclose(
+  if not (np.all(0 < dz) and np.allclose(
       dz,
       dz[0],
       rtol=1e-8,
@@ -110,8 +110,8 @@ def clean(table):
   # table[:, 1:] is a view of the n(z) columns (no copy); the cleaned
   # values go into an explicit copy, so the input stays as read
   nz = table[:, 1:]
-  nneg = int(np.sum(nz < 0))
-  most_negative = float(nz.min()) if nneg > 0 else 0.0
+  nneg = int(np.sum(0 > nz))
+  most_negative = float(nz.min()) if 0 < nneg else 0.0
   cleaned = table.copy()
   cleaned[:, 1:] = np.clip(
       nz,
@@ -274,5 +274,5 @@ def main():
     )
 
 
-if __name__ == "__main__":
+if "__main__" == __name__:
   main()

@@ -122,7 +122,7 @@ def _points(
     for label, sign in (("lower H0", -1), ("higher H0", 1)):
         point = {}
         for name, value in fiducial.items():
-            offset = 0.015 * abs(value) if value != 0 else 0.001
+            offset = 0.015 * abs(value) if 0 != value else 0.001
             point[name] = value + sign * offset
         point["H0"] = fiducial["H0"] + sign * 8.
         points[label] = point
@@ -218,7 +218,7 @@ def _report(
     delta = (baseline[0] - refined[0])[mask]
     distance = delta @ precision @ delta
     change = baseline[1] - refined[1]
-    assert np.isfinite(distance) and distance >= 0. and np.isfinite(change)
+    assert np.isfinite(distance) and 0. <= distance and np.isfinite(change)
     print(f"{label:50s}  E={distance:.6g}  observed Δχ²={change:+.6g}", flush=True)
     return distance
 
@@ -265,7 +265,7 @@ def _check_native(example):
     like_name, = info["likelihood"]
     with chdir(root), get_model(info) as model:
         like = model.likelihood[like_name]
-        assert like.use_emulator == 0 and like.integration_accuracy == 1
+        assert 0 == like.use_emulator and 1 == like.integration_accuracy
         native = _native_settings(like)
         (
             mask,
@@ -386,7 +386,7 @@ def _check_camb(example):
             requested.update(overrides)
             with get_model(info) as model:
                 like = model.likelihood[like_name]
-                assert like.use_emulator == 0 and like.integration_accuracy == 1
+                assert 0 == like.use_emulator and 1 == like.integration_accuracy
                 (
                     mask,
                     data,
@@ -448,7 +448,7 @@ def _check_camb(example):
                         f"effective kmax={effective_kmax:g} neutrino_q_boost={q_boost:g}",
                     )
                     results[trial][label] = prediction
-                    if trial == "joint":
+                    if "joint" == trial:
                         # Reuse the higher CAMB fields for the native refinement.
                         ci.init_accuracy_boost(
                             **dict(
@@ -472,10 +472,10 @@ def _check_camb(example):
             mask,
             precision,
         )
-        assert distance < 0.2, f"EX{example} {label}: combined E = {distance:.6g} must be below 0.2"
+        assert 0.2 > distance, f"EX{example} {label}: combined E = {distance:.6g} must be below 0.2"
     for trial, predictions in results.items():
         for label, prediction in predictions.items():
-            if trial != "ordinary":
+            if "ordinary" != trial:
                 _report(
                     f"EX{example} {label} CAMB ordinary → {trial}",
                     results["ordinary"][label],
@@ -521,5 +521,5 @@ class TestProjectionAccuracy(unittest.TestCase):
         _check_camb(2)
 
 
-if __name__ == "__main__":
+if "__main__" == __name__:
     unittest.main(verbosity=2)

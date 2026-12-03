@@ -902,7 +902,7 @@ def limber_variant():
     dvL = dv.copy()
     # w_gg: Limber full-sky Legendre (w_tomo_exact, cosmo2D_real.c: same
     # bin-averaged P_l, C_cl_tomo)
-    a, b = [(x[1], x[2]) for x in blocks if x[0] == "wtheta"][0]
+    a, b = [(x[1], x[2]) for x in blocks if "wtheta" == x[0]][0]
     for j in range(cfg["ntomo_lens"]):
         for i in range(NT):
             dvL[a + NT * j + i] = lh.w_tomo_exact(
@@ -911,7 +911,7 @@ def limber_variant():
                 j,
             )
     # w_cg (index: start + NT*NL*nz + NT*nlambda + i)
-    a, b = [(x[1], x[2]) for x in blocks if x[0] == "w_cg"][0]
+    a, b = [(x[1], x[2]) for x in blocks if "w_cg" == x[0]][0]
     for n, (zc_, zg_) in enumerate(cfg["cluster_tomo_cg"]):
         for il in range(NL):
             Clim = np.array([lh.C_cg_tab(
@@ -926,7 +926,7 @@ def limber_variant():
                 a + NT * NL * n + NT * il + NT
             ] = W[:, 1:] @ Clim
     # w_cc
-    a, b = [(x[1], x[2]) for x in blocks if x[0] == "w_cc"][0]
+    a, b = [(x[1], x[2]) for x in blocks if "w_cc" == x[0]][0]
     pairs_cc, idx_cc = cc_pairs()
     for (
         nz,
@@ -966,7 +966,7 @@ def limber_variant():
 
 # The dict maps each variant name to its function; [v] picks one and the
 # trailing () calls it (an unknown name raises KeyError).
-if __name__ == "__main__":
+if "__main__" == __name__:
     v = sys.argv[1]
     {
         "main": main_variant,

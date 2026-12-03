@@ -151,7 +151,7 @@ def legendre_table(
     x = np.asarray(x, dtype=float)
     P = np.empty((x.size, lmax + 1))
     P[:, 0] = 1.0
-    if lmax >= 1:
+    if 1 <= lmax:
         P[:, 1] = x
     for l in range(1, lmax):
         P[:, l + 1] = ((2 * l + 1) * x * P[:, l] - l * P[:, l - 1]) / (l + 1)
@@ -285,7 +285,7 @@ def project(
       numpy array of shape cl.shape[:-1] + (Ntheta,), dimensionless.
     """
     Pw, Pg = projection_kernels(edges, lmax)
-    K = Pw if kind == "w" else Pg
+    K = Pw if "w" == kind else Pg
     cli = cl_on_integers(
         ells,
         cl,
@@ -346,7 +346,7 @@ def y_transform_matrices(
       ValueError when ntheta < 5.
     """
     N = ntheta
-    if N < 5:
+    if 5 > N:
         raise ValueError("the Y transform needs at least 5 bins")
     S = np.zeros((N, N))
     # row i: trapezoid weights from bin i to bin N-1 (the slice
@@ -424,5 +424,5 @@ def selection_factor(
     Returns:
       numpy array of b_sel, dimensionless, the shape of theta.
     """
-    zf = 1.0 if (z_mid is None or s3 == 0.0) else ((1.0 + z_mid) / z_piv) ** s3
+    zf = 1.0 if (z_mid is None or 0.0 == s3) else ((1.0 + z_mid) / z_piv) ** s3
     return (s0 + s1 * np.exp(-np.asarray(theta) * D_M / s2)) * zf

@@ -88,7 +88,7 @@ def eh_cold_power_ratio(
     Returns:
       array (len(z), len(k)) of the power ratio P_cb/P_mm.
     """
-    if fraction == 0:
+    if 0 == fraction:
         return np.ones((len(z), len(k)))
     # theta = T_CMB/2.7 K; equality = 1 + z_eq, the redshift of
     # matter-radiation equality
@@ -117,7 +117,7 @@ def eh_cold_power_ratio(
             ((1 - fraction)**(0.7 / exponent) + transition))**(2 * exponent / 0.7)
 
 
-if __name__ == "__main__":
+if "__main__" == __name__:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--mode",
@@ -154,7 +154,7 @@ if __name__ == "__main__":
     # Every later mode must run exactly the configuration of the exact
     # run; the saved text of that run is the check.
     configuration = yaml_dump(info)
-    if args.mode != "exact":
+    if "exact" != args.mode:
         assert configuration == (output / "exact_configuration.yaml").read_text()
     (output / (args.mode + "_configuration.yaml")).write_text(configuration)
     print(f"Effective CAMB settings: {camb}", flush=True)
@@ -186,7 +186,7 @@ if __name__ == "__main__":
         if tuple(var_pair) == ("delta_nonu", "delta_nonu"):
             assert kwargs.get("nonlinear", False) is False
             cold_requests.append(args.mode)
-            if args.mode == "total":
+            if "total" == args.mode:
                 var_pair = ("delta_tot", "delta_tot")
         return original(var_pair=var_pair, **kwargs)
 
@@ -205,7 +205,7 @@ if __name__ == "__main__":
             cold_requests.append(args.mode)
             omega_nu_h2 = model.provider.get_param("omnuh2")
             fraction = omega_nu_h2 / (model.provider.get_param("omegam") * h**2)
-            if args.mode == "rescaled":
+            if "rescaled" == args.mode:
                 return omega_nu_h2, lnPL - 2 * np.log1p(-fraction)
             # log10k_interp_2D is the physical k grid on this likelihood
             # route. Flatten exactly as lnPL does: z index runs fastest.
@@ -308,7 +308,7 @@ if __name__ == "__main__":
     np.save(output / (args.mode + "_full_vectors.npy"), full_vectors)
     # The exact run saves the precision; every other mode requires the
     # same matrix bit for bit and then writes E for each point.
-    if args.mode == "exact":
+    if "exact" == args.mode:
         np.save(output / "precision.npy", precision)
     else:
         np.testing.assert_array_equal(precision, np.load(output / "precision.npy"))

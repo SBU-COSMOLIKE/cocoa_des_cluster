@@ -127,7 +127,7 @@ def test_required_failures_raise_after_recording(
         validation,
         "run_determinism",
         lambda *a: {
-            "omp1_vs_omp8": failure != "determinism",
+            "omp1_vs_omp8": "determinism" != failure,
             "omp1_back_to_point": True,
             "omp8_back_to_point": True,
             "detour_changes_dv": True,

@@ -407,7 +407,7 @@ class TestNonLimberGGL(unittest.TestCase):
         # exactly zero
         outside = np.concatenate((delta[:ggl0], delta[ggl1:]))
         self.assertTrue(
-            np.all(outside == 0.0),
+            np.all(0.0 == outside),
             "entries outside the ggl block changed with adopt_limber_gs",
         )
 
@@ -444,5 +444,5 @@ class TestNonLimberGGL(unittest.TestCase):
 # unittest.main runs that one test (every test of the file when no name
 # is given). pytest imports the module instead, so this block stays
 # idle under pytest.
-if __name__ == "__main__":
+if "__main__" == __name__:
     unittest.main(verbosity=2)

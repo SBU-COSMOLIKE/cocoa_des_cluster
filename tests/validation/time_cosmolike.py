@@ -108,7 +108,7 @@ def jittered(step):
   q = {}
   for name, value in point.items():
     if name in names:
-      q[name] = value*(1 + 1e-4*step) if value != 0 else 1e-5*step
+      q[name] = value*(1 + 1e-4*step) if 0 != value else 1e-5*step
     else:
       q[name] = value
   return q

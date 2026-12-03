@@ -117,7 +117,7 @@ def ell_prefactors(ells):
     e1 = ells * (ells + 1.0) / (ells + 0.5) ** 2
     t = (ells - 1.0) * ells * (ells + 1.0) * (ells + 2.0)
     e2 = np.where(
-        t > 0,
+        0 < t,
         np.sqrt(np.maximum(t, 0.0)) / (ells + 0.5) ** 2,
         0.0,
     )
@@ -316,7 +316,7 @@ class LimberModel:
             # flattened by np.concatenate); pairs at z <= 0 are dropped,
             # and np.unique merges the nodes into the grid and sorts it
             pts = np.concatenate([[e - EDGE_EPS, e + EDGE_EPS] for e in edges])
-            zf = np.unique(np.concatenate([zf, pts[pts > 0]]))
+            zf = np.unique(np.concatenate([zf, pts[0 < pts]]))
         return zf, self.cosmo.chi(zf)
 
     def source_kernels(self, ns):
@@ -504,7 +504,7 @@ class LimberModel:
         ))
         # indices of the nodes where any W_c[i, A] > 0 (np.any over the
         # axes i and A)
-        live = np.where(np.any(Wc > 0, axis=(0, 1)))[0]
+        live = np.where(np.any(0 < Wc, axis=(0, 1)))[0]
         for n in live:
             P1[:, :, n] = self.cl.p1h(ns.k[:, n], ns.z[n])
         return P1

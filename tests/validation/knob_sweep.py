@@ -229,10 +229,10 @@ def row_pd_mask(
           nt,
       ):
         row = np.arange(r0, r0 + nt)
-        if b == "cs":
+        if "cs" == b:
           row = row[:-1]
-        add = row[keep[row] == 0]
-        if add.size == 0:
+        add = row[0 == keep[row]]
+        if 0 == add.size:
           continue
         trial = keep.copy()
         trial[add] = 1
@@ -405,12 +405,12 @@ def main():
         c_prod, _ = cr.chi2(
             d,
             C,
-            prod == 1,
+            1 == prod,
         )
         c_aggr, _ = cr.chi2(
             d,
             C,
-            aggressive == 1,
+            1 == aggressive,
         )
         print(
             "%-14s %12.2e %12.2e %9.3fs %9.3fs" % (
@@ -423,5 +423,5 @@ def main():
         )
 
 
-if __name__ == "__main__":
+if "__main__" == __name__:
     main()

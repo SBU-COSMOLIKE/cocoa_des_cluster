@@ -149,7 +149,7 @@ def legendre_and_derivative(
     """
     P = legendre_table(x, lmax)
     dP = np.zeros_like(P)
-    if lmax >= 1:
+    if 1 <= lmax:
         dP[:, 1] = 1.0
     for l in range(1, lmax):
         dP[:, l + 1] = dP[:, l - 1] + (2 * l + 1) * P[:, l]
@@ -717,14 +717,14 @@ class FullGaussianCovariance:
         fields, _ = self.fields()
         sig = np.ones((len(fields), self.nt))
         noi = np.ones((len(fields), self.nt))
-        if self.selection_mode == "none":
+        if "none" == self.selection_mode:
             return sig, noi
         for n, f in enumerate(fields):
-            if f[0] == "c":
+            if "c" == f[0]:
                 sig[n] = self.B[f[1]]
-                if self.selection_mode == "jacobian":
+                if "jacobian" == self.selection_mode:
                     noi[n] = self.B[f[1]]
-            elif f[0] == "s":
+            elif "s" == f[0]:
                 sig[n] = 1.0 + self.m[f[1]]
                 noi[n] = 1.0 + self.m[f[1]]
         return sig, noi
@@ -778,8 +778,8 @@ class FullGaussianCovariance:
         # from +-
         kinds = np.array([o[2] for o in obs])
         sgn = np.zeros(len(obs))
-        sgn[kinds == "xip"] = 1.0
-        sgn[kinds == "xim"] = -1.0
+        sgn["xip" == kinds] = 1.0
+        sgn["xim" == kinds] = -1.0
         NB = np.diag(np.where(
             is_shear,
             noise,
@@ -858,11 +858,11 @@ class FullGaussianCovariance:
         ))
         for ka in KINDS:
             ia = np.where(kinds == ka)[0]
-            if ia.size == 0:
+            if 0 == ia.size:
                 continue
             for kb in KINDS:
                 ib = np.where(kinds == kb)[0]
-                if ib.size == 0:
+                if 0 == ib.size:
                     continue
                 # the sub-block of the observables ia x ib as a matrix
                 # (pairs, nb) times M as (nt nt, nb) transposed: the node
@@ -956,7 +956,7 @@ class FullGaussianCovariance:
         # "tu,oujv->otjv" contracts T with the row theta index u of the cs
         # rows; "vu,itou->itov" contracts it with the column theta index u
         # of the cs columns.
-        cs = np.array([o[0] == "cs" for o in self.layout["obs"]])
+        cs = np.array(["cs" == o[0] for o in self.layout["obs"]])
         C[cs] = np.einsum(
             "tu,oujv->otjv",
             self.T,
@@ -1020,7 +1020,7 @@ class FullGaussianCovariance:
             # a piece that is zero everywhere is skipped
             if not np.any(G):
                 continue
-            if n == 1 and self.noise == "exact":
+            if 1 == n and "exact" == self.noise:
                 C = self._ytransform(self._noise_exact(G))
             else:
                 C = self._ytransform(self._project(G, M))

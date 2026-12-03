@@ -360,7 +360,7 @@ def tophat_W_and_dW(x):
       (W, dW), two numpy arrays of the shape of x.
     """
     x = np.asarray(x, dtype=float)
-    small = x < 1e-2
+    small = 1e-2 > x
     # xs puts 1 in place of the small x, so the closed forms never divide
     # by a number near 0; np.where then picks the series at those points
     xs = np.where(
@@ -438,7 +438,7 @@ class Sigma2:
         Raises:
           ValueError when n_k is even.
         """
-        if n_k % 2 != 1:
+        if 1 != n_k % 2:
             raise ValueError("Simpson variance integral needs an odd number of k nodes")
         self.rho = rho
         lnk = np.linspace(
@@ -578,10 +578,10 @@ class HaloModel:
         self.hmf_matter = hmf_matter
         self.hmf_alpha_mode = hmf_alpha_mode
         self.rho_m = RHO_CRIT * cosmo.Omega_m  # NFW, 1-halo (always total)
-        if hmf_matter == "tot":
+        if "tot" == hmf_matter:
             self.rho_hmf = self.rho_m
             kind = "lin"
-        elif hmf_matter == "cb":
+        elif "cb" == hmf_matter:
             self.rho_hmf = RHO_CRIT * cosmo.Omega_cb
             kind = "cb"
         else:

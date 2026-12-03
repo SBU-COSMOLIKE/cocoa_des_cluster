@@ -38,7 +38,7 @@ from scipy.special import roots_legendre
 # integrations): they run only when COCOA_HALO_SLOW=1 is set, the
 # same flag the halo-model suites of every project read. pytestmark
 # applies the mark to every test of this file.
-RUN_SLOW = os.environ.get("COCOA_HALO_SLOW", "0") == "1"
+RUN_SLOW = "1" == os.environ.get("COCOA_HALO_SLOW", "0")
 pytestmark = pytest.mark.skipif(
     not RUN_SLOW,
     reason="slow halo-sample checks; set COCOA_HALO_SLOW=1 to run",
@@ -231,7 +231,7 @@ def test_samples_against_scalar_readers(
                 a=a,
                 field=1,
             ))
-            if mode == 0:
+            if 0 == mode:
                 # Evaluate the full fixed-alpha formula at each nu.
                 # Production instead rescales the public normalized fnu.
                 multiplicity = (0.368*(1.0+(beta*nu)**(-2.0*phi))
@@ -247,7 +247,7 @@ def test_samples_against_scalar_readers(
                 # At zero wavenumber all mass elements add with unit
                 # Fourier phase, so the normalized profile is exactly 1.
                 value = 1.0
-                if k > 0.0:
+                if 0.0 < k:
                     value = ci.u_nfw_c(
                         c=concentration,
                         k=k,

@@ -145,8 +145,8 @@ def test_joint_forecast_threads_localization_and_archive(tmp_path):
             np.testing.assert_array_equal(production[name], result[name])
         assert result['total'].shape == (712, 712)
         assert result['rows'].shape == (140, 3)
-        assert len(result['count_positions']) == 12
-        assert len(result['valid_indices']) == 712
+        assert 12 == len(result['count_positions'])
+        assert 712 == len(result['valid_indices'])
         for name in (
             'gaussian',
             'ssc',
@@ -173,7 +173,7 @@ def test_joint_forecast_threads_localization_and_archive(tmp_path):
     )
     np.testing.assert_array_equal(result['gaussian'][np.ix_(counts, spectra)], 0.0)
     np.testing.assert_array_equal(result['cng'][counts], 0.0)
-    assert np.any(result['ssc'][np.ix_(counts, spectra)] != 0.0)
+    assert np.any(0.0 != result['ssc'][np.ix_(counts, spectra)])
     # N_cluster_tomo returns [richness, cluster z]; .T.ravel() lists it in
     # the vector order, cluster z bin then richness bin (richness fastest)
     np.testing.assert_allclose(
@@ -228,7 +228,7 @@ def test_joint_forecast_threads_localization_and_archive(tmp_path):
         rtol=1.e-13,
         atol=1.e-16,
     )
-    assert len(localized['valid_indices']) == 664
+    assert 664 == len(localized['valid_indices'])
     for name in (
         'gaussian',
         'ssc',
@@ -251,7 +251,7 @@ def test_joint_forecast_threads_localization_and_archive(tmp_path):
                 np.testing.assert_array_equal(archive[key], values)
         saved_settings = json.loads(str(archive['settings_json']))
         np.testing.assert_array_equal(saved_settings['ng_ell'], settings['ng_ell'])
-        assert saved_settings['count_cross_model'] == 'SSC only'
+        assert 'SSC only' == saved_settings['count_cross_model']
         missing = saved_settings['omitted_terms']
         assert 'non-SSC count-spectrum cross covariance' in missing
         assert 'all-pairs non-Limber corrections' not in missing

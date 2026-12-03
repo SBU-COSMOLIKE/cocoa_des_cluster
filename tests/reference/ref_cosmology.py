@@ -220,7 +220,7 @@ class Cosmology:
             neutrino_hierarchy="degenerate",
             tau=float(p.get("tau", 0.0697186)),
         )
-        if self.omnuh2 > 0:
+        if 0 < self.omnuh2:
             # omnuh2 is linear in mnu: rescale to hit the target exactly
             mnu = mnu * self.omnuh2 / pars.omnuh2
             pars.set_cosmology(
@@ -235,7 +235,7 @@ class Cosmology:
                 neutrino_hierarchy="degenerate",
                 tau=float(p.get("tau", 0.0697186)),
             )
-            assert abs(pars.omnuh2 / self.omnuh2 - 1) < 1e-10
+            assert 1e-10 > abs(pars.omnuh2 / self.omnuh2 - 1)
         else:
             # Omega_nu h^2 = 0: every neutrino species massless
             pars.set_cosmology(
@@ -254,7 +254,7 @@ class Cosmology:
         # w0-wa dark energy through CAMB's PPF module (parametrized
         # post-Friedmann), which lets w cross -1; at w0 = -1, wa = 0 CAMB
         # keeps its cosmological constant
-        if self.w0 != -1.0 or self.wa != 0.0:
+        if -1.0 != self.w0 or 0.0 != self.wa:
             pars.set_dark_energy(
                 w=self.w0,
                 wa=self.wa,
@@ -367,7 +367,7 @@ class Cosmology:
             self.z_pk,
             self.lnk_pk,
             tab,
-            kx=(nl_z_order if key == "nl" else 3),
+            kx=(nl_z_order if "nl" == key else 3),
             ky=3,
         )
                      for key, tab in self._tabs.items()}
@@ -677,7 +677,7 @@ class NzBins:
         zmin_all = max(zf[0], 1e-5)
         zmax_all = zf[-1] + (zf[-1] - zf[0]) / (n - 1.0)
         dz = (zmax_all - zmin_all) / n
-        off = 0.5 if convention == "z_low" else 0.0
+        off = 0.5 if "z_low" == convention else 0.0
         self.z_nodes = zmin_all + (np.arange(n) + off) * dz
         self.dz = dz
         self.nbin = raw.shape[1]
@@ -692,7 +692,7 @@ class NzBins:
                 raw[:, i] / norm_rect[i],
                 bc_type="natural",
             )
-            if norm == "spline":
+            if "spline" == norm:
                 tot = spl.integrate(self.z_nodes[0], self.z_nodes[-1])
                 spl = CubicSpline(
                     self.z_nodes,

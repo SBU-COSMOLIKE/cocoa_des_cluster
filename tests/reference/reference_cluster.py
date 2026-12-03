@@ -286,7 +286,7 @@ class ClusterReference:
         self._log("CAMB", t0)
         t0 = time.time()
         phi_table = None
-        if s["photoz"] == "table":
+        if "table" == s["photoz"]:
             tab = np.loadtxt(s["phi_table_file"])
             phi_table = (tab[:, 0], tab[:, 1:])
         self.halo = HaloModel(
@@ -486,7 +486,7 @@ class ClusterReference:
             self._spectra = self.limber.compute(with_cov_spectra=with_cov_spectra)
             self._log("Limber spectra", t0)
             lmax_nl = int(self.settings["nonlimber_lmax"])
-            if lmax_nl > 0:
+            if 0 < lmax_nl:
                 from ref_nonlimber import fkem_on_integers
                 t0 = time.time()
                 sp = self._spectra
@@ -509,7 +509,7 @@ class ClusterReference:
         "area" gives the area-weighted centre 2/3 (t1^3 - t0^3)/(t1^2 - t0^2),
         "log" the logarithmic centre.
         """
-        return (theta_area_weighted(self.edges) if self.settings["theta_sel"] == "area"
+        return (theta_area_weighted(self.edges) if "area" == self.settings["theta_sel"]
                 else theta_log_centre(self.edges))
 
     def selection(self):
@@ -988,5 +988,5 @@ def main(argv=None):
     print(f"wrote {a.out} ({len(res)} arrays) in {time.time() - t0:.1f} s")
 
 
-if __name__ == "__main__":
+if "__main__" == __name__:
     main()

@@ -500,7 +500,7 @@ def _fresh_evaluation(
                 result_path,
             ],
         )
-        if completed.returncode != 0:
+        if 0 != completed.returncode:
             raise RuntimeError(
                 f"fresh-evaluation worker for {example} exited with "
                 f"code {completed.returncode}",
@@ -814,7 +814,7 @@ class TestCacheConsistency(unittest.TestCase):
         changed = dv != prev
         for b in BLOCKS:
             # True at the entries of block b that the mask keeps
-            active = mask[blocks[b]] == 1
+            active = 1 == mask[blocks[b]]
             # a block the combination's mask removes entirely (ss and
             # gs in 4x2pt + N) is zero at every step: nothing to test
             if not active.any():
@@ -897,7 +897,7 @@ class TestCacheConsistency(unittest.TestCase):
             # a comprehension with a condition: the sampled names that
             # no named sector claims. An empty list counts as false, so
             # assertFalse passes only when every name has a sector
-            stray = [n for n in fid if _sector_of(n) == "other"]
+            stray = [n for n in fid if "other" == _sector_of(n)]
             self.assertFalse(
                 stray, f"sampled parameters outside every sector: {stray}")
             # {sector: {parameter: offset}} for every SECTORS entry (the
@@ -926,7 +926,7 @@ class TestCacheConsistency(unittest.TestCase):
             # generator inside tuple() skips the unsampled sectors)
             walk = tuple(s for s in PHASES if s not in unsampled)
 
-            phases = walk if order == "forward" else tuple(reversed(walk))
+            phases = walk if "forward" == order else tuple(reversed(walk))
             # every sector at step 0: the fiducial point
             steps = {s: 0 for s in self.sector_deltas}
             u.evaluate_chi2(model, self._point_at(fid, steps))
@@ -952,7 +952,7 @@ class TestCacheConsistency(unittest.TestCase):
                     # .items() yields the (name, offset) pairs
                     m_prev = {n: fid[n] + steps["m"] * d
                               for n, d in self.sector_deltas["m"].items()}
-                    if sector == "selection":
+                    if "selection" == sector:
                         # B(theta) per (cluster bin, theta bin) at the
                         # point the step leaves
                         sel_prev = np.array(
@@ -974,7 +974,7 @@ class TestCacheConsistency(unittest.TestCase):
                     # an analytic rescale (assertions 2 and 3); None for
                     # the other sectors, whose response is not a rescale
                     ratio = None
-                    if sector == "m":
+                    if "m" == sector:
                         # the M values after the step (a dictionary
                         # comprehension: one name: value entry per M)
                         m_now = {n: point[n]
@@ -988,13 +988,13 @@ class TestCacheConsistency(unittest.TestCase):
                         ratio = np.ones(dv.size)
                         for k in range(dv.size):
                             i, j = mfac[k]
-                            if j >= 0:
+                            if 0 <= j:
                                 ratio[k] *= ((1 + m_now[mp[j]]) /
                                              (1 + m_prev[mp[j]]))
-                            if i >= 0:
+                            if 0 <= i:
                                 ratio[k] *= ((1 + m_now[mp[i]]) /
                                              (1 + m_prev[mp[i]]))
-                    if sector == "selection":
+                    if "selection" == sector:
                         # B(theta) after the step; it must differ from
                         # sel_prev, or the step was a dead flag
                         sel_now = np.array(ci.get_cluster_selection_factor())
@@ -1007,14 +1007,14 @@ class TestCacheConsistency(unittest.TestCase):
                         # [0] takes the indices of the entries that carry
                         # a selection factor, and ** is the power
                         ratio = np.ones(dv.size)
-                        for k in np.nonzero(selbin >= 0)[0]:
+                        for k in np.nonzero(0 <= selbin)[0]:
                             ratio[k] = (sel_now[selbin[k], seltheta[k]] /
                                         sel_prev[selbin[k], seltheta[k]]
                                         ) ** selpow[k]
                     if ratio is not None:
                         # masked entries are 0 in both vectors and are
                         # skipped (the division would give nan there)
-                        nz = prev != 0
+                        nz = 0 != prev
                         rel = np.abs(dv[nz]/(prev[nz]*ratio[nz]) - 1.0)
                         self.assertLess(
                             rel.max(),
@@ -1145,7 +1145,7 @@ class TestCacheConsistency(unittest.TestCase):
 # __name__ is "__main__" only when this file runs directly as a
 # script (the fresh-evaluation worker, or a manual run); pytest imports
 # the module instead, so this block stays idle under pytest
-if __name__ == "__main__":
+if "__main__" == __name__:
     # worker mode first: FRESH_FLAG example point_path result_path
     # evaluates one point and exits (see _fresh_worker); .index
     # returns the flag's position, so the three values follow it, and

@@ -251,7 +251,7 @@ def test_count_area_interpolation_and_zero_support():
         expected,
         rtol=2.e-15,
     )
-    assert result[3] == 2.0
+    assert 2.0 == result[3]
     with pytest.raises(ValueError, match='cover the redshift'):
         _count_area(
             table,
@@ -322,7 +322,7 @@ def test_distinct_windows_cauchy_bound():
         128,
     )
     assert smaller[0] > variance[0]
-    assert smaller[1] == 0.0
+    assert 0.0 == smaller[1]
     with pytest.raises(ValueError, match='Cauchy bound'):
         _count_variance(
             ci,

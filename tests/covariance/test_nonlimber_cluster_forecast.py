@@ -170,9 +170,9 @@ def direct_cluster_correction(
         :, 0]
                *np.asarray(ci.covariance.ncl_richness(a=np.ascontiguousarray(a)))[:, 0])
     bias = np.asarray(ci.covariance.bcl_richness(a=np.ascontiguousarray(a)))[:, 0]
-    assert nrichness >= 1
+    assert 1 <= nrichness
     q = fk**2*density/np.sum(fk**2*density*dchi)
-    keep = q > 0.0
+    keep = 0.0 < q
     (
         a,
         fk,
@@ -287,7 +287,7 @@ def test_galaxy_rows_match_galaxy_path(settings):
     print(f"\n  galaxy rows: max |joint - galaxy|/max|correction| = {error:.2e}")
     assert error < GALAXY_ATOL
     nsource = len(settings['source_density_arcmin2'])
-    assert np.all(joint[:, -nsource:, -nsource:] == 0.0)
+    assert np.all(0.0 == joint[:, -nsource:, -nsource:])
 
 
 def test_gaussian_model_changes_only_gaussian(settings):

@@ -132,8 +132,8 @@ def worker(name):
 # With a probe-set name on the command line the script is a worker; without
 # one it starts one worker process per probe set (check=True stops at the
 # first failing worker).
-if __name__ == "__main__":
-  if len(sys.argv) > 1:
+if "__main__" == __name__:
+  if 1 < len(sys.argv):
     worker(sys.argv[1])
   else:
     for name in SETS:

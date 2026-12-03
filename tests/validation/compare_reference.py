@@ -349,13 +349,13 @@ def reference_settings(
         C_c=float(lk["cluster_magnification"]),
         hmf_matter="cb",
         hmf_alpha_mode=int(lk["cluster_hmf_alpha_mode"]),
-        pk_nl_z_order=(3 if variant == "production" else 1),
+        pk_nl_z_order=(3 if "production" == variant else 1),
     )
     # Only the diagnostic variant truncates the source n(z) at the unshifted
     # file edge. Applying it to the nuisance check would compare different
     # models: the C code's g_tomo integrates the full photo-z-shifted source
     # support.
-    if variant == "diagnostic":
+    if "diagnostic" == variant:
         s["source_g_zmax"] = source_file_zmax(ds["nz_source_file"])
     return s
 
@@ -474,7 +474,7 @@ def cluster_support(nz_cluster_file):
     z = tab[:, 0]
     out = []
     for i in range(tab.shape[1] - 1):
-        nz = np.nonzero(tab[:, i + 1] > 0)[0]
+        nz = np.nonzero(0 < tab[:, i + 1])[0]
         out.append((z[max(nz[0] - 1, 0)], z[min(nz[-1] + 1, z.size - 1)]))
     return np.array(out)
 
@@ -528,7 +528,7 @@ def cosmology_inputs(
         lk10,
     ) = likelihood_grids(lk["accuracyboost"])
     h = cosmo.h
-    if variant == "production":
+    if "production" == variant:
         log10k_h = lk10 - np.log10(h)
         z_2D = z2
     else:
@@ -624,7 +624,7 @@ def build_reference(
     # Table I fiducial (reference_cluster.FIDUCIAL), updated by the
     # configuration's point (--omnuh2) and the variant's point
     params = dict(cfg["point"])
-    if variant == "nuisance":
+    if "nuisance" == variant:
         params.update(NUISANCE_POINT)
     ref = ClusterReference(
         params,
@@ -971,7 +971,7 @@ def set_cosmology_c(
     if "cin_lnPL_cb" in R:
         lnPL_cb = R["cin_lnPL_cb"] + lnP_shift
     else:
-        if float(R.get("cin_omnuh2", 0.0)) != 0.0:
+        if 0.0 != float(R.get("cin_omnuh2", 0.0)):
             raise ValueError("The reference needs P_cb for massive neutrinos")
         lnPL_cb = R["cin_lnPL"] + lnP_shift
     ci.set_cosmology(
@@ -1314,11 +1314,11 @@ def compare(
         0.0,
     )
     irel = np.unravel_index(np.argmax(rel), rel.shape)
-    r2 = r.reshape(-1, r.shape[-1]) if r.ndim > 1 else r[None, :]
-    d2 = d.reshape(-1, d.shape[-1]) if d.ndim > 1 else d[None, :]
+    r2 = r.reshape(-1, r.shape[-1]) if 1 < r.ndim else r[None, :]
+    d2 = d.reshape(-1, d.shape[-1]) if 1 < d.ndim else d[None, :]
     rowmax = np.max(np.abs(r2), axis=1)
     rowmax = np.where(
-        rowmax > 0,
+        0 < rowmax,
         rowmax,
         1.0,
     )
@@ -1455,7 +1455,7 @@ def chi2(
       positive definite.
     """
     idx = np.nonzero(sel)[0]
-    if idx.size == 0:
+    if 0 == idx.size:
         return 0.0, 0
     d = delta[idx]
     L = np.linalg.cholesky(C[np.ix_(idx, idx)])
@@ -1526,7 +1526,7 @@ def reference_in_c_layout(
                 perm[sl["cg"].start + nt * (nA * p + A) + t] = (
                     start["cg"] + nt * (nA * i + A) + t
                 )
-    inC = perm >= 0
+    inC = 0 <= perm
     ref_full = np.zeros(n)
     ref_full[inC] = R["data_vector"][perm[inC]]
     cov_full = None
@@ -1631,8 +1631,8 @@ def compare_all(
         compare(
             rows,
             "pcm_1h_richness (k <= 20 h/Mpc)",
-            C["p1h"][..., kp <= 20],
-            R["val_p1h"][..., kp <= 20],
+            C["p1h"][..., 20 >= kp],
+            R["val_p1h"][..., 20 >= kp],
             labels=lab,
         )
         compare(
@@ -1794,7 +1794,7 @@ def compare_all(
     dv_cut, dv_all = C["dv_cut"], C["dv_all"]
     for b in blocks:
         s_ = sl[b]
-        mk = mask_all[s_] == 1
+        mk = 1 == mask_all[s_]
         compare(
             rows,
             f"data vector {b} (uncut)",
@@ -1874,14 +1874,14 @@ def compare_all(
                 note=note,
             ),
         )
-    if len(blocks) > 1:
+    if 1 < len(blocks):
         ct, nct = chi2(
             delta_cut,
             cov_full,
             total_cut,
         )
         ii = np.nonzero(total_all)[0]
-        if min_corr_eig(cov_full[np.ix_(ii, ii)]) > 0:
+        if 0 < min_corr_eig(cov_full[np.ix_(ii, ii)]):
             ca, nca = chi2(
                 delta_all,
                 cov_full,
@@ -2275,7 +2275,7 @@ def run_lighthouse_child(
     nA = len(conf["cluster_lambda_bins"]) - 1
     zz = L["clz_z"]
     a = 1.0 / (1.0 + zz)
-    ok = (zz >= 0.2) & (zz <= 0.65)
+    ok = (0.2 <= zz) & (0.65 >= zz)
     # ncl_richness at each a inside the cluster range 0.2 <= z <= 0.65,
     # 0 outside (zip pairs each a with its ok flag)
     n_c = np.array(
@@ -2374,7 +2374,7 @@ def run_lighthouse(args):
     print(f"[lighthouse] C run: {time.time() - t0:.0f} s", flush=True)
     d = np.load(f)
     # interior z only: lighthouse's b_A table drops to 0.01 below z = 0.2
-    inner = d["ok"] & (d["z"] > 0.205) & (d["z"] < 0.645)
+    inner = d["ok"] & (0.205 < d["z"]) & (0.645 > d["z"])
     rows = []
 
     def row(
@@ -2403,7 +2403,7 @@ def run_lighthouse(args):
         d["n_c"][:, inner],
         d["n_L"][:, inner],
     )
-    if mode == 1:
+    if 1 == mode:
         row(
             "n_A(z): C / (LH exact-P x alpha(z)/0.368)",
             d["n_c"][:, inner],
@@ -2429,7 +2429,7 @@ def run_lighthouse(args):
         d["N_c"],
         d["N_L_exact"],
     )
-    if mode == 1:
+    if 1 == mode:
         row(
             "N: C / Omega int dV n_A^LH-exact x alpha(z)/0.368",
             d["N_c"],
@@ -2472,7 +2472,7 @@ def run_lighthouse(args):
             bb[A, im] = np.trapz(f * np.exp(lnb), x) * np.log(10.0) / nb[A, im]
     row(
         "n_A(0.3/0.475/0.6): C / LH ingredients"
-            + (" x alpha(z)/0.368" if mode == 1 else ""),
+            + (" x alpha(z)/0.368" if 1 == mode else ""),
         d["n_c_m"],
         nb * d["alpha_ratio_m"][None, :],
     )
@@ -2812,7 +2812,7 @@ def run_validation(
     ):
         if label in out:
             missed = [row["name"] for row in out[label]["rows"]
-                      if row["status"] == "MISS"]
+                      if "MISS" == row["status"]]
             if missed:
                 failures.append(label + ": " + ", ".join(missed))
     # max_abs_diff_omp1_omp8 is a floating-point distance, printed as
@@ -2820,9 +2820,9 @@ def run_validation(
     # eight OpenMP threads agree, a detour to another point changes the
     # vector, and the return to the starting point restores it.
     for label, passed in out.get("determinism", {}).items():
-        if label != "max_abs_diff_omp1_omp8" and not passed:
+        if "max_abs_diff_omp1_omp8" != label and not passed:
             failures.append("determinism: " + label)
-    nmiss = sum(r["status"] == "MISS" for r in out["matched"]["rows"])
+    nmiss = sum("MISS" == r["status"] for r in out["matched"]["rows"])
     print(
         f"\n[validation] matched: {len(out['matched']['rows'])} rows, {nmiss} outside target",
     )
@@ -2830,5 +2830,5 @@ def run_validation(
         raise RuntimeError("Cluster validation failed: " + "; ".join(failures))
 
 
-if __name__ == "__main__":
+if "__main__" == __name__:
     main()

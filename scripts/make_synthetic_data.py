@@ -413,11 +413,11 @@ def reference_settings(
       ValueError when the three switches differ.
     """
     switches = {key: int(lik.get(key, 0)) for key in LIMBER_SWITCHES}
-    if len(set(switches.values())) != 1:
+    if 1 != len(set(switches.values())):
         raise ValueError(
             f"the reference needs one Limber choice for gg, cc and cg: {switches}",
         )
-    nonlimber = switches["adopt_limber_gg"] == 0
+    nonlimber = 0 == switches["adopt_limber_gg"]
     return dict(
         photoz="table",
         phi_table_file=ds["nz_cluster_file"],
@@ -540,7 +540,7 @@ def build_point(model):
     # yaml constants must sit at Table I too; the loop runs over the
     # (name, value) pairs of both tables, joined into one list
     for p, v in list(FIXED_EXPECTED.items()) + list(FIDUCIAL_NUISANCE.items()):
-        if p in const and abs(const[p] - v) > 1e-12:
+        if p in const and 1e-12 < abs(const[p] - v):
             raise RuntimeError(f"fixed parameter {p} = {const[p]} (Table I: {v})")
     return {p: FIDUCIAL_NUISANCE[p] for p in sampled}
 
@@ -669,11 +669,11 @@ def write_placeholder_dataset(tmp):
         # the key of a "key = value" line; "" for a comment line (the
         # conditional expression) and for a line without "="
         key = line.split("=")[0].strip() if not line.lstrip().startswith("#") else ""
-        if key == "data_file":
+        if "data_file" == key:
             line = f"data_file = {os.path.join(tmp, 'zeros.datavector')}"
-        elif key == "cov_file":
+        elif "cov_file" == key:
             line = f"cov_file = {os.path.join(tmp, 'identity.cov')}"
-        elif key == "mask_file":
+        elif "mask_file" == key:
             line = f"mask_file = {os.path.join(tmp, 'ones.mask')}"
         elif key.endswith("_file") and "=" in line:
             line = f"{key} = {os.path.join(DATA, line.split('=', 1)[1].strip())}"
@@ -830,7 +830,7 @@ def run_worker(
         )
         sys.stdout.write(r.stdout)
         sys.stderr.write(r.stderr)
-        if r.returncode == 0:
+        if 0 == r.returncode:
             return
         # generator inside any: True when one of the race messages appears
         race = any(msg in r.stdout + r.stderr for msg in SYMLINK_RACE)
@@ -1085,7 +1085,7 @@ def reference_vector(
         kind,
         lab,
     ) in enumerate(lay["obs"]):
-        if block == "ss":
+        if "ss" == block:
             (
                 _,
                 i,
@@ -1097,7 +1097,7 @@ def reference_vector(
                 s["lmax"],
             )
             dv[lay["index"][o]] = K[kind] @ cl * (1 + m[i]) * (1 + m[j])
-        elif block == "gs":
+        elif "gs" == block:
             k, j = lab
             cl = cl_on_integers(
                 sp["ells"],
@@ -1105,7 +1105,7 @@ def reference_vector(
                 s["lmax"],
             )
             dv[lay["index"][o]] = K["gt"] @ cl * (1 + m[j])
-        elif block == "gg":
+        elif "gg" == block:
             (k,) = lab
             cl = cl_on_integers(
                 sp["ells"],
@@ -1256,7 +1256,7 @@ def effective_mask(
     m = np.asarray(mask, dtype=bool).copy()
     nt = lay["index"].shape[1]
     for o, ob in enumerate(lay["obs"]):
-        if ob[0] == "cs":
+        if "cs" == ob[0]:
             m[lay["index"][o][nt - 1]] = False
     return m
 
@@ -1315,14 +1315,14 @@ def mask_report(
     rep = dict(
         label=label,
         npoints=int(idx.size),
-        pd=bool(chol and evc[0] > 0),
+        pd=bool(chol and 0 < evc[0]),
         cholesky=chol,
         corr_eig_min=float(evc[0]),
         corr_eig_max=float(evc[-1]),
-        cond_corr=float(evc[-1] / evc[0]) if evc[0] > 0 else float("inf"),
+        cond_corr=float(evc[-1] / evc[0]) if 0 < evc[0] else float("inf"),
         raw_eig_min=float(ev[0]),
         raw_eig_max=float(ev[-1]),
-        raw_eig_nonpositive=int(np.sum(ev <= 0)),
+        raw_eig_nonpositive=int(np.sum(0 >= ev)),
         variance_range=[float(d.min() ** 2), float(d.max() ** 2)],
     )
     Cinv = np.linalg.inv(C)
@@ -1333,7 +1333,7 @@ def mask_report(
         sel = np.zeros(mask.size, dtype=bool)
         sel[lay["starts"][b]:lay["starts"][b] + lay["sizes"][b]] = True
         ib = np.where(sel & mask)[0]
-        if ib.size == 0:
+        if 0 == ib.size:
             continue
         Cb = cov[np.ix_(ib, ib)]
         rep["blocks"][b] = dict(
@@ -1370,7 +1370,7 @@ def delta_chi2(
     delta = d1 - d2
     # tuple concatenation: the seven blocks, then "total"
     for b in BLOCKS + ("total",):
-        if b == "total":
+        if "total" == b:
             ib = np.where(mask)[0]
         else:
             sel = np.zeros(mask.size, dtype=bool)
@@ -1477,9 +1477,9 @@ def main(argv=None):
     )
     a = ap.parse_args(argv)
 
-    if a.worker == "datavector":
+    if "datavector" == a.worker:
         return worker_datavector(a.out)
-    if a.worker == "chi2":
+    if "chi2" == a.worker:
         return worker_chi2(a.combo, a.out)
     if "ROOTDIR" not in os.environ:
         raise SystemExit("source start_cocoa.sh first (ROOTDIR not set)")
@@ -1573,7 +1573,7 @@ def main(argv=None):
         # the upper triangle exactly, so a file written in this run gives 0
         # when cov is exactly symmetric (cov_symmetric_max below).
         scale = np.sqrt(np.outer(np.diag(cov), np.diag(cov)))
-        ok = scale > 0
+        ok = 0 < scale
         report["cov_file_roundtrip_max_rel"] = float(
             np.max(np.abs(cov_file - cov)[ok] / scale[ok]),
         )
@@ -1606,7 +1606,7 @@ def main(argv=None):
         # (column 1 of each file; > 0.5 turns 0.0 and 1.0 into booleans)
         masks = {"none": np.ones(lay["ndata"], dtype=bool)}
         for combo, f in MASKS.items():
-            masks[combo] = np.loadtxt(os.path.join(DATA, f))[:, 1] > 0.5
+            masks[combo] = 0.5 < np.loadtxt(os.path.join(DATA, f))[:, 1]
         report["masks"] = {}
         report["C_vs_reference_chi2"] = {}
         for label, m in masks.items():
@@ -1720,7 +1720,7 @@ def print_report(r):
             # 4x2pt + N blocks that Y3 lists.
             y3 = (f" (Y3: {Y3_NPOINTS[b]} points, S/N {Y3_SN[b]}, noise-debiased "
                   f"{np.sqrt(Y3_SN[b]**2 - Y3_NPOINTS[b]):.1f})"
-                  if label == "4x2pt_N" and b in Y3_SN else "")
+                  if "4x2pt_N" == label and b in Y3_SN else "")
             log(f"   {b:>2}: {v['npoints']:4d} points, S/N {v['SN']:7.1f}{y3}")
         # generator inside join: "block value" pieces separated by commas
         log(
@@ -1731,5 +1731,5 @@ def print_report(r):
         )
 
 
-if __name__ == "__main__":
+if "__main__" == __name__:
     main()

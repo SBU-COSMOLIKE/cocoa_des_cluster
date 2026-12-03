@@ -276,5 +276,5 @@ def main():
     print("   " + " ".join("%10.2f" % (c/omega_s) for c in counts[i]))
 
 
-if __name__ == "__main__":
+if "__main__" == __name__:
   main()

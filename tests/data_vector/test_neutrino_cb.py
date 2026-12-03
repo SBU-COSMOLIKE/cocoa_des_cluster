@@ -760,10 +760,10 @@ class TestNeutrinoCB(unittest.TestCase):
 # __name__ is "__main__" only when this file runs directly as a script
 # (the processes own_process and check 6 start, or a manual run); pytest
 # imports the module instead, so this block stays idle under pytest
-if __name__ == "__main__":
+if "__main__" == __name__:
     # the child of check 6 (see abort_child); otherwise unittest runs
     # the test named on the command line (own_process) or all of them
-    if len(sys.argv) > 1 and sys.argv[1] == ABORT_CHILD_FLAG:
+    if 1 < len(sys.argv) and sys.argv[1] == ABORT_CHILD_FLAG:
         abort_child()
     else:
         unittest.main()

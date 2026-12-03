@@ -513,7 +513,7 @@ def build_blocks(
         # a copy: the pair-count cut of one richness pair must not change
         # the starting cut of the next pair
         k = keep.copy()
-        if args.wcc_min_pairs > 0:
+        if 0 < args.wcc_min_pairs:
           n_a, n_b = geo["counts"][zc, a], geo["counts"][zc, b]
           # distinct pairs: N_A (N_A - 1)/2 within one richness bin,
           # N_A N_B across two
@@ -858,7 +858,7 @@ def main():
       ),
       "zc": cluster_zbar(args, zedges),
   }
-  if args.wcc_min_pairs > 0:
+  if 0 < args.wcc_min_pairs:
     geo["counts"] = read_counts(
         args.counts_file,
         ncl,
@@ -942,5 +942,5 @@ def main():
   )
 
 
-if __name__ == "__main__":
+if "__main__" == __name__:
   main()
