@@ -293,16 +293,26 @@ against that vector using the corresponding DES Y3 mask and covariance.
 It checks the default Python grids against the 0.2 target and reports
 the result with both Python grid multipliers doubled.
 
-Each grid column gives the maximum Δχ² over the 30 points.
+Each grid column gives the maximum $`\Delta\chi^2`$ over the same 30
+points. Raised controls use the high-accuracy CAMB and CosmoLike
+settings; only the Python FAST-PT grid changes within each pair.
 
-| Test | Optical likelihood | Default | Doubled |
+| Optical likelihood | CAMB and CosmoLike controls | Default FAST-PT grid, max $`\Delta\chi^2`$ | Doubled FAST-PT grid, max $`\Delta\chi^2`$ |
 | --- | --- | ---: | ---: |
-| 17 | Cosmic shear | 1.1×10⁻⁴ | 7.4×10⁻⁵ |
-| 18 | 3×2pt | 1.1×10⁻⁴ | 7.7×10⁻⁵ |
-| 19 | 2×2pt | 3×10⁻⁶ | 3×10⁻⁶ |
+| Cosmic shear | MCMC | 1.084×10⁻⁴ | 7.336×10⁻⁵ |
+| 3×2pt | MCMC | 1.115×10⁻⁴ | 7.589×10⁻⁵ |
+| 2×2pt | MCMC | 3.539×10⁻⁶ | 2.786×10⁻⁶ |
+| Cosmic shear | Raised | 5.416×10⁻⁵ | 3.049×10⁻⁵ |
+| 3×2pt | Raised | 5.550×10⁻⁵ | 3.138×10⁻⁵ |
+| 2×2pt | Raised | 1.492×10⁻⁶ | 9.099×10⁻⁷ |
 
-All 30 tested points in each optical likelihood meet the comparison
-target with the default Python grids.
+All 30 points pass the 0.2 target for every likelihood and control
+setting. Grid refinement reduces the largest distance in each group;
+none of the six groups relies on that refinement to pass.
+
+<img src="figures/fastpt_grid_comparison.png" width="900" alt="CFASTPT versus Python FAST-PT prediction distances at 30 DES cluster TATT points for MCMC and raised controls">
+
+[All 180 point pairs, two grids each, and settings](figures/fastpt_grid_comparison.json)
 
 Use the activated Cocoa directory with the Python FAST-PT package
 installed and the thread settings in [Running the tests](#run_tests).
@@ -311,6 +321,13 @@ installed and the thread settings in [Running the tests](#run_tests).
 
 ```bash
 python -m pytest -s projects/des_cluster/tests/data_vector/test_fastpt.py
+```
+
+**Step 2:** Regenerate the two-grid, two-control figure from the
+30-point comparisons.
+
+```bash
+python projects/des_cluster/tests/data_vector/generate_fastpt_grid_record.py
 ```
 
 ### Native integration accuracy (`test_native_integration_accuracy.py`) <a name="native_integration_accuracy"></a>
