@@ -1,0 +1,29 @@
+# Non-Limber settings scan: des_cluster example4 (real space)
+# script: tests/data_vector/nonlimber_settings_scan.py
+# configuration: EXAMPLE_EVALUATE4.yaml, the N-random-models example as that check evaluates it
+# points: tests/frozen/nmodels_example4.npz (sha256 38ba1cc575566b3fdf76381800f1177715fe5091465ffa47198b0f0fe6794dcc), 50 points: 50 drawn, 0 held
+# CAMB: halofit_version mead2020, nnu 3.046, standard_neutrino_neff 3.046, AccuracyBoost 1.05, k_per_logint 10, kmax 10, N_eff applied 3.046
+# likelihood as run: accuracyboost 1.0, integration_accuracy 0, nonlimber_accuracyboost 1.0, adopt_limber_gg 0, adopt_limber_gs 1, nonlimber_lowrank_gg 0, lmax_nonlimber 150, nonlimber_tolerance_gs 0.01, nonlimber_tolerance_gg 0.002
+# threads: 2 OpenMP per process, 1 process(es)
+# reference: lmax_nonlimber 200, tolerances (gs, gg) = (0, 0), the exit off
+# delta chi2 = (d - d_ref)^T C^-1 (d - d_ref), C^-1 the masked inverse covariance; '> 0.2' counts the points above 0.2
+# time: one cosmolike data-vector computation after a table refresh, mean +- standard error over the 50 points
+
+| cap | tol gs | tol gg | tol in use gg/gs | held: max / median / > 0.2 | drawn: max / median / > 0.2 | all: max | time [ms] | passes | note |
+|---|---|---|---|---|---|---|---|---|---|
+| 150 | 0.01 | 0.002 | 0.002/0.01 | no held points | 0.109 / 0.0105 / 0 of 50 | 0.109 | 105.6 +- 0.8 | yes | ties in time |
+| 150 | 0.005 | 0.002 | 0.002/0.005 | no held points | 0.109 / 0.0105 / 0 of 50 | 0.109 | 104.7 +- 0.8 | yes | fastest passing |
+| 150 | 0.002 | 0.002 | 0.002/0.002 | no held points | 0.109 / 0.0105 / 0 of 50 | 0.109 | 105.5 +- 0.7 | yes | ties in time, POSTPROCESS CANDIDATE |
+| 150 | 0.001 | 0.001 | 0.001/0.001 | no held points | 0.0763 / 0.00835 / 0 of 50 | 0.0763 | 106.8 +- 0.5 | yes |  |
+| 150 | 0 | 0 | 0/0 | no held points | 0.0558 / 0.00316 / 0 of 50 | 0.0558 | 110.5 +- 1.3 | yes |  |
+| 200 | 0.01 | 0.002 | 0.002/0.01 | no held points | 0.109 / 0.00576 / 0 of 50 | 0.109 | 111.0 +- 0.7 | yes |  |
+| 200 | 0.005 | 0.002 | 0.002/0.005 | no held points | 0.109 / 0.00576 / 0 of 50 | 0.109 | 111.1 +- 0.9 | yes |  |
+| 200 | 0.002 | 0.002 | 0.002/0.002 | no held points | 0.109 / 0.00576 / 0 of 50 | 0.109 | 110.6 +- 0.9 | yes |  |
+| 200 | 0.001 | 0.001 | 0.001/0.001 | no held points | 0.0752 / 0.00327 / 0 of 50 | 0.0752 | 112.6 +- 0.6 | yes |  |
+| 200 | 0 | 0 | 0/0 | no held points | 0 / 0 / 0 of 50 | 0 | 119.4 +- 0.7 | yes | reference |
+
+# broad-prior rule: the fastest setting whose largest delta chi2 over all 50 points is <= 0.2; settings within 2 standard errors of its time (paired over the points) tie; the stricter cap and tolerances win the tie
+# postprocessing candidate: lmax_nonlimber 150, nonlimber_tolerance_gs 0.002, nonlimber_tolerance_gg 0.002
+# shipped (likelihood/combo_3x2pt.yaml): lmax_nonlimber 150, nonlimber_tolerance_gs 0.01, nonlimber_tolerance_gg 0.002
+# MCMC decision: separate 25-point focused accuracy check required
+# nonlimber_tolerance_gs is not compared: gamma_t is Limber (adopt_limber_gs 1), so it does not reach the data vector

@@ -20,8 +20,10 @@ integration level: a higher level selects more integration nodes (the
 points where an integrand is evaluated). On top of it each probe has a
 multiplier, integration_accuracy_xy, that scales the radial nodes of
 that probe's angular spectrum alone; integration_accuracy_n does the
-same for the cluster counts. Both examples run level 1 with every
-multiplier at 1. test_native_* doubles one multiplier at a time and
+same for the cluster counts. The 4×2pt+N example runs level 1 with
+local multipliers of 1; the 6×2pt+N example runs level 2 with cosmic
+shear ×4 and galaxy–shear ×2, with its other local multipliers at 1.
+test_native_* doubles one multiplier at a time and
 requires that only that probe's block of the data vector changes. It
 then reports E against level 3 with twice the count nodes, and requires
 that restoring the ordinary settings restores the ordinary vector bit
@@ -265,7 +267,7 @@ def _check_native(example):
     like_name, = info["likelihood"]
     with chdir(root), get_model(info) as model:
         like = model.likelihood[like_name]
-        assert 0 == like.use_emulator and 1 == like.integration_accuracy
+        assert 0 == like.use_emulator and (1 if example == 1 else 2) == like.integration_accuracy
         native = _native_settings(like)
         (
             mask,
@@ -366,7 +368,9 @@ def _check_camb(example):
                 "k_per_logint": 25,
                 "AccuracyBoost": 1.5,
                 "kmax": 20.,
-                "Accuracy.neutrino_q_boost": 1.25,
+                # 1.5 × 1.5 > 2 makes CAMB use five momentum nodes;
+                # 1.5 × 1.25 would leave the joint trial at four.
+                "Accuracy.neutrino_q_boost": 1.5,
             },
             20.,
         ),
@@ -386,7 +390,7 @@ def _check_camb(example):
             requested.update(overrides)
             with get_model(info) as model:
                 like = model.likelihood[like_name]
-                assert 0 == like.use_emulator and 1 == like.integration_accuracy
+                assert 0 == like.use_emulator and (1 if example == 1 else 2) == like.integration_accuracy
                 (
                     mask,
                     data,

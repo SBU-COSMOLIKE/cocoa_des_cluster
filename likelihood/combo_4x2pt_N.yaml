@@ -9,8 +9,8 @@ data_file: des_cluster_y6_4x2ptN.dataset
 # CAMB (kmax_boltzmann x accuracyboost), and above 1 tightens the non-Limber
 # early-exit tolerances. Larger = more accurate, slower. integration_accuracy sets the
 # quadrature nodes
-# Keep it at 3 or below: above 3 the integration tables broke down in desy1xplanck,
-# where this code comes from (not re-measured here)
+# Boosts above 3 are supported after the shared FFTLog zero-padding fix.
+# Use the project convergence checks to choose a higher value.
 accuracyboost: 1.0
 # the options below are used only when use_emulator: 0 or 2
 # internal_accuracyboost: multiplies the FFTLog k grid of CFAST-PT, the C code for the

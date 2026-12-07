@@ -33,8 +33,9 @@ Terms used in this file:
                alignment, and tidal alignment and tidal torquing (NLA
                plus second-order tidal terms).
 
-There is NO pass/fail: how much numerical error an analysis tolerates
-is a judgment call. The first two checks cover the two cluster
+The A1–A6 comparisons report their numerical error without an accuracy
+pass/fail decision; the saved-vector check still fails if a result is
+missing or invalid. The first two checks cover the two cluster
 combinations of arXiv 2503.13631, with the NLA intrinsic-alignment
 model (the only one the cluster lensing code carries); the other four
 cover the galaxy-only likelihoods on the DES-Y3 placeholder data set
@@ -63,9 +64,9 @@ the default-settings model at the frozen point. The galaxy-only checks
 use the NLA or TATT vector generated at freeze time
 (cocoa_test_utils.SYNTHETIC_VECTORS). The cluster checks use the
 frozen copy of the synthetic data vector that
-scripts/make_synthetic_data.py wrote as the default-settings model;
-those data predate the evolving cb variance of the halo model (project
-README), so the frozen cluster references are small but not zero. At
+scripts/make_synthetic_data.py wrote as an earlier default-settings model;
+the frozen cluster reference scores are near zero at the current CAMB
+settings. At
 the minimum (t = d), a small theory change dt moves the chi2 by the
 quadratic term dt^T C^-1 dt alone. Away from it, the linear term
 -2 (d - t)^T C^-1 dt adds up to 2 sqrt(chi2 x dt^T C^-1 dt) of either
@@ -97,12 +98,15 @@ start_cocoa.sh sourced):
 """
 
 import os
+import sys
+
+if sys.argv[1:2] == ["diagnose"]:
+    os.environ["COBAYA_NOMPI"] = "1"
 
 # OpenMP reads OMP_NUM_THREADS when the compiled libraries load, so
 # this must run before any cobaya/cosmolike import in the process.
 os.environ["OMP_NUM_THREADS"] = os.environ.get("COCOA_TEST_OMP_THREADS", "4")
 
-import sys
 import unittest
 
 # The tests folder is not a package; put it on the import path so the
@@ -170,4 +174,9 @@ TestAccuracyAdvisory = u.accuracy_suite(
 # script; pytest imports the module instead, so this block stays
 # idle under pytest
 if "__main__" == __name__:
-    unittest.main(verbosity=2)
+    if sys.argv[1:2] == ["diagnose"]:
+        from shared_test_units.accuracy_diagnostic import main
+
+        main(u=u, argv=sys.argv[2:], extended=True)
+    else:
+        unittest.main(verbosity=2)

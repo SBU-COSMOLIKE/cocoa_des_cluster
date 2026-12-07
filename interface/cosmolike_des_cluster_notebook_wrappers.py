@@ -1344,8 +1344,8 @@ def get_fisher_datavector(
     Side effects:
       Replaces cosmology and nuisance state. Disables the galaxy non-Limber
       early exits during the read and restores their configured bases even
-      on error. The separate cluster projection tolerance has no Python
-      control, so it remains active and requires a separate convergence test.
+      on error. The cluster projections follow the gg tolerance, so the
+      same derivative setting disables their early exits.
 
     Raises:
       ValueError before state changes for a nonfinite, nonpositive or

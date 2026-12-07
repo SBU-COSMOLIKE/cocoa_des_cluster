@@ -53,15 +53,10 @@ import cocoa_test_utils as u
 #                of another size, and this suite uses two (2812 and 900
 #                entries).
 #
-# The frozen data vector is the synthetic one written by
-# scripts/make_synthetic_data.py: the model at the fiducial point of
-# Table I of arXiv 2503.13631, which is also the frozen point. The vector
-# is not regenerated with every change of the halo model, and the current
-# model differs from it by chi2 = 0.1507 at that point, the stored
-# reference (the project README, section Cluster options, gives
-# |Delta chi2| < 0.152 for both cluster combinations). The chi2 thus sits
-# close to its minimum at zero, where a small numerical change of the
-# model moves it much less than at a point far from the data. The two
+# The frozen synthetic data vector was regenerated at the frozen fiducial
+# point with the current halo model. Its stored reference chi2 is zero
+# for both cluster combinations. A small numerical change at this point
+# moves chi2 quadratically. The two
 # tests:
 #
 #   1. chi2 at the frozen fiducial point, within CHI2_TOLERANCE (0.2) of

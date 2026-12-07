@@ -1,0 +1,9 @@
+{
+  "bank_sha256": "ad117d5eb4ba8ac4f4c4f4c2bb61ffe3a6cd0f8685492fdf7cdaea21f0d7294f",
+  "excluded_seed": 148,
+  "family": "cluster_6x2pt_N",
+  "reference_setting": [10, 3, 3, 3, 3, 3, 3, 3],
+  "finer_setting": [10, 4, 4, 4, 4, 4, 4, 4],
+  "reference_delta_chi2": 89.15111904788529,
+  "reason": "The two reference grids disagree at this prior-supported extreme point, so the nominal reference cannot decide candidate accuracy there. The point remains in the measured scan and is excluded only from the postprocessing recommendation. A 26th measured row retains 25 eligible stress points. This exception applies only to the bank with the SHA-256 above."
+}

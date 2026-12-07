@@ -1,0 +1,36 @@
+DES Cluster optical 3x2pt NLA non-Limber measurements
+2026-12-06 EST; four OpenMP threads, one BLAS thread
+Frozen reference: CAMB mead2020, AccuracyBoost 1.05, k_per_logint 10, kmax 10
+Commands (from an activated Cocoa/):
+  python -m pytest -s -q projects/des_cluster/tests/data_vector/test_nonlimber.py::TestNonLimberLowrankGG
+  python -m pytest -s -q projects/des_cluster/tests/data_vector/test_nonlimber.py::TestNonLimberTolerance
+Results: 1 passed and 10 passed, respectively.
+
+FKEM versus low-rank SVD rank 5 at the frozen fiducial and cap 150:
+  delta^T C^-1 delta = 0.000104455993263 (pinned 0.000104455993)
+  FKEM -> SVD -> FKEM returned bit for bit to the initial vector.
+
+Turning off the core early-exit tolerances (gg 0.002, gs 0.01):
+  delta^T C^-1 delta = 1.3939e-04; max |delta|/sigma = 2.2268e-03
+  blocks: gamma_t 0, w(theta) 1.394e-04; test bound 5e-4
+
+Stencil noise sigma (h = 0.025; columns w0, wa, DES_B1_5):
+  FKEM cap 150, default tolerances: 2.967e-03  9.428e-04  9.871e-13
+  FKEM cap 150, exit off:          9.548e-04  1.791e-04  9.870e-13
+  FKEM cap 200, exit off:          9.558e-04  1.797e-04  9.621e-13
+  SVD  cap 150, exit off:          9.548e-04  1.784e-04  1.024e-12
+  SVD  cap 200, exit off:          9.642e-04  1.790e-04  1.017e-12
+  tolerance-0 bound: 0.002; FKEM hand-off margin 0.1; SVD/FKEM margin 1.4
+
+|C_FKEM/C_Limber - 1| at ell=149, per lens bin:
+  3.24e-05  8.89e-04  7.45e-04  1.20e-04  1.55e-03
+|C_FKEM/C_Limber - 1| at ell=199, per lens bin:
+  8.00e-05  2.65e-04  3.78e-05  8.71e-04  1.99e-04
+Fiducial cap 200 versus 150, exit off: delta^T C^-1 delta = 3.0959e-04
+
+Tolerances in use (gg, gs) versus accuracyboost:
+  boost 1: (0.002, 0.01) -> (0.002, 0.01); exit off -> (0, 0)
+  boost 2: (0.002, 0.01) -> (0.000666667, 0.00333333); exit off -> (0, 0)
+  boost 3: (0.002, 0.01) -> (0.0004, 0.002); exit off -> (0, 0)
+  distance to exit-off at boost 1: 1.3939e-04
+  at boost 2: scaled tolerances 1.4375e-04, unscaled 1.5880e-04

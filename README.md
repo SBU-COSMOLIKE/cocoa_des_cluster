@@ -53,7 +53,7 @@ Both likelihoods read one joint data vector of 2812 entries and one covariance; 
 | `cs` | cluster lensing, $\Sigma = Y \gamma_t$ | [(cluster z bin, source bin) pair][richness bin][$\theta$] | 960 | 488 | 488 |
 | total | | | 2812 | 889 | 1429 |
 
-The binning is the one of the paper: three cluster redshift bins with $z_\lambda$ edges [0.2, 0.4, 0.55, 0.65], four richness bins with $\lambda$ edges [20, 30, 45, 60, 500], six MagLim lens bins, four source bins, and 20 logarithmic angular bins between 2.5 and 250 arcmin.
+The examples use three cluster redshift bins with $z_\lambda$ edges [0.2, 0.4, 0.55, 0.65], four richness bins with $\lambda$ edges [20, 30, 45, 60, 500], six MagLim lens bins, four source bins, and 20 logarithmic angular bins between 2.5 and 250 arcmin. The paper's second richness edge is 40 rather than 45; these synthetic files use 45.
 
 > [!Warning]
 > **All data in this project are synthetic.** No public DES cluster data vectors or covariances exist (neither for Y1 nor for Y3), so the project ships a DES Y6-like stand-in: the data vector is the model itself, computed at the fiducial point of Table I of arXiv:2503.13631, and the covariance is an analytic Gaussian covariance. Nothing here is a DES measurement, and no chain run on these files is a DES result. The section [Synthetic data](#des_cluster_data) describes the files and how to regenerate them.
@@ -197,7 +197,7 @@ The examples numbered `1` run 4x2pt + N, and the examples numbered `2` run 6x2pt
           mpirun -n 4 --oversubscribe \
             cobaya-run ./projects/des_cluster/mcmc/EXAMPLE_MCMC1.yaml -f
 
-  `EXAMPLE_MCMC1.yaml` and `EXAMPLE_MCMC2.yaml` sample $\Lambda$CDM, as in the paper, with the neutrino mass free (`w` and `w0pwa` are fixed at -1; to sample $w_0$-$w_a$, give them a prior as in `EXAMPLE_EVALUATE5.yaml`). No proposal covariance is shipped for the cluster combinations, so the first run learns it.
+  `EXAMPLE_MCMC1.yaml` and `EXAMPLE_MCMC2.yaml` sample $\Lambda$CDM with `mnu: 0.06` eV fixed. Their `w` and `w0pwa` are fixed at -1; to sample $w_0$-$w_a$, give them priors as in `EXAMPLE_EVALUATE5.yaml`. The synthetic cluster data were generated at `mnu: 0.077` eV, so these chains do not have a zero-residual input point. No proposal covariance is shipped for the cluster combinations, so the first run learns it.
 
 The outputs are written to `projects/des_cluster/chains/`.
 
@@ -228,7 +228,7 @@ model. Check their training range before widening cosmological priors.
 > Sampling examples demonstrate the workflow; they do not yield DES measurements.
 
 > [!NOTE]
-> **The emulators are fixed at a neutrino mass of 0.06 eV.** The EMUL2 examples set `mnu` to 0.06 eV and do not sample it, while the synthetic data vector was generated with CAMB at $\Omega_\nu h^2 = 0.00083$ (`mnu` = 0.077 eV). The $\chi^2$ of `EXAMPLE_EMUL2_EVALUATE1.yaml` and `EXAMPLE_EMUL2_EVALUATE2.yaml` at the fiducial point is therefore not zero. At equal neutrino mass, the emulated inputs differ from CAMB by $\Delta\chi^2 = 1.6$ on 6x2pt + N (the cluster counts differ by 1.5% in the median).
+> **The emulators are fixed at a neutrino mass of 0.06 eV.** The EMUL2 examples set `mnu` to 0.06 eV and do not sample it, while the synthetic data vector was generated with CAMB at $\Omega_\nu h^2 = 0.00083$ (`mnu` = 0.077 eV). The $\chi^2$ of `EXAMPLE_EMUL2_EVALUATE1.yaml` and `EXAMPLE_EMUL2_EVALUATE2.yaml` at the fiducial point is therefore not zero. The numerical emulator-versus-CAMB comparison is recorded in the [hybrid-emulator accuracy test](tests/data_vector/README.md#hybrid-emulator-accuracy-test).
 
 This project does not distribute a full data-vector emulator: cluster
 likelihoods reject `use_emulator: 1`. These examples use `use_emulator: 2`.
@@ -836,16 +836,18 @@ The shipped synthetic data and covariance were computed with this cb-variance ca
 The EMUL2 path requests linear `delta_nonu` power from the theory block,
 with `cold_power: eisenstein_hu` and `cold_neutrino_species: 1`. The theory
 rescales total power by the squared ratio of the cold and total transfer
-functions of the Eisenstein–Hu fit at the same neutrino mass. The examples
-fix mnu=0.06 eV and flat LCDM, where this conversion was tested. The
-likelihood applies no rescaling of its own. The [emulator accuracy test](tests/data_vector/README.md#hybrid-emulator-accuracy-test)
-measures the resulting total prediction error against CAMB; it includes the
-neural-network error as well as the cold-field approximation.
+functions of the Eisenstein–Hu fit at the same neutrino mass. All examples
+fix `mnu=0.06` eV; examples 1–2 fix ΛCDM, while examples 3–5 sample CPL
+dark energy. The likelihood applies no rescaling of its
+own. The [emulator accuracy test](tests/data_vector/README.md#hybrid-emulator-accuracy-test)
+measures the resulting total prediction error against CAMB across the
+sampled CPL points; it includes the neural-network error as well as the
+cold-field approximation.
 
 Three more keys matter for the cluster combinations:
 
-- `integration_accuracy: 1`. The cluster combinations run with 1, while the value 0 is not accurate enough for the Y6-like inputs: the tails of the MagLim lens redshift distributions reach z = 2.99. The accuracy sweep `tests/validation/knob_sweep.py` measured $\Delta\chi^2 = 1.65$ against high-accuracy settings at 0 (galaxy-galaxy lensing 0.92, galaxy clustering 0.47) and $\Delta\chi^2 = 0.048$ at 1, for about 30% more cosmolike time. The cluster blocks contribute $\Delta\chi^2 = 6\times10^{-3}$ either way.
-- `accuracyboost`. Keep it at 3 or below, as the warning in the likelihood files says: the accuracy sweep reaches boost 2, and larger values have not been measured on the cluster combinations.
+- `integration_accuracy`: 1 for 4×2pt+N and 2 for 6×2pt+N. An earlier 4×2pt+N fiducial sweep in `tests/validation/knob_sweep.py` found that level 0 was too coarse for the Y6-like inputs: the MagLim lens redshift tails reach $z=2.99$. It measured $\Delta\chi^2=1.65$ against its high-accuracy setting at level 0 (galaxy–shear 0.92, galaxy clustering 0.47), and $\Delta\chi^2=0.048$ at level 1, for about 30% more CosmoLike time. The cluster blocks contributed $\Delta\chi^2=6\times10^{-3}$ either way. The 25-point focused check of 6×2pt+N found two failures at level 1; at level 2 all 25 passed against both references, with maximum $\Delta\chi^2=0.0936$. [Native integration results](tests/data_vector/README.md#native_integration_accuracy) give the pointwise check and postprocessing study.
+- `accuracyboost`. The MCMC examples use 1. The earlier fiducial sweep reached 2; the data-vector accuracy check raises it to 3, and the FoM convergence ladder tests 4 as a numerical reference. These higher settings do not change the MCMC examples.
 - `IA_model: 0`. The intrinsic-alignment model is NLA: the cluster lensing code has no TATT.
 
 Galaxy clustering is non-Limber below $\ell = 150$ (`adopt_limber_gg: 0`), and galaxy-galaxy lensing is Limber (`adopt_limber_gs: 1`). The likelihoods refuse baryon PCAs with clusters.
@@ -896,7 +898,7 @@ The fiducial cosmology of the synthetic data is `As_1e9` = 2.19, `ns` = 0.96859,
 
 # Synthetic data <a name="des_cluster_data"></a>
 
-The synthetic data set is Y6-like in the following sense: the lens and source redshift distributions are the n(z) files of the DES Y6 code comparison kept in the repository of the original CosmoLike cluster code (`lighthouse`), the binning and the scale cuts are those of arXiv:2503.13631, the parameters are those of its Table I, and the survey area is 4143 deg$^2$ (the DES Y3 cluster footprint of arXiv:2503.13632). The data vector is the model of this code at that point, without noise. The covariance is Gaussian: for the two-point blocks, the full-sky, bin-averaged Gaussian term with shape and shot noise (with the Y transform applied to the cluster-lensing rows); for the counts, Poisson plus sample variance. Its spectra are those of the likelihood: below $\ell = 150$ the clustering spectra of $w_{gg}$, $w_{cc}$ and $w_{cg}$ are non-Limber with redshift-space distortions (computed by the Python reference with spherical Bessel functions, not by FFTLog), and every other spectrum is Limber. The cross-covariance between the counts and the two-point blocks is zero, and the covariance has no super-sample and no trispectrum term. The signal-to-noise of the data vector is 110 for 4x2pt + N and 157 for 6x2pt + N. The files use the cb variance of the halo model and the non-Limber $w_{cc}$ and $w_{cg}$.
+The synthetic data set is Y6-like in the following sense: the lens and source redshift distributions are the n(z) files of the DES Y6 code comparison kept in the repository of the original CosmoLike cluster code (`lighthouse`), the scale cuts follow arXiv:2503.13631, and the survey area is 4143 deg$^2$ (the DES Y3 cluster footprint of arXiv:2503.13632). The richness edge, fixed neutrino mass, NLA-only cluster lensing, and some cosmological priors differ from the paper's Table I, as specified in the examples. The data vector is the model of this code at that point, without noise. The covariance is Gaussian: for the two-point blocks, the full-sky, bin-averaged Gaussian term with shape and shot noise (with the Y transform applied to the cluster-lensing rows); for the counts, Poisson plus sample variance within each cluster redshift bin. Its spectra are those of the likelihood: below $\ell = 150$ the clustering spectra of $w_{gg}$, $w_{cc}$ and $w_{cg}$ are non-Limber with redshift-space distortions (computed by the Python reference with spherical Bessel functions, not by FFTLog), and every other spectrum is Limber. The cross-covariance between the counts and the two-point blocks is zero, and the covariance has no super-sample and no trispectrum term. The signal-to-noise of the data vector is 110 for 4x2pt + N and 157 for 6x2pt + N. The files use the cb variance of the halo model and the non-Limber $w_{cc}$ and $w_{cg}$.
 
 ## Files <a name="des_cluster_data_files"></a>
 
@@ -915,7 +917,7 @@ The files of `data/` that the cluster likelihoods read:
 
 Two dataset keys are optional:
 
-- `cluster_area_file`: a table of the survey area of the cluster sample (columns z and deg$^2$). A volume-limited cluster sample loses the parts of the footprint that are too shallow to detect clusters at redshift z, so its area falls at high z; with the key, the counts integrate that area. Without it, the counts use `survey_area_deg2` at every redshift, the setting of the synthetic data and of forecasts. In the Cardinal simulation of the DES Y6 analysis the area falls to 69% at z = 0.65 and 8% at z = 0.75, and the constant area overestimates the counts of the 0.55-0.65 bin by 15%.
+- `cluster_area_file`: a table of the survey area of the cluster sample (columns z and deg$^2$). A volume-limited cluster sample loses the parts of the footprint that are too shallow to detect clusters at redshift z, so its area falls at high z; with the key, the counts integrate that area. Without it, the counts use `survey_area_deg2` at every redshift, the setting of the synthetic data and of forecasts. The DES Y6 project's saved redMaPPer area table falls to about 69% of its low-redshift value at z = 0.65 and 8% at z = 0.75. This project does not apply that table to its synthetic data.
 - `cluster_zmid_convention`: what the z column of `nz_cluster_file` means (default 1, sample points; 0, left cell edges), with the encoding of the galaxy `photoz_zmid_convention`.
 
 The remaining files (`des_y3_real.dataset`, `des_y3_unblinded_final.txt`, `des_y3_cov_unblinded_final.txt`, `des_y3_lens.nz`, `des_y3_source.nz`, `3x2pt_baseline.mask`, `ones.mask`, `pca.txt`, `baryons_logPkR.h5`) are a copy of the DES Y3 3x2pt data set of the project des_y3. The galaxy-only likelihoods of this project (`cosmic_shear`, `combo_3x2pt`, `combo_2x2pt`) point at it, as do their examples `EXAMPLE_EVALUATE3.yaml` (cosmic shear) and `EXAMPLE_EVALUATE4.yaml` (3x2pt) and their unit tests; the cluster likelihoods do not use it.
@@ -965,12 +967,11 @@ The port is complete for the model described above: the two likelihoods run, the
   supplied likelihood covariance or include every discrete-halo term.
 - **Non-Limber $w_{cc}$ and $w_{cg}$ differ from the original CosmoLike code in one approximation.** That code computes the non-Limber spectrum of the first richness pair of each cluster redshift bin and rescales it by a ratio of cluster biases at the bin midpoint for the other pairs; this code computes every pair from its own radial kernels. Against it, in the Cardinal setup of arXiv:2503.13631, the pair both codes compute exactly agrees to 0.2-1.0%, and the rescaled pairs differ by up to 7% for the richest pair of the highest redshift bin.
 - **Cluster lensing has NLA intrinsic alignment only.** There is no TATT in the cluster lensing code, and the examples run NLA in every block.
-- **Neutrinos in the halo mass function.** The cluster combinations use the cold dark matter + baryon prescription described in [Cluster options](#des_cluster_options) with one massive neutrino state in CAMB, while DES ran three degenerate ones; the two differ by up to 2.6% in the counts at the same $\Omega_\nu h^2$. One state is the convention of the Cosmolike projects. On the emulator path, whose matter power spectrum emulator has no neutrino input, the likelihood approximates the cb spectrum as $P_{lin}/(1 - f_\nu)^2$.
-- **Emulated Boltzmann inputs.** The emulators of the EMUL2 examples are fixed at a neutrino mass of 0.06 eV. At equal neutrino mass they differ from CAMB by $\Delta\chi^2 = 1.6$ on 6x2pt + N (the cluster counts differ by 1.5% in the median).
+- **Neutrinos in the halo mass function.** The cluster combinations use the cold dark matter + baryon prescription described in [Cluster options](#des_cluster_options) with one massive neutrino state in CAMB, while DES ran three degenerate ones; the two differ by up to 2.6% in the counts at the same $\Omega_\nu h^2$. One state is the convention of the CosmoLike projects. The emulator route obtains cold-matter power through the provider's Eisenstein–Hu cold/total conversion.
+- **Emulated Boltzmann inputs.** The EMUL2 examples fix the neutrino mass at 0.06 eV. Their cluster accuracy against CAMB is measured by the [saved broad and focused comparison](tests/data_vector/README.md#hybrid-emulator-accuracy-test); the comparison is advisory until the cluster counts meet the stated prediction-distance target.
 - **The Y1 switches are not validated end to end.** The options that reproduce the DES Y1 choices (`cluster_selection_model: 1`, `cluster_ytransform: 0`, and the magnification and intrinsic-alignment switches) exist, but only the defaults have been validated.
 - **No parameter-recovery chain.** No MCMC recovers the input parameters from the synthetic data, and no independent review checks the model against the paper.
 - **Thread scaling.** Going from 4 to 8 threads gains only a factor of 1.4 on 6x2pt + N; the cause has not been measured. Two optimizations of the cluster tables are left (the one-halo table, and the $w_{cc}$ and $w_{cg}$ spectra tables).
-- **Angular binning in the compiled interface.** cosmolike caches the bin-averaged Legendre kernels by the number of angular bins and the table key, not by the angular range, so a call to `init_binning` with a new range and the same number of bins returns the values of the old range. The notebook wrappers avoid this by drawing a new table key on every call.
 - **No response functions for the cluster blocks.** The data-vector plotting functions of `cosmolike_notebook_utils` have a cluster version (`plot_datavectors_cluster.py`); the response helpers (`plot_response.py`) do not.
 
 # Computing covariances <a name="computing_covariances"></a>

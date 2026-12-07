@@ -1,0 +1,15 @@
+DES cluster live projection accuracy, 2026-12-07
+Command from Cocoa/: python -m pytest -s -v projects/des_cluster/tests/data_vector -k 'not TestNativeIntegrationAccuracy and not TestFocusedNativeAccuracy and not e5'
+Environment: cocoa, COCOA_TEST_OMP_THREADS=4, OMP_NUM_THREADS=4,
+OPENBLAS_NUM_THREADS=1, COBAYA_NOMPI=1.
+Result: 89 passed, 3 deselected in 1392.33 s. E is the masked
+covariance-weighted squared distance between two predictions at the same
+physical point. EX1 uses global integration level 1; EX2 uses level 2.
+
+Example  Point        Native orders E  Native+CAMB E
+EX1      fiducial      1.88547e-05      0.000616654
+EX1      lower H0      1.56941e-05      5.34106e-05
+EX1      higher H0     3.12456e-05      0.00023104
+EX2      fiducial      0.000236493      0.000912409
+EX2      lower H0      0.000179151      0.000299553
+EX2      higher H0     0.000556568      0.000945606

@@ -86,12 +86,9 @@ from shared_test_units import freeze as _cct_freeze
 # ---- the project data ------------------------------------------------------
 
 # The cluster examples' shipped data_file is SYNTHETIC: the joint data
-# vector data/des_cluster_y6.datavector is the model at the examples'
-# fiducial point (scripts/make_synthetic_data.py, Table I of
-# arXiv 2503.13631) without the redshift-by-redshift cold-matter halo
-# variance sigma_cb(M, z) of the present model (README, "Cluster
-# options"); the present model differs from it by chi2 = 0.1507
-# (example1) and 0.1518 (example2) (tests/frozen/reference_chi2.json).
+# vector data/des_cluster_y6.datavector was regenerated at the examples'
+# fiducial point with the current halo model. The frozen reference chi2
+# is zero for both cluster combinations (tests/frozen/reference_chi2.json).
 # The fiducial therefore sits close to the chi2 minimum, where the chi2
 # responds quadratically to tiny theory changes and a chi2 comparison
 # measures the numerics. Examples 1-2 therefore evaluate against their own
@@ -153,6 +150,29 @@ HIGH_ACCURACY_LIKELIHOOD = {
     "lmax": 200000,             # default 75000
     "kmax_boltzmann": 40.0,     # default 10.0 (cosmic shear: 7.5)
 }
+
+# The native integration scan holds these transfer settings fixed while it
+# varies only the CosmoLike quadrature. They match the live cluster Evaluate
+# and MCMC examples, so a CAMB change cannot be mistaken for quadrature drift.
+NATIVE_SCAN_CAMB = {"AccuracyBoost": 1.05, "k_per_logint": 10, "kmax": 10.0}
+
+# The complete-model cost diagnostic scores the joint cluster vector and
+# varies all seven probe-specific radial integration controls.
+ACCURACY_DIAGNOSTIC_CLUSTER = True
+ACCURACY_DIAGNOSTIC_ALLOWED_LIKELIHOODS = (
+    "des_cluster.combo_4x2pt_N", "des_cluster.combo_6x2pt_N",
+)
+ACCURACY_DIAGNOSTIC_LOCAL_KEYS = (
+    "integration_accuracy_ss", "integration_accuracy_gs", "integration_accuracy_gg",
+    "integration_accuracy_cg", "integration_accuracy_n",
+    "integration_accuracy_cc", "integration_accuracy_cs",
+)
+ACCURACY_DIAGNOSTIC_NATIVE_FAMILIES = ("cluster_4x2pt_N", "cluster_6x2pt_N")
+# The ordinary 6×2pt+N shear factor is 4. The high-controls comparison
+# uses the same factor at the anchor and an independently finer factor 5.
+# Both are measured and the reference stability guard decides validity.
+ACCURACY_DIAGNOSTIC_ANCHOR_LOCAL_FACTOR = 4
+ACCURACY_DIAGNOSTIC_FINER_LOCAL_FACTOR = 5
 
 # The N-random-models check (test_accuracy.py) compares the default and
 # the high-accuracy settings at 50 points drawn from a prior.

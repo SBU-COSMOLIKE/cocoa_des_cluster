@@ -9,8 +9,8 @@ data_file: des_cluster_y6_6x2ptN.dataset
 # CAMB (kmax_boltzmann x accuracyboost), and above 1 tightens the non-Limber
 # early-exit tolerances. Larger = more accurate, slower. integration_accuracy sets the
 # quadrature nodes
-# Keep it at 3 or below: above 3 the integration tables broke down in desy1xplanck,
-# where this code comes from (not re-measured here)
+# Boosts above 3 are supported after the shared FFTLog zero-padding fix.
+# Use the project convergence checks to choose a higher value.
 accuracyboost: 1.0
 # the options below are used only when use_emulator: 0 or 2
 # internal_accuracyboost: multiplies the FFTLog k grid of CFAST-PT, the C code for the
@@ -56,21 +56,24 @@ lmax_nonlimber: 150
 # This integer is a level; each probe has its own ladder of node counts (cosmic shear:
 # 0 -> 96, 1 -> 128, 2 -> 256, 3 -> 512, ...; galaxy-galaxy lensing: 0 -> 64, then the
 # same). More nodes = more accurate, slower; accuracyboost does not change them
-# 1 for the Y6 inputs: against high accuracy the knob sweep
-# (tests/validation/knob_sweep.py) gives delta chi2 1.65 at 0 (galaxy gamma_t 0.92,
-# w_gg 0.47: the MagLim lens n(z) tails reach z = 2.99) and 0.048 at 1 (cluster blocks
-# 6e-3 either way), for ~30% more CosmoLike time
-integration_accuracy: 1
+# 2 for the joint 6x2pt+N CPL MCMC setting: the converged-reference
+# 25-point focused check found two level-1 distances above 0.2 (largest
+# 0.2599). At level 2 every row passed (largest 0.0936). Increasing the
+# individual ss, gs, gg and cluster multipliers at level 1 did not resolve
+# those two rows. The older fiducial knob sweep alone missed this need.
+integration_accuracy: 2
 
 # per-probe integration multipliers (used on every route)
 # Each probe's node count, rounded up:
 #   nodes = base(integration_accuracy) x integration_accuracy_<probe>
 # Example: integration_accuracy_gs: 2.0 at level 0 gives galaxy-galaxy lensing 128
 # nodes, other probes unchanged. 1.0 = the ladder count
-# integration_accuracy_ss: the multiplier for cosmic shear
-integration_accuracy_ss: 1.0
-# integration_accuracy_gs: the same multiplier for galaxy-galaxy lensing
-integration_accuracy_gs: 1.0
+# integration_accuracy_ss: the multiplier for cosmic shear. Four together
+# with global level 2 passes all 25 joint CPL Fisher-region points.
+integration_accuracy_ss: 4.0
+# integration_accuracy_gs: the same multiplier for galaxy-galaxy lensing.
+# Two is the setting of the measured focused comparison at global level 2.
+integration_accuracy_gs: 2.0
 # integration_accuracy_gg: the same multiplier for galaxy clustering
 integration_accuracy_gg: 1.0
 # integration_accuracy_cg: the same multiplier for cluster x galaxy clustering

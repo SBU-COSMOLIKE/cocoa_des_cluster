@@ -1,10 +1,10 @@
 {
   "_comment": "SHA-256 of every file under tests/frozen/; verified by every test before evaluating anything.",
   "files": {
-    "frozen/EXAMPLE_EVALUATE1.yaml": "95167a122269c4cae0cbb5d3302555b62f1649e738be57fe9fd04e4b574cc6c3",
-    "frozen/EXAMPLE_EVALUATE2.yaml": "b8a6569f728cd1144f0d807a4a56e966812938a5e71ab6ffc936c7d08b710955",
-    "frozen/EXAMPLE_EVALUATE3.yaml": "bd0556fdf9e34b8089d8c987d636f2ce826d6116c2608434e220ae4ce734e42a",
-    "frozen/EXAMPLE_EVALUATE4.yaml": "05381c4d8d13a98f4aaca3a2a1f11c70e58446c4e9803bbc0e5bb731cc7a1467",
+    "frozen/EXAMPLE_EVALUATE1.yaml": "91708a839668fdd4ec7a8b2e41721f9d3e65e5baa12fda03af849517e84ccf03",
+    "frozen/EXAMPLE_EVALUATE2.yaml": "92fd8e25be88eeea1a5ba6fef62d97b1c3c03207481dee2e280a707764eb8f67",
+    "frozen/EXAMPLE_EVALUATE3.yaml": "076fef504bda80c1c5a1feba142509fd38bdb96e7f87ef7b991a3d8c7fd6cb97",
+    "frozen/EXAMPLE_EVALUATE4.yaml": "15e04d9fef0f241903a2363f00e405e5575f9408490833796b52105a8eccec93",
     "frozen/data/3x2pt_baseline.mask": "a50d8afdc25810391cb737990683bf933c7391650720e195af17b68039a3806d",
     "frozen/data/des_cluster_y6.dataset": "e0678b01b46947dd3a1882cc0507e131f88ffead9a60ba2471d3b4d78a8ceb61",
     "frozen/data/des_cluster_y6.datavector": "4382c62f30cc53bfbad257b50d6998893716f33035522bac26b3f6f7b4e3aad5",
@@ -22,17 +22,15 @@
     "frozen/data/des_y6_maglim.nz": "e058a31cb355fbb1b8067266adedcdc96c8156f9d53dc1c57548609a3252a372",
     "frozen/data/des_y6_source.nz": "31d9d1c4b6d4cc4aead17f3238c389f5e90555e38555bade2a953350252b423b",
     "frozen/data/synthetic_des_y3.dataset": "c97c3517d53803fd2edeeccf026356b167042fede8e65134a9ac82f1c7dde27e",
-    "frozen/data/synthetic_des_y3.modelvector": "c455aba042a232fa4618933a93e588d00753b01874c09456649d2906bfc54059",
+    "frozen/data/synthetic_des_y3.modelvector": "6b8af32eb30449295db7378937d6a8480ea182b1dd836aded92196997ec68bba",
     "frozen/data/tatt_des_y3.dataset": "440ec8fbdc9eaaf125d9639bca2d679a5876f733475327d8f2ca4d6c8f38c69b",
-    "frozen/data/tatt_des_y3.modelvector": "aaf4198a23ad602cd6796ff8f8b191362b94cbd12a9019a582ffe826780dd53c",
-    "frozen/emulator_precision/focused_25.txt": "61bafa0c0192a2a1c894edb4678bde2349b949f8be750ccb71da446968a0e8ea",
-    "frozen/emulator_precision/prior_50.txt": "f31ad7ae21005330e9f247ba896e856d23c3f6339ab1e8695725d1fd91e2f983",
-    "frozen/frozen_config_example1.py": "abcaa5f5f735c7a7b2aad20cf6a0eb706a14366b8372afff2172879ca72fa977",
-    "frozen/frozen_config_example2.py": "2361a5258650d0258ad40155bfed0247bee82a58e709d6fc6423572d80a23ace",
-    "frozen/frozen_config_example3.py": "d0d2475e1e5b7ef9b6a19fa1e61e4aad671ae7745afcc922fd033915a3f748db",
-    "frozen/frozen_config_example4.py": "5d8d95c1c3c0aea84a7cfae24c420e7863c667fdc60a87c6c7e54f0d1f046afa",
-    "frozen/frozen_config_example4_2x2pt.py": "79dab6554d1aad7144033547591b1b1dc3eb846be514033e7a5b46151299acff",
-    "frozen/nmodels_example4.npz": "ba75247bbf7b00d05a61964b10f5a4b477775bdb0cb7d271499f73e12f30b4aa",
-    "frozen/reference_chi2.json": "d8e18fa42e060eebf430e5292ece9c5af2d24b1ee93acd8a63c21ae5908b5b08"
+    "frozen/data/tatt_des_y3.modelvector": "f468cb3af98cf4afb0268934f89ef20a7c5cb2d20b33dd3c5ba74e5d3a194ef0",
+    "frozen/frozen_config_example1.py": "9c591344a0b7f456fbdd921a156af7fa24304c110dfddb6db788c6ca053bc20b",
+    "frozen/frozen_config_example2.py": "38f227bbceb868b6bed77694b2b94a876c392b6730e8793981fe637ab403fee9",
+    "frozen/frozen_config_example3.py": "72d7f3cb457146ed6fcf3a0e2ec64d0be7837d0d610205f86c410bee6988036f",
+    "frozen/frozen_config_example4.py": "f6e84343c8293abe1506029f31ec9683df26fdb7e363a00deb6c559402fc7eb6",
+    "frozen/frozen_config_example4_2x2pt.py": "46f245d7280c6ba604562f269b2054dd23f958e83b1be0d54f4de94c59e0b759",
+    "frozen/nmodels_example4.npz": "38ba1cc575566b3fdf76381800f1177715fe5091465ffa47198b0f0fe6794dcc",
+    "frozen/reference_chi2.json": "2802207e6996c72b6e8a84557fce31980d789a356019cd7d8e803a5eca9f78df"
   }
 }

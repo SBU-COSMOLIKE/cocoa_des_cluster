@@ -33,7 +33,7 @@ w0 = -1, wa = 0. The run passes only when every target passes.
 
 from compare_emulator_camb import main
 
-# Joint accuracy ladders for --ladder, the same as those of DES Y6
+# Joint accuracy ladders for --ladder, based on those of DES Y6
 # (projects/des_y6/tests/check_fom_convergence.py). Each rung is a pair
 # of control dictionaries, CosmoLike then CAMB, applied to the ordinary
 # settings of the YAML; the last two rungs decide the pass. "joint"
@@ -66,12 +66,19 @@ JOINT_LADDER = [
         {"AccuracyBoost": 4.0, "k_per_logint": 100},
     ),
 ]
+# The saved 4x2pt+N Fisher reference uses JOINT_LADDER. The live 6x2pt+N
+# MCMC setting needs global integration level 2 on its focused bank, so
+# its FoM ladder must never lower that control at a higher rung.
+CLUSTER_JOINT_LADDER = [
+    ({**native, "integration_accuracy": max(2, native["integration_accuracy"])}, camb)
+    for native, camb in JOINT_LADDER
+]
 LADDERS = {
     "joint": JOINT_LADDER,
     "radial_then_joint": [
         ({"nonlimber_accuracyboost": 16}, {}),
         ({"nonlimber_accuracyboost": 32}, {}),
-    ] + JOINT_LADDER,
+    ] + CLUSTER_JOINT_LADDER,
 }
 
 

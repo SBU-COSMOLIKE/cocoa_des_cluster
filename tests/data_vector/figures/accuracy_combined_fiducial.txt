@@ -1,0 +1,11 @@
+# DES Cluster combined accuracy at the frozen fiducials; 4 OpenMP threads, 1 BLAS thread.
+# Source: python -m pytest -s -v projects/des_cluster/tests/data_vector/test_accuracy.py -k TestAccuracyAdvisory
+# Each value is (pushed prediction - ordinary prediction)^T C^-1 (pushed prediction - ordinary prediction)
+# with the frozen mask and covariance. The pushed controls are in the data-vector README.
+# check example alignment delta_chi2
+A1 4x2pt+N NLA 0.00458369
+A2 6x2pt+N NLA 0.00609476
+A3 cosmic_shear NLA 0.000123895
+A4 2x2pt NLA 0.00418089
+A5 3x2pt NLA 0.00454469
+A6 3x2pt TATT 0.00484212

@@ -1,0 +1,30 @@
+# DES Cluster native integration accuracy: candidates against the reference (10, 3, 3, 3, 3, 3, 3, 3) = ('integration_accuracy', 'integration_accuracy_ss', 'integration_accuracy_gs', 'integration_accuracy_gg', 'integration_accuracy_cg', 'integration_accuracy_n', 'integration_accuracy_cc', 'integration_accuracy_cs')
+# reference stability and candidate distances also checked against (10, 4, 4, 4, 4, 4, 4, 4); all must pass at every eligible point for selection
+# excluded seed 148: retained raw stress point; omitted from accuracy maxima and selection only
+# largest delta chi2 over 25 eligible points of each likelihood; time = mean CosmoLike time per evaluation after one warm-up, 8 OpenMP threads, 1 BLAS thread
+# reference time per evaluation [s]: cluster_4x2pt_N 4.146466 cluster_6x2pt_N 5.621225
+# tail recommendation: delta chi2 < 0.2 at every eligible point, then the lowest summed time; candidates within 0.05 of it prefer stricter comparable controls when the largest measured error does not increase
+# integration_accuracy integration_accuracy_ss integration_accuracy_gs integration_accuracy_gg integration_accuracy_cg integration_accuracy_n integration_accuracy_cc integration_accuracy_cs max_delta_chi2_cluster_4x2pt_N max_delta_chi2_cluster_6x2pt_N time_s_cluster_4x2pt_N time_s_cluster_6x2pt_N time_s_total passes selected
+1 1 1 1 1 1 1 1 0.0414728 30.7061 0.282031 0.173293 0.455325 0 0
+1 2 1 1 1 1 1 1 0.0414728 3.6265 0.163605 0.300546 0.464151 0 0
+1 4 1 1 1 1 1 1 0.0414728 3.55665 0.315644 0.259212 0.574856 0 0
+1 4 2 1 1 1 1 1 0.0414728 2.44931 0.1918 0.364351 0.556151 0 0
+1 1 2 1 1 1 1 1 0.0414728 29.6416 0.287298 0.182455 0.469753 0 0
+1 1 4 2 1 1 1 1 0.000121826 29.5808 0.211058 0.21569 0.426748 0 0
+1 1 4 2 2 2 2 2 0.000197768 29.5809 0.198336 0.233092 0.431428 0 0
+2 1 1 1 1 1 1 1 0.000151077 2.59636 0.324336 0.357014 0.68135 0 0
+2 4 2 1 1 1 1 1 0.000151077 0.46686 0.397717 0.339694 0.737411 0 0
+2 1 2 2 1 1 1 1 0.000151054 2.6005 0.319039 0.352414 0.671453 0 0
+3 1 1 1 1 1 1 1 0.000148993 2.54288 0.527207 0.590519 1.11773 0 0
+3 1 2 2 1 1 1 1 0.000148976 2.54258 0.677329 0.671174 1.3485 0 0
+4 1 1 1 1 1 1 1 0.000148925 0.548332 0.51933 0.585899 1.10523 0 0
+5 1 1 1 1 1 1 1 8.54692e-05 0.141953 0.75815 0.913973 1.67212 1 1
+7 1 1 1 1 1 1 1 1.70404e-05 0.132107 1.72868 2.34244 4.07112 1 0
+7 1 2 2 2 2 2 2 1.70396e-05 0.132107 3.52401 3.64624 7.17025 1 0
+8 1 1 1 1 1 1 1 1.22926e-05 0.172285 1.78663 1.87185 3.65848 1 0
+10 1 1 1 1 1 1 1 1.07799e-06 0.00645588 1.91471 2.3105 4.2252 1 0
+10 1 2 2 2 2 2 2 4.05423e-08 0.00645592 3.40219 4.60801 8.0102 1 0
+10 2 2 2 2 2 2 2 4.05423e-08 0.00511434 3.44878 4.42862 7.8774 1 0
+12 1 1 1 1 1 1 1 1.49918e-05 0.0743959 1.78233 2.60286 4.38519 1 0
+16 1 1 1 1 1 1 1 4.45281e-06 0.0298847 1.93513 2.37014 4.30527 1 0
+16 2 2 2 2 2 2 2 4.45046e-06 0.0298847 3.56795 4.52801 8.09597 1 0

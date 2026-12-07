@@ -18,9 +18,13 @@ start_cocoa.sh sourced):
 
     python ./projects/des_cluster/tests/generate_frozen_reference.py --overwrite
 
-Incremental modes on an existing frozen state (each verifies the
-state against the manifest, then re-pins it):
-  (none: --overwrite is the only mode here).
+Incremental mode on an existing frozen state (verifies the state against
+the manifest, then re-pins it):
+
+    python ./projects/des_cluster/tests/generate_frozen_reference.py --nmodels
+
+This recomputes the 50 broad-prior N-models reference vectors without
+changing the other frozen configurations or synthetic data files.
 """
 
 import os

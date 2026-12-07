@@ -66,10 +66,11 @@ import cocoa_test_utils as u
 #
 #     python -m pytest ./projects/des_cluster/tests/data_vector/test_nonlimber.py::TestNonLimberLowrankGG
 
-# The engine delta chi2 of this project's frozen fiducial (CAMB
-# mead2020), measured at OMP 4 with rank 5 and the path's l cap of 150
-# (the likelihood defaults): see assertion 4 of the module docstring.
-DCHI2_MEASURED = 1.83898048e-05
+# The engine delta chi2 of the current frozen fiducial (CAMB mead2020,
+# AccuracyBoost 1.05 and k_per_logint 10), measured at OMP 4 with rank 5
+# and the path's l cap of 150. The earlier pin used the old CAMB 1.0/0
+# snapshot and no longer describes this frozen configuration.
+DCHI2_MEASURED = 1.04455993e-04
 
 # The shared factory (cosmolike_core/shared_test_units/suites.py) builds
 # the class; assigning its return value to the usual module-level name
@@ -107,18 +108,18 @@ TestNonLimberLowrankGG = u.lowrank_gg_suite(
 # (cosmolike_notebook_utils.fisher.get_stencil_noise, step h = 0.025) of
 # the w0, wa and DES_B1_5 columns.
 #
-# Measured on 2026-11-18 (OMP 4), then bounded:
-#   - test 3: delta^T C^-1 delta = 1.42e-4 (w(theta) only); bound 5e-4;
-#   - test 4: sigma (w0, wa, bias) = 2.86e-3, 5.6e-5, 1.2e-12 at the
-#     default tolerances and 1.28e-4, 5.7e-5, 1.2e-12 at 0; bound 2e-3;
-#   - test 5: FKEM caps 150/200 give w0 1.28e-4/1.29e-4 and
-#     wa 5.67e-5/5.41e-5; margin 0.1;
-#   - test 6: SVD/FKEM ratio at most 1.66 (w0, cap 200: SVD 2.15e-4
-#     against FKEM 1.29e-4; SVD gives 1.31e-4 at cap 150 and
-#     1.40e-4 at cap 300); margin 1.4.
-# The cluster rows of the cluster examples (w_cc, w_cg) keep their own
-# early exit at 0.002 (cosmo2D_cluster.c): this suite runs example4,
-# the 3x2pt configuration.
+# Measured on the refreshed 2026-12-06 snapshot (OMP 4), then bounded:
+#   - test 3: delta^T C^-1 delta = 1.3939e-4 (w(theta) only); bound 5e-4;
+#   - test 4: sigma (w0, wa, bias) = 2.967e-3, 9.428e-4, 9.871e-13 at
+#     default tolerances and 9.548e-4, 1.791e-4, 9.870e-13 at 0;
+#     tolerance-0 bound 2e-3;
+#   - test 5: FKEM caps 150/200 give w0 9.548e-4/9.558e-4 and
+#     wa 1.791e-4/1.797e-4; margin 0.1;
+#   - test 6: SVD/FKEM w0 ratio at most 1.0088 across caps 150/200;
+#     margin 1.4.
+# The cluster rows of the cluster examples (w_cc, w_cg) follow the gg
+# tolerance in the current core. This suite runs example4, the optical
+# 3x2pt configuration, so it does not measure the cluster rows.
 #
 # To run (from the Cocoa/ folder, cocoa environment active,
 # start_cocoa.sh sourced):

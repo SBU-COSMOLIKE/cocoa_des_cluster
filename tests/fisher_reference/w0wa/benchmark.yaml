@@ -1002,14 +1002,14 @@ theory:
     stop_at_error: false
     extra_args:
       halofit_version: mead2020
-      AccuracyBoost: 1.0
+      AccuracyBoost: 1.05
       lens_potential_accuracy: 1.0
       num_massive_neutrinos: 1
       nnu: 3.046
       standard_neutrino_neff: 3.046
       dark_energy_model: ppf
       accurate_massive_neutrino_transfers: false
-      k_per_logint: 12
+      k_per_logint: 10
       kmax: 10
       neutrino_hierarchy: degenerate
       MassiveNuMethod: Nu_best

@@ -25,12 +25,14 @@ flowchart TD
   K --> M["data_vector/test_neutrino_cb.py"]
 ```
 
-Read this page first, then the guide of the sector to run. The data-vector
-tests read the frozen snapshot, which `generate_frozen_reference.py` writes
-and `manifest_sha256.json` protects, through the shared machinery that
-`cocoa_test_utils.py` binds; the exception is `test_neutrino_cb.py`, which
-builds its state from the live likelihood and dataset through
-`validation/compare_reference.py` and the `reference/` modules. The
+Read this page first, then the guide of the sector to run. The frozen
+regression checks read the snapshot written by `generate_frozen_reference.py`
+and protected by `manifest_sha256.json`. The native integration, projection,
+Fisher and emulator checks use live Evaluate configurations; the pointwise
+studies also use saved point banks. `cocoa_test_utils.py` binds the shared
+machinery for both paths.
+`test_neutrino_cb.py` builds its state from the live likelihood and dataset
+through `validation/compare_reference.py` and the `reference/` modules. The
 covariance tests need the covariance build and read the live survey
 adapters in `covariance/`. pytest does not collect `reference/`,
 `validation/` and `lighthouse_reference/` by default; the
@@ -52,10 +54,11 @@ and so does a cluster evaluation after `initial_setup` alone.
 
 1. [Running the tests](#running_tests)
 2. [Checking the hybrid examples](#hybrid_example_checks)
-3. [Validation tools](#des_cluster_validation)
-4. [Timing](#des_cluster_timing)
-5. [Matter-emulator support](#matter_emulator_support)
-6. [Cold-matter substitution error](#cold_matter_substitution_error)
+3. [Slower numerical checks](#slower_checks)
+4. [Validation tools](#des_cluster_validation)
+5. [Timing](#des_cluster_timing)
+6. [Matter-emulator support](#matter_emulator_support)
+7. [Cold-matter substitution error](#cold_matter_substitution_error)
 
 ## Running the tests <a name="running_tests"></a>
 
@@ -66,31 +69,31 @@ Run the sectors in separate Python invocations: they initialize different
 compiled-library state. Running one project at a time also avoids importing
 another project's same-named test helpers.
 
-**Step :one:**: activate Cocoa.
+**Step 1:** Activate Cocoa.
 
 ```bash
 source start_cocoa.sh
 ```
 
-**Step :two:**: run the data-vector sector.
+**Step 2:** Run the data-vector sector.
 
 ```bash
 python -m pytest ./projects/des_cluster/tests/data_vector
 ```
 
-**Step :three:**: enable covariance generation.
+**Step 3:** Enable covariance generation.
 
 ```bash
 unset IGNORE_COSMOLIKE_DES_CLUSTER_COVARIANCE
 ```
 
-**Step :four:**: compile the project.
+**Step 4:** Compile the project.
 
 ```bash
 source ./projects/des_cluster/scripts/compile_des_cluster.sh
 ```
 
-**Step :five:**: run the covariance sector.
+**Step 5:** Run the covariance sector.
 
 ```bash
 python -m pytest ./projects/des_cluster/tests/covariance
@@ -113,17 +116,36 @@ Use the activated `Cocoa/` directory, as in [Running the tests](#running_tests).
 
 Hybrid examples can be checked without sampling:
 
-**Step :one:**: check configuration 1.
+**Step 1:** Check configuration 1.
 
 ```bash
 python ./projects/des_cluster/min/EXAMPLE_EMUL2_MINIMIZE1.py --check
 ```
 
-**Step :two:**: check configuration 2.
+**Step 2:** Check configuration 2.
 
 ```bash
 python ./projects/des_cluster/min/EXAMPLE_EMUL2_MINIMIZE2.py --check
 ```
+
+## Slower numerical checks <a name="slower_checks"></a>
+
+The data-vector guide gives the measured results and commands for the
+slower numerical checks:
+
+- [Native integration accuracy](data_vector/README.md#native_integration_accuracy)
+  scores 25 complete focused points for both cluster combinations. A
+  separate broad-prior scan compares settings on 25 eligible points for
+  postprocessing and retains one reference-unstable point in its raw record.
+- [Complete-model cost diagnostic](data_vector/README.md#accuracy_cost)
+  compares accuracy and wall time for numerical settings at one saved
+  broad-prior cluster point.
+- [Hybrid-emulator accuracy](data_vector/README.md#hybrid-emulator-accuracy-test)
+  compares EMUL2 and CAMB at 50 broad and 25 focused points, and explains
+  how to [regenerate the Fisher reference](data_vector/README.md#fisher_reference_regeneration).
+- [FoM convergence](data_vector/README.md#fom-convergence)
+  measures the stability of three Fisher targets with the non-Limber
+  early exit disabled for every derivative.
 
 ## Validation tools <a name="des_cluster_validation"></a>
 
@@ -152,7 +174,7 @@ with mocked numerical tables; it does not replace the actual reference run.
       OMP_NUM_THREADS=4 python ./projects/des_cluster/tests/validation/knob_sweep.py \
         --cache-dir <compare_reference cache> --cov ./projects/des_cluster/data/des_cluster_y6_cov.npy
 
-- `tests/lighthouse_reference/` holds data vectors and intermediate quantities computed with the original CosmoLike cluster code (the `lighthouse` repository), kept for comparison. Its [README](lighthouse_reference/README.md) documents the configuration and lists where that code deviates from the model of the paper. The port follows the paper, apart from the choices documented in the [project README](../README.md) (the volume-only cluster kernel by default, the cluster-lensing pairs kept and masked, Limber-only $w_{cc}$ and $w_{cg}$), so this comparison is a sanity check at the percent level: `compare_reference.py` measures counts that agree to 2.4% and a cluster bias that agrees to 0.8% ([PORT_PLAN.md](../PORT_PLAN.md), section 7; the original code integrates with a relative tolerance of $10^{-2}$).
+- `tests/lighthouse_reference/` holds data vectors and intermediate quantities computed with the original CosmoLike cluster code (the `lighthouse` repository), kept for comparison. Its [README](lighthouse_reference/README.md) documents the configuration and lists where that code deviates from the model of the paper. The port follows the paper, apart from the choices documented in the [project README](../README.md) (the volume-only cluster kernel by default and the cluster-lensing pairs kept and masked). The current cluster likelihood computes non-Limber $w_{cc}$ and $w_{cg}$ up to its cap. The lighthouse comparison is a sanity check at the percent level: `compare_reference.py` measures counts that agree to 2.4% and a cluster bias that agrees to 0.8% ([PORT_PLAN.md](../PORT_PLAN.md), section 7; the original code integrates with a relative tolerance of $10^{-2}$).
 
 ## Timing <a name="des_cluster_timing"></a>
 
@@ -183,19 +205,19 @@ squared ratio of the cold and total transfer functions of the
 Eisenstein–Hu fit. A field the provider cannot supply is reported as
 unsupported.
 
-**Step :one:**: select the candidate code checkout.
+**Step 1:** Select the candidate code checkout.
 
 ```bash
 export EMULATOR_CODE_DIR=/path/to/emulators_code
 ```
 
-**Step :two:**: select its model-data checkout.
+**Step 2:** Select its model-data checkout.
 
 ```bash
 export EMULATOR_DATA_DIR=/path/to/emulators_data_lcdm
 ```
 
-**Step :three:**: run from activated Cocoa. This small support check
+**Step 3:** Run from activated Cocoa. This small support check
 uses one thread for each numerical library.
 
 ```bash
@@ -266,15 +288,3 @@ is therefore small in these tests; the neural-network error is additional.
 The tests do not bound errors across the whole prior or validate dynamical
 dark energy. The actual provider option and its field/state tests are
 explained in the emulator-code README.
-
-- [Hybrid-emulator accuracy test](data_vector/README.md#hybrid-emulator-accuracy-test)
-  covers the comparison at the saved cosmologies and its plots. It refuses the saved reference
-  until they are
-  [regenerated](data_vector/README.md#fisher_reference_regeneration)
-  at the examples' physics.
-- [FoM convergence](data_vector/README.md#fom-convergence)
-  gives the numerical setting every Fisher forecast uses, measured with
-  `--ladder` runs, and a quick screen: the example settings as an MCMC
-  runs them, then four settings, passing when each of the three
-  estimated Fisher figures of merit changes by less than 1% between the
-  last two.

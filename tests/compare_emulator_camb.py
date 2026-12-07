@@ -40,6 +40,7 @@ separately to assess CAMB Fisher numerical settings.
 import argparse
 import os
 from pathlib import Path
+import re
 import sys
 
 # Set thread ownership before NumPy, TensorFlow or the native library loads.
@@ -65,6 +66,45 @@ from shared_test_units import (
     run_matter_emulator_prior_check,
     plot_matter_emulator_fisher,
 )
+
+
+def remove_redundant_amplitude_cut(info, expanded):
+    """Remove the documented hard cut only if the full prior box satisfies it.
+
+    The examples have different lens-bin counts and fiducial bias values.
+    Parse their exact cut expression instead of assuming either survey's
+    constants; an unfamiliar expression fails closed.
+    """
+    priors = info.get("prior", {})
+    if set(priors) - {"amplitude_cut", "emulator_omegabh2_cap"}:
+        raise ValueError("This cluster comparison has an unsupported joint prior.")
+    expression = priors.get("amplitude_cut")
+    if expression is None:
+        return
+    pattern = (r"lambda As_1e9, (?P<names>DES_B1_\d+(?:, DES_B1_\d+)*): "
+               r"0\.0 if \(As_1e9/(?P<amplitude>[0-9.]+)\)\*max\("
+               r"(?P<terms>.+)\) <= (?P<limit>[0-9.]+) else -np\.inf")
+    match = re.fullmatch(pattern, expression)
+    if match is None:
+        raise ValueError("The cluster amplitude cut changed; review its Fisher treatment.")
+    names = match["names"].split(", ")
+    terms = re.findall(r"\((DES_B1_\d+)/([0-9.]+)\)\*\*2", match["terms"])
+    if (len(names) != len(set(names)) or len(terms) != len(names)
+            or names != [name for name, _ in terms]
+            or match["terms"] != ", ".join(
+                f"({name}/{reference})**2" for name, reference in terms)):
+        raise ValueError("The cluster amplitude cut has an unsupported form.")
+    amplitude = float(match["amplitude"])
+    limit = float(match["limit"])
+    maximum = expanded["params"]["As_1e9"]["prior"]["max"] / amplitude
+    for name, reference in terms:
+        bounds = expanded["params"][name]["prior"]
+        largest = max(abs(bounds["min"]), abs(bounds["max"]))
+        if maximum * (largest / float(reference))**2 > limit:
+            raise ValueError("The amplitude cut is active; its Fisher treatment needs review.")
+    del priors["amplitude_cut"]
+    if not priors:
+        del info["prior"]
 
 
 # E5 compares only points whose CAMB sigma8 lies in this window, the
@@ -226,7 +266,7 @@ def main(
             output=output / "fisher",
             points_file=output / "points.txt",
             distances_file=output / "distances.txt",
-            project_name=project.name,
+            project_name="DES Cluster 4×2pt+N: EMUL2 versus CAMB",
             local_points_file=local / "points.txt" if local.is_dir() else None,
             local_distances_file=local / "distances.txt" if local.is_dir() else None,
         )
@@ -253,57 +293,13 @@ def main(
     os.chdir(root)
     configuration = project / args.configuration
     if not standard_configuration:
-        # The amplitude cut must be redundant over this capped prior box:
-        # with A_s at its prior maximum and every lens bias at its largest
-        # absolute prior value, (A_s/2.19) (b_i/b_i_fid)^2 must stay at or
-        # below 8 (2.19 and b_i_fid are the normalizations written in the
-        # cut). Then no point of the box is rejected, removing the cut
-        # changes nothing, and the edited yaml is written for the shared
-        # test. update_info expands the yaml with Cobaya's defaults, so
-        # every prior bound can be read.
+        # Prove the hard cut is inactive over the complete prior box
+        # before removing it for the shared Fisher and emulator checks.
         from cobaya.input import update_info
         from cobaya.yaml import yaml_load_file, yaml_dump
         info = yaml_load_file(str(project / args.configuration))
         expanded = update_info(info)
-        bias_references = (
-            ("DES_B1_1", 1.42),
-            ("DES_B1_2", 1.66),
-            ("DES_B1_3", 1.7),
-        )
-        # the 6x2pt + N cut also covers lens bins 4-6
-        if fisher and "des_cluster.combo_6x2pt_N" in info["likelihood"]:
-            bias_references += (
-                ("DES_B1_4", 1.62),
-                ("DES_B1_5", 1.78),
-                ("DES_B1_6", 1.75),
-            )
-        bias_names = ", ".join(bias for bias, _ in bias_references)
-        ratios = ", ".join(
-            f"({bias}/{reference:g})**2"
-                           for bias, reference in bias_references
-        )
-        # the exact text of the cut in the examples; any other cut, or any
-        # other joint prior except the emulator's Omega_b h^2 cap, stops
-        # the script
-        expected_cut = (f"lambda As_1e9, {bias_names}: 0.0 if "
-                        f"(As_1e9/2.19)*max({ratios}) <= 8 else -np.inf")
-        priors = info.get("prior", {})
-        if (priors.get("amplitude_cut") != expected_cut
-                or set(priors) - {"amplitude_cut", "emulator_omegabh2_cap"}):
-            raise ValueError(
-                "This cluster test requires the example's documented amplitude cut.",
-            )
-        maximum = expanded["params"]["As_1e9"]["prior"]["max"] / 2.19
-        for bias, reference in bias_references:
-            bounds = expanded["params"][bias]["prior"]
-            largest_bias = max(abs(bounds["min"]), abs(bounds["max"]))
-            if 8 < maximum * (largest_bias / reference)**2:
-                raise ValueError(
-                    "The amplitude cut is active; its Fisher treatment needs review.",
-                )
-        del priors["amplitude_cut"]
-        if not priors:
-            del info["prior"]
+        remove_redundant_amplitude_cut(info, expanded)
         if output_dir is None:
             kind = "fisher_calibration" if fisher else "comparison"
             output_dir = project / "chains/matter_emulator_prior" / Path(
@@ -320,9 +316,16 @@ def main(
     # cold dark matter + baryon power of the halo statistics through the
     # Eisenstein-Hu ratio with one massive species; get_precision reads
     # the masked inverse covariance of the joint cluster vector.
+    # A saved contour reference uses the first joint Fisher rung. In
+    # particular, its non-Limber radial boost must match the setting
+    # documented for Fisher derivatives, rather than the shared default.
+    fisher_settings = (
+        ladders["joint"] if fisher and ladders and args.ladder is None else None
+    )
     failed = run_matter_emulator_prior_check(
         sigma8_window=SIGMA8_WINDOW,
         project=project,
+        project_name="DES Cluster 4×2pt+N: EMUL2 versus CAMB",
         mpi_comm=mpi_comm,
         configuration=configuration,
         get_precision=ci.get_inv_cov_masked_cluster,
@@ -331,6 +334,19 @@ def main(
         seed=args.seed,
         limit=args.limit,
         fisher=fisher,
+        # The full h/h2 audit at the default 0.1-proposal stencils found a
+        # 3.4% FoM step shift, led by ns, w and w0pwa. Test intermediate
+        # spacings for these three columns; the explicit validation still
+        # compares h and h/2 at both native accuracy settings.
+        fisher_steps={"ns": 0.0015, "w": 0.0075, "w0pwa": 0.0075}
+        if fisher and standard_configuration else None,
+        fisher_accuracy_likelihood=fisher_settings[0][0] if fisher_settings else None,
+        fisher_accuracy_camb=fisher_settings[0][1] if fisher_settings else None,
+        fisher_confirmation_settings=fisher_settings[1] if fisher_settings else None,
+        fisher_top_settings=(
+            fisher_settings[2] if fisher_settings and not args.validate_fisher_steps
+            else None
+        ),
         fisher_accuracy_ladder=ladders[args.ladder] if args.ladder else None,
         validate_fisher_steps=args.validate_fisher_steps,
         save_fisher_contours=args.save_fisher_contours,
