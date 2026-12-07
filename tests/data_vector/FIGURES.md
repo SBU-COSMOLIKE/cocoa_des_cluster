@@ -4,7 +4,7 @@ These are all PNG plots saved under `tests/data_vector`. The figures
 shown in the main guide come first. Additional saved diagnostics follow;
 their presence here does not change the numerical conclusions in the guide.
 
-[8 figures in the main guide](README.md) · 1 additional saved plot
+[8 figures in the main guide](README.md) · 4 additional saved plots
 
 ## Figures shown in the guide
 
@@ -13,9 +13,9 @@ their presence here does not change the numerical conclusions in the guide.
 <img src="figures/fastpt_grid_comparison.png" width="700" alt="CFASTPT versus Python FAST-PT prediction distances at 30 DES cluster TATT points for MCMC and raised controls">
 
 
-### DES cluster 4×2pt+N and 6×2pt+N MCMC accuracy at broad and Fisher-focused points
+### DES cluster 6×2pt+N and 4×2pt+N native integration accuracy in matching LSST Y1 panel layouts
 
-<img src="figures/cluster_focused_accuracy.png" width="700" alt="DES cluster 4×2pt+N and 6×2pt+N MCMC accuracy at broad and Fisher-focused points, with the bounded 4×2pt+N CPL Fisher contours">
+<img src="figures/cluster_native_lsst_layout.png" width="700" alt="DES cluster 6×2pt+N and 4×2pt+N native integration accuracy at broad and CPL Fisher-focused points">
 
 
 ### DES Cluster 4×2pt+N and 6×2pt+N native integration accuracy and evaluation time across 23 candidate settings
@@ -51,6 +51,18 @@ their presence here does not change the numerical conclusions in the guide.
 
 
 ## Additional saved diagnostics
+
+### figures/cluster_6x2pt_N_native_lsst_layout.png
+
+<img src="figures/cluster_6x2pt_N_native_lsst_layout.png" width="700" alt="6×2pt+N native integration accuracy in the LSST Y1 panel layout">
+
+### figures/cluster_4x2pt_N_native_lsst_layout.png
+
+<img src="figures/cluster_4x2pt_N_native_lsst_layout.png" width="700" alt="4×2pt+N native integration accuracy in the LSST Y1 panel layout">
+
+### figures/cluster_focused_accuracy.png
+
+<img src="figures/cluster_focused_accuracy.png" width="700" alt="Earlier two-probe view of the saved CPL native-integration measurements">
 
 ### figures/emulator_precision.png
 

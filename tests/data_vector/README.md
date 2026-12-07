@@ -335,10 +335,14 @@ python projects/des_cluster/tests/data_vector/generate_fastpt_grid_record.py
 ### Native integration accuracy (`test_native_integration_accuracy.py`) <a name="native_integration_accuracy"></a>
 
 [**Mechanism.**](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_accuracy)
-The native integration check uses the same decision order as
+The native integration check follows the decision order of
 [LSST Y1](../../../lsst_y1/tests/data_vector/README.md#native_integration_accuracy):
-focused points decide the MCMC setting, the fiducial checks isolate
-individual controls, and broad-prior points guide postprocessing.
+focused points drawn for the model of the MCMC example decide its setting,
+fiducial checks isolate individual controls, and broad-prior points guide
+postprocessing. The currently saved cluster focused bank is a CPL stress
+bank; the MCMC examples 1 and 2 fix dark energy to ΛCDM. Its scores therefore
+show the behavior of the proposed numerical controls across CPL points, but
+do not replace a model-matched ΛCDM focused check.
 Every comparison holds CAMB, the physical parameters, the survey mask
 and covariance fixed while changing the radial integration nodes.
 
@@ -371,18 +375,32 @@ reference and the finer check. Their mutual distance must also be below
 0.2. Turning the non-Limber early exit off must move the ordinary
 prediction by $`\Delta\chi^2<0.1`$ at every row.
 
-All 25 rows pass for each cluster likelihood at its MCMC setting. The
-maxima over the 25 rows are:
+All 25 CPL rows pass for each cluster likelihood at the proposed MCMC
+numerical controls. The maxima over the 25 rows are:
+
+"MCMC → reference" compares the proposed setting with level 10 and local
+multiplier 3; "MCMC → finer" compares it independently with level 10 and
+local multiplier 4. "Reference → finer" checks whether those two refined
+calculations agree, so a small MCMC distance cannot be credited to an
+unstable reference.
 
 | Likelihood | MCMC → reference Δχ² | MCMC → finer Δχ² | Reference → finer Δχ² | Early exit on → off Δχ² |
 | --- | ---: | ---: | ---: | ---: |
 | 4×2pt+N, global level 1 | 0.000293 | 0.000293 | 5.35×10⁻¹⁵ | 0.0794 |
 | 6×2pt+N, global level 2 | 0.0936 | 0.0936 | 5.10×10⁻⁹ | 0.0799 |
 
-![DES cluster 4×2pt+N and 6×2pt+N MCMC accuracy at broad and Fisher-focused points, with the bounded 4×2pt+N CPL Fisher contours](figures/cluster_focused_accuracy.png)
+The following figures use the same panel layout and point symbols as the
+[LSST Y1 N-random-models figure](../../../lsst_y1/tests/data_vector/README.md#nmodels_figure).
+They show **native integration only**, with CAMB held fixed. The optical
+3×2pt combined CAMB+CosmoLike check below is a different measurement.
 
-Circles are the 25 eligible broad stress points and diamonds are all 25
-focused MCMC points. Solid and dashed curves show the 68% and 95%
+![DES cluster 6×2pt+N and 4×2pt+N native integration distances at broad and CPL Fisher-focused points in matching LSST Y1 panel layouts](figures/cluster_native_lsst_layout.png)
+
+The upper subfigure is 6×2pt+N; the lower is 4×2pt+N. Both use the
+same logarithmic $`\Delta\chi^2`$ bounds and color scale.
+
+Circles are the 25 eligible broad stress points and triangles are all 25
+joint CPL Fisher points. Solid and dashed curves show the 68% and 95%
 bounded, marginalized **4×2pt+N CPL Fisher** projection in
 $`(\Omega_m,10^9A_s)`$. The 6×2pt+N check uses the same 25 Fisher
 coordinates, completed with its additional parameters under the live
@@ -391,17 +409,17 @@ full parameter space allows a focused point outside a two-dimensional
 95% contour. Color saturates at $`\Delta\chi^2=1`$, and the dashed
 horizontal line marks the 0.2 accuracy target.
 
-All 25 focused points pass for both likelihoods. Among the 25 eligible
+All 25 CPL focused points pass for both likelihoods. Among the 25 eligible
 broad stress points, all pass for 4×2pt+N and 9 exceed 0.2 for
 6×2pt+N. Seed 148 is recorded in the scan but excluded from these
 broad accuracy scores because its raised reference is unstable.
 [Saved Fisher contours](../fisher_reference/w0wa/contours.json) ·
 [Focused and broad point banks](../fisher_reference/w0wa/)
 
-Redraw the figure from the saved measurements:
+Redraw the paired LSST-layout figure from the saved measurements:
 
 ```bash
-python projects/des_cluster/tests/data_vector/plot_cluster_focused_accuracy.py
+python projects/des_cluster/tests/data_vector/plot_cluster_nmodels_layout.py
 ```
 
 The 6×2pt+N setting uses global level 2 because level 1 exceeded 0.2
@@ -716,8 +734,11 @@ MCMC setting, which must be checked on focused points.
 
 This is the separate optical 3×2pt NLA broad-prior advisory check. It
 has no optical Fisher-focused bank or matching contours. The cluster
-MCMC focused points and their matching Fisher projection appear in the
-[cluster accuracy figure](#native_integration_accuracy) above.
+native-integration CPL stress points and their matching Fisher projection
+appear in the [4×2pt+N and 6×2pt+N figures](#native_integration_accuracy)
+above. A model-matched, combined CAMB+CosmoLike 75-point cluster figure
+has not yet been measured; these native figures must not be read as that
+result.
 
 The plot relates Δχ² to the matter density and the clustering-amplitude
 ratio above. The dashed line marks Δχ² = 0.2. All point colors saturate
