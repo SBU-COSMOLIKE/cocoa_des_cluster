@@ -4,13 +4,18 @@ These are all PNG plots saved under `tests/data_vector`. The figures
 shown in the main guide come first. Additional saved diagnostics follow;
 their presence here does not change the numerical conclusions in the guide.
 
-[7 figures in the main guide](README.md) · 1 additional saved plots
+[8 figures in the main guide](README.md) · 1 additional saved plot
 
 ## Figures shown in the guide
 
 ### CFASTPT versus Python FAST-PT prediction distances at 30 DES cluster TATT points for MCMC and raised controls
 
 <img src="figures/fastpt_grid_comparison.png" width="700" alt="CFASTPT versus Python FAST-PT prediction distances at 30 DES cluster TATT points for MCMC and raised controls">
+
+
+### DES cluster 4×2pt+N and 6×2pt+N MCMC accuracy at broad and Fisher-focused points
+
+<img src="figures/cluster_focused_accuracy.png" width="700" alt="DES cluster 4×2pt+N and 6×2pt+N MCMC accuracy at broad and Fisher-focused points, with the bounded 4×2pt+N CPL Fisher contours">
 
 
 ### DES Cluster 4×2pt+N and 6×2pt+N native integration accuracy and evaluation time across 23 candidate settings
@@ -40,9 +45,9 @@ their presence here does not change the numerical conclusions in the guide.
 <img src="figures/photoz_interp_dxi.png" width="700" alt="DES Cluster optical cosmic-shear response to linear and Steffen interpolation instead of cubic splines">
 
 
-### DES Cluster - 4×2pt+N
+### DES cluster EMUL2 versus CAMB distances on broad and Fisher-focused 4×2pt+N points
 
-<img src="figures/emulator_precision_w0wa.png" width="700" alt="DES Cluster - 4×2pt+N">
+<img src="figures/emulator_precision_w0wa.png" width="700" alt="DES cluster EMUL2 versus CAMB distances on broad and Fisher-focused 4×2pt+N points">
 
 
 ## Additional saved diagnostics

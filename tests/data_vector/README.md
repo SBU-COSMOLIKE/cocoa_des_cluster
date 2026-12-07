@@ -379,6 +379,31 @@ maxima over the 25 rows are:
 | 4×2pt+N, global level 1 | 0.000293 | 0.000293 | 5.35×10⁻¹⁵ | 0.0794 |
 | 6×2pt+N, global level 2 | 0.0936 | 0.0936 | 5.10×10⁻⁹ | 0.0799 |
 
+![DES cluster 4×2pt+N and 6×2pt+N MCMC accuracy at broad and Fisher-focused points, with the bounded 4×2pt+N CPL Fisher contours](figures/cluster_focused_accuracy.png)
+
+Circles are the 25 eligible broad stress points and diamonds are all 25
+focused MCMC points. Solid and dashed curves show the 68% and 95%
+bounded, marginalized **4×2pt+N CPL Fisher** projection in
+$`(\Omega_m,10^9A_s)`$. The 6×2pt+N check uses the same 25 Fisher
+coordinates, completed with its additional parameters under the live
+prior; these curves are not a 6×2pt+N Fisher forecast. Selection in the
+full parameter space allows a focused point outside a two-dimensional
+95% contour. Color saturates at $`\Delta\chi^2=1`$, and the dashed
+horizontal line marks the 0.2 accuracy target.
+
+All 25 focused points pass for both likelihoods. Among the 25 eligible
+broad stress points, all pass for 4×2pt+N and 9 exceed 0.2 for
+6×2pt+N. Seed 148 is recorded in the scan but excluded from these
+broad accuracy scores because its raised reference is unstable.
+[Saved Fisher contours](../fisher_reference/w0wa/contours.json) ·
+[Focused and broad point banks](../fisher_reference/w0wa/)
+
+Redraw the figure from the saved measurements:
+
+```bash
+python projects/des_cluster/tests/data_vector/plot_cluster_focused_accuracy.py
+```
+
 The 6×2pt+N setting uses global level 2 because level 1 exceeded 0.2
 on two focused rows. The broad-prior study below has a separate
 postprocessing decision. [4×2pt+N pointwise scores](figures/focused_cluster_4x2pt_N.txt) ·
@@ -685,9 +710,14 @@ All 50 broad-prior predictions exceeded the advisory target. The smallest
 insufficient for postprocessing over this prior. They do not decide the
 MCMC setting, which must be checked on focused points.
 
-#### The N-random-models figure <a name="nmodels_figure"></a>
+#### The optical N-random-models figure <a name="nmodels_figure"></a>
 
 ![DES Cluster optical NLA 3×2pt prediction distance at 50 prior draws](figures/accuracy_nmodels_example4_seed137.png)
+
+This is the separate optical 3×2pt NLA broad-prior advisory check. It
+has no optical Fisher-focused bank or matching contours. The cluster
+MCMC focused points and their matching Fisher projection appear in the
+[cluster accuracy figure](#native_integration_accuracy) above.
 
 The plot relates Δχ² to the matter density and the clustering-amplitude
 ratio above. The dashed line marks Δχ² = 0.2. All point colors saturate
@@ -1136,7 +1166,7 @@ and [focused](figures/emulator_precision_w0wa_focused_distances.txt)
 distance tables accompany the figure. The comparison uses the
 [converged CPL reference](../fisher_reference/w0wa/reference.json).
 
-![DES Cluster - 4×2pt+N](figures/emulator_precision_w0wa.png)
+![DES cluster EMUL2 versus CAMB distances on broad and Fisher-focused 4×2pt+N points](figures/emulator_precision_w0wa.png)
 
 <!-- end hybrid-emulator figure -->
 
