@@ -177,6 +177,6 @@ if "__main__" == __name__:
     if sys.argv[1:2] == ["diagnose"]:
         from shared_test_units.accuracy_diagnostic import main
 
-        main(u=u, argv=sys.argv[2:], extended=True)
+        main(u=u, argv=sys.argv[2:])
     else:
         unittest.main(verbosity=2)
