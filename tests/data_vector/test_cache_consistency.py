@@ -822,7 +822,7 @@ class TestCacheConsistency(unittest.TestCase):
                     moved[active].all(),
                     f"{label} left {int((~moved[active]).sum())} of "
                     f"{int(active.sum())} unmasked {b} entries unchanged "
-                    "(dead sector flag or stale cache)",
+                    "(check the sector flag and block cache)",
                 )
             else:
                 self.assertFalse(
@@ -1054,7 +1054,7 @@ class TestCacheConsistency(unittest.TestCase):
                 self.assertTrue(
                     np.array_equal(back_dv, final_dv),
                     f"{order}: returning after {what} did not reproduce "
-                    "the data vector bit for bit (stale sector cache)",
+                    "the final data vector bit for bit",
                 )
                 self.assertEqual(
                     back_chi2,

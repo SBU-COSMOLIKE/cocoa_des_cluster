@@ -682,11 +682,11 @@ class TestNeutrinoCB(unittest.TestCase):
         )
         self.assertFalse(
             np.array_equal(moved_omnuh2["sigma2"], cb["sigma2"]),
-            "a new Omega_nu h^2 left sigma^2 unchanged (stale cache)",
+            "a new Omega_nu h^2 left sigma^2 unchanged. Check the variance table.",
         )
         self.assertFalse(
             np.array_equal(moved_table["sigma2"], cb["sigma2"]),
-            "a new P_cb table left sigma^2 unchanged (stale cache)",
+            "a new P_cb table left sigma^2 unchanged. Check the variance table.",
         )
         self.assertTrue(
             np.array_equal(back["dv"], cb["dv"]),

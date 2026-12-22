@@ -500,7 +500,7 @@ class TestCacheConsistencyTATT(unittest.TestCase):
                     self.assertFalse(
                         np.array_equal(dv, prev),
                         f"{order}: {sector} step {r} left the data vector "
-                        "unchanged (dead sector flag or stale cache)",
+                        "unchanged. Check the sector flag and data vector cache.",
                     )
                     if "m" == sector:
                         # the M values after the step (a dictionary
@@ -562,7 +562,7 @@ class TestCacheConsistencyTATT(unittest.TestCase):
             self.assertTrue(
                 np.array_equal(back_dv, final_dv),
                 f"{order}: returning after the scramble did not reproduce "
-                "the data vector bit for bit (stale sector cache)",
+                "the final data vector bit for bit",
             )
             self.assertEqual(
                 back_chi2,
