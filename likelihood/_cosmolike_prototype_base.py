@@ -313,7 +313,11 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     """
     ini = IniFile(os.path.normpath(os.path.join(self.path, self.data_file)))
     self.probe = probe
-    self.has_clusters = probe.strip().lower() in CLUSTER_PROBES
+    probe_key = probe.strip().lower()
+    self.has_clusters = probe_key in CLUSTER_PROBES
+    self.has_lens_galaxies = probe_key not in (
+        "xi", "n", "n_cc", "n_cs", "cs", "cc",
+    )
     self.data_vector_file = ini.relativeFileName('data_file')
     self.cov_file = ini.relativeFileName('cov_file')
     self.mask_file = ini.relativeFileName('mask_file')
@@ -783,7 +787,7 @@ class _cosmolike_prototype_base(DataSetLikelihood):
           ia_code = int(self.IA_code),
       )
 
-      if "xi" != self.probe:
+      if self.has_lens_galaxies:
         # bias_model = the redshift-evolution model of each galaxy-bias term,
         # in the order (b1, b2, bs2, b3, bmag); 0 = one amplitude per lens bin
         ci.init_bias(bias_model=self.bias_model)
@@ -1819,7 +1823,7 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       print_datavector_file in two columns (index, value).
     """
     self.set_cosmo_related()
-    if "xi" != self.probe:
+    if self.has_lens_galaxies:
         self.set_lens_related(**params)
     self.set_source_related(**params)
     
