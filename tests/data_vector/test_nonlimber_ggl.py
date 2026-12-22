@@ -77,7 +77,7 @@ rows need not add up to the total).
 
 Assertions:
   1. delta chi2 is above a dead-flag floor: the flag reaches the C code
-     and the ggl cache notices the change (a stale cache gives zero);
+     and the ggl cache notices the change (an out-of-date cache gives zero);
   2. only ggl entries change: cosmic shear and clustering are bitwise
      equal between the two evaluations;
   3. switching back to Limber reproduces the first data vector bitwise;
@@ -156,7 +156,7 @@ SETTINGS = (
     ("Limber again (round trip)", 1),
 )
 
-# A dead flag or a stale ggl cache gives delta chi2 = 0 exactly; the
+# A dead flag or an out-of-date ggl cache gives delta chi2 = 0 exactly; the
 # floor sits about four orders of magnitude below the value measured
 # here (DCHI2_MEASURED, 0.0125), so it catches only those two.
 DCHI2_FLOOR = 1.0e-6

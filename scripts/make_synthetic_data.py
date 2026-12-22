@@ -854,7 +854,7 @@ def source_hash(
     bytes of the three input tables (<phi_i|z>, source and lens n(z)).
     Any edit of the reference code, even of a comment, or of an input
     therefore gives a new key, and the next run recomputes the covariance
-    instead of reusing a stale cache file.
+    instead of reusing an out-of-date cache file.
 
     Arguments:
       settings       = dict of the reference settings plus the extra entries

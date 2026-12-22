@@ -61,7 +61,7 @@ Running everything in one process is the point, not a convenience:
 cosmolike keeps the n(z) tables, and the tables built from them, in C
 static memory, which survives from one model to the next, so each
 model must rebuild them with its own setting. A dead flag (a key that
-never reaches the C code) or a stale table makes delta exactly zero,
+never reaches the C code) or an out-of-date table makes delta exactly zero,
 which the floors DCHI2_FLOORS catch, and the final return to the
 default must reproduce the first vector (the round-trip assertion),
 which a table left in the state of an alternative fails. The vectors

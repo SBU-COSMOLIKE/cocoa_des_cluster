@@ -504,4 +504,4 @@ masked rather than removed (item 9), and Limber-only w_cc and w_cg
 - **`hoverh0` not exported.** It is `static inline`, so it is reconstructed from `dchi_da`.
 - **No Limber switch.** The build has none. The Limber-only vector is assembled from the exported Limber tables with the same Legendre weights. Applied to the non-Limber spectra, that projection reproduces the data-vector w_cc and w_cg to 3e-11.
 - **Ystatistics on/off.** On and off give identical `theory_wrapper` output. The only difference is the final T applied in `compute_data_vector` and in χ². `gammat` and `gamma_c` are always computed at all θ here, because the mask is all ones.
-- **Stale static caches.** The C caches key on cosmology, MOR and selection only. A change of galaxy bias or n(z) does **not** refresh `C_clusterxgalaxyclustering_tomo_tab`. Always use one process per configuration.
+- **Out-of-date static caches.** The C caches key on cosmology, MOR and selection only. A change of galaxy bias or n(z) does **not** refresh `C_clusterxgalaxyclustering_tomo_tab`. Always use one process per configuration.
