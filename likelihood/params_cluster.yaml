@@ -12,6 +12,9 @@
  #   chi and r_0 in comoving Mpc/h. DES_CL_BSZ is the power of
  #   (1+zbar)/1.45 multiplying the whole factor (lighthouse selection[3];
  #   cf. the b_z test of arXiv 2503.13632 eq 1); 0 = the paper's model.
+ # Under cluster_selection_model: 1 (Y1) the same names multiply the halo bias
+ # by BS1 (M/M_piv)^BS2 ((1+z)/1.45)^BSZ inside the bias integral; DES_CL_R0 is
+ # ignored and the fourth slot stays 0.
  # ------------------------------------------------------------------------
   DES_CL_LNLAMBDA0:
     prior:

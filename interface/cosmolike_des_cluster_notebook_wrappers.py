@@ -768,10 +768,8 @@ def _set_state(
     if binning is None:
         binning = (_DATASET["ntheta"], _DATASET["theta_min_arcmin"],
                    _DATASET["theta_max_arcmin"])
-    # cosmolike caches the bin-averaged Legendre kernels by the number
-    # of angular bins and the table key, not by the angular range: the
-    # new key drawn by init_accuracy_boost above is what makes a new
-    # range with the same number of bins take effect
+    # init_binning draws a new table key when the number of bins or the
+    # angular range changes, so the cached Legendre kernels rebuild
     ci.init_binning(
         int(binning[0]),
         binning[1],

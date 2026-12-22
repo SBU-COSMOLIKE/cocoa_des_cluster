@@ -210,6 +210,9 @@ def _ini_list(
   """
   return [tp(x) for x in ini.string(key).replace(",", " ").split()]
 
+# id() of the likelihood object whose initialize ran ci.initial_setup last.
+# The compiled module holds one set of native state, so only that object
+# may compute or score a data vector; an older instance is refused.
 ACTIVE_LIKELIHOOD_ID = None
 
 
@@ -315,6 +318,9 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     self.probe = probe
     probe_key = probe.strip().lower()
     self.has_clusters = probe_key in CLUSTER_PROBES
+    # Cosmic shear and the cluster-only probes (counts, cc, cs) have no
+    # lens galaxies: no galaxy bias is declared and no lens nuisance
+    # parameters are sent for them.
     self.has_lens_galaxies = probe_key not in (
         "xi", "n", "n_cc", "n_cs", "cs", "cc",
     )
@@ -322,6 +328,10 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     self.cov_file = ini.relativeFileName('cov_file')
     self.mask_file = ini.relativeFileName('mask_file')
     self.source_file = ini.relativeFileName('nz_source_file')
+    # A source-only or cluster-only dataset may omit lens_ntomo and
+    # nz_lens_file: the bin count then reads 0, no lens file is opened, and
+    # the mask, data vector and covariance hold zero-length gs, gg and cg
+    # blocks.
     self.lens_ntomo = ini.int("lens_ntomo", 0)
     self.lens_file = (ini.relativeFileName('nz_lens_file')
                       if self.lens_ntomo > 0 else "")
@@ -449,6 +459,8 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     self.len_log10k_interp_2D = len(self.log10k_interp_2D)
     # ------------------------------------------------------------------------
 
+    # This object takes the native state before initial_setup runs: if the
+    # setup fails halfway, an older instance is already refused.
     global ACTIVE_LIKELIHOOD_ID
     ACTIVE_LIKELIHOOD_ID = id(self)
     ci.initial_setup()
@@ -558,9 +570,9 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     # (w(theta), gg) or a lens-source pair (gamma_t, gs) switches to Limber
     # once its C_l agrees with Limber within the tolerance; 0 = no early
     # exit (Fisher derivatives: the switch multipole moves with the
-    # parameters). Above accuracyboost 1 the C_l use the tolerance
-    # divided by 1 + 2 (accuracyboost - 1). The Fourier data vectors
-    # never take the exit.
+    # parameters). Above accuracyboost 1, w(theta) and gamma_t use the
+    # tolerance divided by 1 + 2 (accuracyboost - 1). w_cc and w_cg use
+    # the gg tolerance undivided.
     ci.init_nonlimber_tolerance(
         gg_tol=float(getattr(
             self,
@@ -749,6 +761,8 @@ class _cosmolike_prototype_base(DataSetLikelihood):
             source_multihisto_file = self.source_file,
             source_ntomo = int(self.source_ntomo),
         )
+        # With lens_ntomo = 0, self.lens_nz is an empty (0, 0) array and
+        # no lens sample is declared.
         if self.lens_ntomo > 0:
           ci.init_lens_sample_size(int(self.lens_ntomo))
         ci.init_source_sample_size(int(self.source_ntomo))
@@ -1728,7 +1742,13 @@ class _cosmolike_prototype_base(DataSetLikelihood):
 
     Returns:
       a float, -chi2/2.
+
+    Raises:
+      LoggedError when another likelihood instance ran initialize after
+      this one (the compiled module holds one set of native state).
     """
+    # A shared test may call this through the class with self = None; the
+    # ownership check applies only to a real instance.
     if self is not None and ACTIVE_LIKELIHOOD_ID != id(self):
       raise LoggedError(
           self.log,
@@ -1781,7 +1801,11 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     Raises:
       LoggedError under use_emulator = 1: this project ships no
       data-vector emulator.
+      LoggedError when another likelihood instance ran initialize after
+      this one (the compiled module holds one set of native state).
     """
+    # A shared test may call this through the class with self = None; the
+    # ownership check applies only to a real instance.
     if self is not None and ACTIVE_LIKELIHOOD_ID != id(self):
       raise LoggedError(
           self.log,

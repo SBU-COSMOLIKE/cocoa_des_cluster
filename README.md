@@ -919,6 +919,17 @@ The nuisance parameters and their priors come from the likelihood defaults `like
 | `DES_CL_R0` | $r_0$, scale of the selection bias, in comoving ${\rm Mpc}/h$ | 30 | flat [10, 60] |
 | `DES_CL_BSZ` | power of $(1+\bar z)/1.45$ multiplying the selection factor; 0 is the paper's model | 0 | fixed |
 
+The four selection names serve both selection models. The Y6 model
+(`cluster_selection_model: 2`, the default) reads them as the table says.
+The Y1 model (`cluster_selection_model: 1`) multiplies the halo bias
+inside its mass integral by
+$b_{s0}\,(M/M_{\rm piv})^{b_{s1}}\,((1+z)/1.45)^{b_{s2}}$, with the
+mass-observable pivot $M_{\rm piv} = 5\times10^{14}\,M_\odot/h$,
+the amplitude $b_{s0}$ from `DES_CL_BS1`, the mass slope $b_{s1}$ from
+`DES_CL_BS2` and the redshift power $b_{s2}$ from `DES_CL_BSZ`; it does
+not read
+`DES_CL_R0`.
+
 **Table 9.** The source nuisance parameters (`params_source_y6.yaml`).
 
 | name | meaning | fiducial | prior |

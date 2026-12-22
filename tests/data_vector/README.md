@@ -437,6 +437,10 @@ unstable reference.
 | 4×2pt+N, global level 1 | 3.0×10⁻⁴ | 3.0×10⁻⁴ | 5.4×10⁻¹⁵ | 0.080 |
 | 6×2pt+N, global level 2 | 0.094 | 0.094 | 5.1×10⁻⁹ | 0.080 |
 
+The first three columns keep the early exit at its MCMC tolerance in
+both vectors, so they measure the integration error alone. The last
+column measures the early exit alone.
+
 Figure 2 uses the same panel layout and point symbols as the LSST Y1
 N-random-models figure (`tests/data_vector/README.md` in the lsst_y1
 project, section "Limited N-random-models check in ΛCDM"). It shows

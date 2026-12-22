@@ -50,6 +50,8 @@ The files `des_y3_real.dataset`, `des_y3_unblinded_final.txt`, `des_y3_cov_unbli
 
 The descriptor `des_y3_real.dataset` points the galaxy-only likelihoods of this project (`cosmic_shear`, `combo_3x2pt`, `combo_2x2pt`) at these files. The cluster likelihoods do not use them; the examples `EXAMPLE_EVALUATE3.yaml` (cosmic shear) and `EXAMPLE_EVALUATE4.yaml` (3x2pt) and the unit tests of the galaxy-only likelihoods do. The cluster descriptor also names `pca.txt` and `baryons_logPkR.h5`, but the cluster likelihoods refuse baryon PCAs, and with their default options they read neither file.
 
+A dataset without a lens sample omits `lens_ntomo` and `nz_lens_file`. Its mask, data vector and covariance must then hold only blocks without lens galaxies: cosmic shear, or the cluster-only probes (the counts, cluster clustering `cc` and cluster lensing `cs`), with zero length for `gs`, `gg` and `cg`. A likelihood whose probes include one of those galaxy blocks still stops without a lens sample; both shipped cluster combinations do. The covariance tools always need both samples.
+
 ## Git LFS <a name="git_lfs"></a>
 
 Three files of this folder are stored with Git LFS (the patterns are in `../.gitattributes`): `des_cluster_y6_cov.npy`, `des_y3_cov_unblinded_final.txt`, and `baryons_logPkR.h5`. A clone without `git lfs pull` holds a pointer file in place of each.

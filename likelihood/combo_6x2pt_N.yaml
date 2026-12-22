@@ -6,8 +6,8 @@ data_file: des_cluster_y6_6x2ptN.dataset
 # numerical accuracy
 # accuracyboost: the global CosmoLike accuracy knob: it multiplies the density of
 # CosmoLike's tables (z, k, ell and non-Limber radial grids) and the k_max asked of
-# CAMB (kmax_boltzmann x accuracyboost), and above 1 tightens the non-Limber
-# early-exit tolerances. Larger = more accurate, slower. integration_accuracy sets the
+# CAMB (kmax_boltzmann x accuracyboost), and above 1 tightens the early exits of
+# w(theta) and gamma_t. Larger = more accurate, slower. integration_accuracy sets the
 # quadrature nodes
 # Boosts above 3 are supported after the shared FFTLog zero-padding fix.
 # Use the project convergence checks to choose a higher value.
@@ -21,13 +21,13 @@ internal_accuracyboost: 1.0
 # exact (non-Limber) C_ell sample the galaxy kernels before FFTLog, times
 # accuracyboost. Thin lens bins, or an n(z) ending between grid points, need a finer
 # grid; Limber C_ell and P(k, z) tables are unaffected;
-# used only when adopt_limber_gg: 0 or adopt_limber_gs: 0
+# used when any adopt_limber key (gg, gs, cluster cc or cluster cg) is 0
 nonlimber_accuracyboost: 1.0
 # nonlimber_zmax: upper redshift of that radial grid (core default and minimum 4.0);
 # every kernel must end below it, or its non-Limber C_ell is truncated
 # 4.0 here: the DES cluster and lens kernels end well below z = 4 (4.5 moves the
 # fiducial 3x2pt vector by delta chi2 = 1.7e-6);
-# used only when adopt_limber_gg: 0 or adopt_limber_gs: 0
+# used when any adopt_limber key (gg, gs, cluster cc or cluster cg) is 0
 nonlimber_zmax: 4.0
 # pk_z_refinement: redshift sampling of P(k, z) in CosmoLike. CAMB (or the emulator)
 # supplies a cubic spline. CAMB uses 210 redshifts with dz = 1/35 up to z = 5.
@@ -44,20 +44,21 @@ fastpt_refinement: 1
 # lensing_efficiency_refinement: integer multiplier of the scale-factor grid of the
 # lensing efficiencies, on top of accuracyboost; it also sizes halo-model tables
 lensing_efficiency_refinement: 1
-# nonlimber_tolerance_gg: early exit from the exact (non-Limber) galaxy clustering
-# C_ell: per lens bin, the cheap Limber C_ell takes over at the first ell where the
-# two differ by less than this fraction (0.002 = 0.2%). Smaller = more exact
-# multipoles, slower; accuracyboost above 1 tightens it (2 gives a third). 0 = never
-# switch, the Fisher setting (a moving switch point puts jumps in the derivatives);
-# used only when adopt_limber_gg: 0
+# nonlimber_tolerance_gg: early exit from the exact (non-Limber) C_ell of w(theta),
+# w_cc and w_cg: per spectrum, the cheap Limber C_ell takes over at the first ell where
+# the two differ by less than this fraction (0.002 = 0.2%). Smaller = more exact
+# multipoles, slower. accuracyboost above 1 tightens it for w(theta) only (2 gives a
+# third). 0 = never switch, the Fisher setting (a moving switch point puts jumps in the
+# derivatives);
+# used when adopt_limber_gg, cluster_adopt_limber_cc or cluster_adopt_limber_cg is 0
 nonlimber_tolerance_gg: 0.002
 # nonlimber_tolerance_gs: the same switch for galaxy-galaxy lensing (0.01 = 1%);
 # used only when adopt_limber_gs: 0
 nonlimber_tolerance_gs: 0.01
-# lmax_nonlimber: galaxy clustering and galaxy-galaxy lensing use the exact
+# lmax_nonlimber: galaxy clustering, galaxy-galaxy lensing, w_cc and w_cg use the exact
 # (non-Limber, FKEM) C_ell below this multipole, Limber above (core default 150).
 # Larger = more exact multipoles, slower;
-# used only when adopt_limber_gg: 0 or adopt_limber_gs: 0
+# used when any adopt_limber key (gg, gs, cluster cc or cluster cg) is 0
 lmax_nonlimber: 150
 # integration_accuracy: quadrature nodes of the line-of-sight integrals (each C_ell is
 # a weighted sum of its integrand at fixed Gauss-Legendre nodes in comoving distance).
@@ -117,10 +118,12 @@ adopt_limber_gs: 1
 # at all multipoles
 adopt_limber_gg: 0
 # include_HOD_GX: galaxy probes: 0 = perturbative bias, 1 = halo-model (HOD) galaxy
-# power (Limber only: adopt_limber_gg = adopt_limber_gs = 1)
+# power (Limber only: adopt_limber_gg = adopt_limber_gs = 1). 1 works only in a
+# script that calls ci.set_nuisance_hod: no yaml parameter sets the HOD
 include_HOD_GX: 0
 # include_halo_IA: 0 = the IA_model below, 1 = halo-model IA (Fortuna et al. 2021;
-# NLA only, Limber gs, include_HOD_GX = 0)
+# NLA only, Limber gs, include_HOD_GX = 0, no cluster or CMB lensing). 1 works only
+# in a script that calls ci.set_nuisance_ia_halo
 include_halo_IA: 0
 # nonlimber_lowrank_gg: non-Limber galaxy clustering method: 0 = FKEM (default),
 # 1 = low-rank. FKEM treats only the linear P(k) exactly and adds the nonlinear part
@@ -176,8 +179,8 @@ external_nz_modeling: 0
 
 # intrinsic alignments
 # the options below are used only when use_emulator: 0 or 2
-# IA_redshift_evolution: 0 = no IA, 1 = luminosity-function NLA amplitude (IA_NLA_LF),
-# 2 = one amplitude per source bin, 3 = power law in (1+z)
+# IA_redshift_evolution: 0 = no IA, 2 = one amplitude per source bin,
+# 3 = power law in (1+z)
 IA_redshift_evolution: 3
 # IA_model: 0 = NLA, 1 = TATT
 IA_model: 0
@@ -187,7 +190,8 @@ IA_code: 0
 
 # galaxy bias
 # the options below are used only when use_emulator: 0 or 2
-# bias_model: redshift evolution of [b1, b2, bs2, b3, bmag] (see bias.c)
+# bias_model: redshift evolution of [b1, b2, bs2, b3, bmag] (see bias.c);
+# with b1 code 3 or 4 the one-loop terms need bs2 code 1 or a free per-bin bs2
 bias_model: [0,0,0,1,0]
 
 # cluster observables (arXiv 2503.13631)
@@ -195,8 +199,9 @@ bias_model: [0,0,0,1,0]
 # cluster_kernel_mode: cluster radial kernel in the 2pt functions: 0 = volume only,
 # dV/dz <phi_i|z>; 1 = abundance weighted, dV/dz <phi_i|z> n_lambda(z)
 cluster_kernel_mode: 0
-# cluster_selection_model: selection bias: 0 = none, 1 = Y1 (mass dependent),
-# 2 = Y6 (scale dependent, on the data vector)
+# cluster_selection_model: selection bias: 0 = none, 1 = Y1 (mass dependent, on the
+# halo bias: DES_CL_BSZ is the redshift exponent, DES_CL_R0 is ignored), 2 = Y6
+# (scale dependent, on the data vector)
 cluster_selection_model: 2
 # cluster_ytransform: cluster lensing: 1 = Sigma = Y gamma_t (data and covariance in Y
 # space), 0 = gamma_t
@@ -233,7 +238,8 @@ which_bsims_add_on_dv: "antilles-2"
 # create_baryon_pca: compute the baryon PCs from baryon_pca_select_sims and write them
 # to filename_baryon_pca
 create_baryon_pca: False
-# baryon_pca_select_sims: simulation scenarios the PCs are built from;
+# baryon_pca_select_sims: simulation scenarios the PCs are built from; root-a-b is
+# root-a to root-(b-1), so root-b is left out;
 # used only when create_baryon_pca: True
 baryon_pca_select_sims: "antilles-2-99/antilles-101-378/antilles-380-400"
 # filename_baryon_pca: where create_baryon_pca writes the PCs;

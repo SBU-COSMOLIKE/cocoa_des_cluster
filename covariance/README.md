@@ -657,7 +657,7 @@ the nonlinear Limber spectrum plus the exact (spherical Bessel)
 projection of the linear field minus its Limber projection, computed
 with FFTLog.
 
-`rsd: true` (joint adapter only) adds the linear redshift-space (Kaiser)
+`rsd: true` adds the linear redshift-space (Kaiser)
 term $`-\int W f D j_\ell''(k\chi) d\chi`$ to the exact projection of
 every galaxy and cluster field, with $`f = d\ln D/d\ln a`$. It needs
 `nonlimber: true`, since the term lives in the exact projection. Thin
@@ -669,8 +669,10 @@ and the notebook) defaults to `nonlimber: true`, `rsd: true`, `ia: none`,
 the clustering model of the likelihood (`adopt_limber_gg: 0`,
 `cluster_adopt_limber_cc: 0`, `cluster_adopt_limber_cg: 0`); it rejects
 intrinsic alignment. The galaxy/shear 3x2pt adapter
-(`des_cluster_covariance.py`) defaults to `nonlimber: true` without RSD,
-accepts the IA options below, and rejects `rsd: true`.
+(`des_cluster_covariance.py`) defaults to `nonlimber: true` without RSD
+and accepts the IA options below. `rsd: true` is accepted with
+`ia: none` or the NLA model, and refused with the TATT model or
+`nonlimber_lowrank_rank` above 0.
 
 For example, to include a constant NLA amplitude of 0.6 in every source bin:
 
