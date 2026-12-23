@@ -196,8 +196,8 @@
   # ------------------------------------------------------------------------
   # ------------------------------------------------------------------------
   # Lens photo-z stretch (eq 30). Table I lists no stretch parameter for the
-  # Y6-like analysis: fixed to 1 (the likelihood's default for a missing
-  # DES_DZ2_L is 0, which is not "no stretch", so keep these entries).
+  # Y6-like analysis: fixed to 1, no stretch (also the likelihood's default
+  # for a missing DES_DZ2_L; these entries state the value explicitly).
   DES_DZ2_L1:
     value: 1.0
     latex: \sigma z_\mathrm{l,DES}^1

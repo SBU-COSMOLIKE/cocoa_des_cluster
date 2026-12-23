@@ -1614,10 +1614,10 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     galaxy-galaxy lensing, the bias terms DES_B1_<i> (linear), DES_B2_<i>,
     DES_BMAG_<i> (magnification), DES_B3NL_<i>, DES_BK_<i>, the photo-z
     shift DES_DZ_L<i> and the photo-z stretch DES_DZ2_L<i>. A name absent
-    from params counts as 0, except the linear bias, which counts as 1.
-    The value 0 is not neutral for the stretch: the stretch multiplies the
-    width of the n(z) about its mean (1 = no stretch), which is why the lens
-    parameter files always declare DES_DZ2_L<i>.
+    from params counts as 0, except the linear bias and the stretch, which
+    count as 1. The stretch multiplies the width of the n(z) about its mean
+    (1 = no stretch); CosmoLike refuses a stretch that is not positive, so
+    0 is never a neutral value for it.
 
     With external_nz_modeling, the lens n(z) read at initialize is passed
     again at every point, so a user function of the nuisance parameters can

@@ -117,6 +117,8 @@ Do not regenerate references to silence an unexplained failure. The
 of the data-vector tests; the data-vector guide's
 [FAQ: What does this project's snapshot hold?](data_vector/README.md#frozen_copy)
 lists its files. The covariance tests store no reference values.
+A deliberate refreeze follows the maintainer guide of the shared test
+units of Cosmolike Core (`MAINTAINERS.md`), section "The frozen snapshot".
 
 ## Checking the hybrid examples <a name="hybrid_example_checks"></a>
 

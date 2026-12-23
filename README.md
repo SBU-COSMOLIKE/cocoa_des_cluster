@@ -687,8 +687,8 @@ intermediate quantities; production calculations use the CLI interfaces.
 These steps assume Cocoa and this project are installed, the Cocoa Conda environment
 is active, the shell is Bash, and the current folder is `cocoa/Cocoa/`.
 
-Compile the project first; the covariance notebook also needs the optional
-covariance build described [below](#computing_covariances).
+Compile the project first; the covariance notebook also needs the
+covariance build, included by default and described [below](#computing_covariances).
 
 **Step :one:**: activate Cocoa.
 
@@ -744,7 +744,7 @@ flowchart TD
 
 Read `EXAMPLE_EVALUATE1.ipynb` first: it introduces each cluster observable
 that `EXAMPLE_EVALUATE2.ipynb` then varies. The covariance notebook needs
-the optional covariance build and continues in the covariance guide.
+the covariance build (included by default) and continues in the covariance guide.
 
 Choose the Python kernel from the activated Cocoa environment and restart it
 after recompiling. The [covariance guide](covariance/README.md) explains the
@@ -1015,7 +1015,7 @@ and
     python ./projects/des_cluster/scripts/make_synthetic_data.py --threads 3
 
 > [!NOTE]
-> The frozen regression checks of the unit tests read their own copy of the data vector, the n(z), the covariance, the examples and the likelihood defaults, the snapshot in `tests/frozen/`, so a change to these files does not reach them. The data-vector guide's [FAQ: What does this project's snapshot hold?](tests/data_vector/README.md#frozen_copy) lists what the snapshot holds.
+> The frozen regression checks of the unit tests read their own copy of the data vector, the n(z), the covariance, the examples and the likelihood defaults, the snapshot in `tests/frozen/`, so a change to these files does not reach them. The data-vector guide's [FAQ: What does this project's snapshot hold?](tests/data_vector/README.md#frozen_copy) lists what the snapshot holds. To carry a deliberate change into the snapshot, follow the maintainer guide of the shared test units of Cosmolike Core (`MAINTAINERS.md`), section "The frozen snapshot".
 
 # Unit tests and validation tools <a name="des_cluster_unit_tests"></a>
 

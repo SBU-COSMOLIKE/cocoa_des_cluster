@@ -211,7 +211,7 @@ used in the biased-tracer cNG approximation. It does not represent a
 selected-cluster trispectrum or add the missing cluster one-halo terms
 and non-SSC count–spectrum correlations.
 
-| Output in `covariance/` | Contents |
+| Output in `chains/covariance/` | Contents |
 | --- | --- |
 | `forecast_cluster.npz` | Full computed G, SSC, cNG, total, ordering and settings. |
 | `forecast_likelihood_selection.npz` | Cut components, supplied total, original entry indices and probe labels. |
