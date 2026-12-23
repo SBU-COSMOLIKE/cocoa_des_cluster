@@ -201,6 +201,37 @@ survey and its likelihood mask.
 The joint grid and mask checks are in
 [test_joint_profiles.py](test_joint_profiles.py) and
 [test_fom_mask.py](test_fom_mask.py).
+
+[test_fom_mask.py](test_fom_mask.py) also holds three amplitude checks.
+Each compares the assembled covariance with an independent assembly of
+the same terms: the Gaussian term (G), the super-sample covariance (SSC)
+and the connected non-Gaussian term (cNG).
+
+- `test_assembled_survey_amplitudes`: a synthetic two-bin survey through
+  the compiled interface, in Fourier and real space. G, SSC, cNG, the
+  total, the signal and, in real space, the pair area of each angular
+  bin, which normalizes the noise term, must agree.
+- `test_project_fourier_forecast_area_and_signal`: the galaxy adapter
+  ([des_cluster_covariance.py](../../covariance/des_cluster_covariance.py)).
+  Its forecast area must equal 4143 deg² to a relative $`10^{-12}`$, and
+  the band-averaged signal and the Gaussian term of a cosmic-shear, a
+  galaxy–shear and a galaxy-clustering row must match the closed
+  formulas.
+- `test_assembled_cluster_amplitudes`: the joint adapter
+  ([des_cluster_joint_covariance.py](../../covariance/des_cluster_joint_covariance.py)).
+  One cluster–galaxy, one cluster–cluster and one cluster–shear row and
+  one count are rebuilt from shell quantities: G, SSC, cNG, the total
+  and the signals.
+
+The cluster check is a controlled test: the counts and the two-point
+statistics share one spherical cap of 4143 deg², with no mask spectrum,
+pair correlation or cluster area table. With one footprint, the
+count–two-point SSC is consistent by construction. The check does not
+cover counts whose footprint differs from the two-point footprint, the
+pending two-footprint case; for that case
+[test_footprint_inputs.py](test_footprint_inputs.py) still requires the
+SSC approximation to fail when the Cauchy–Schwarz bound is violated.
+
 Use the [covariance notebook](../../EXAMPLE_EVALUATE_COVARIANCE.ipynb)
 for full matrices and numerical refinement. Subset positivity alone does
 not establish full-matrix positivity or parameter-error convergence.
