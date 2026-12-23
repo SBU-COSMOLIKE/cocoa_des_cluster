@@ -21,6 +21,8 @@
     "frozen/data/des_y6_cluster.nz": "7360094f9b44093adef6fe647b2eb1f7d9a22e8b67d7caad84ae623ba3d00e9f",
     "frozen/data/des_y6_maglim.nz": "e058a31cb355fbb1b8067266adedcdc96c8156f9d53dc1c57548609a3252a372",
     "frozen/data/des_y6_source.nz": "31d9d1c4b6d4cc4aead17f3238c389f5e90555e38555bade2a953350252b423b",
+    "frozen/data/higher_order_example4.modelvector": "e014d249cdd11f2c92043a3a5f1089f790f2e91b5921d76dbfd65f61b047b384",
+    "frozen/data/strong_tatt_example4.modelvector": "b8ef23899de5cc975ff364f96f158d756592621619e344bfdb2ce31f930041ce",
     "frozen/data/synthetic_des_y3.dataset": "c97c3517d53803fd2edeeccf026356b167042fede8e65134a9ac82f1c7dde27e",
     "frozen/data/synthetic_des_y3.modelvector": "6b8af32eb30449295db7378937d6a8480ea182b1dd836aded92196997ec68bba",
     "frozen/data/tatt_des_y3.dataset": "440ec8fbdc9eaaf125d9639bca2d679a5876f733475327d8f2ca4d6c8f38c69b",
@@ -30,7 +32,9 @@
     "frozen/frozen_config_example3.py": "72d7f3cb457146ed6fcf3a0e2ec64d0be7837d0d610205f86c410bee6988036f",
     "frozen/frozen_config_example4.py": "f6e84343c8293abe1506029f31ec9683df26fdb7e363a00deb6c559402fc7eb6",
     "frozen/frozen_config_example4_2x2pt.py": "46f245d7280c6ba604562f269b2054dd23f958e83b1be0d54f4de94c59e0b759",
+    "frozen/higher_order_example4.json": "7ea3bfad01785bfc71b0d94832ba137c65ca3708a8dcccb5db674be1d9707f12",
     "frozen/nmodels_example4.npz": "38ba1cc575566b3fdf76381800f1177715fe5091465ffa47198b0f0fe6794dcc",
-    "frozen/reference_chi2.json": "2802207e6996c72b6e8a84557fce31980d789a356019cd7d8e803a5eca9f78df"
+    "frozen/reference_chi2.json": "2815989596adc8523c47477a48c96dfe52926eab88011c24fb8902beb62c2f92",
+    "frozen/strong_tatt_example4.json": "31e86abcfa045637aeae2f9cb46f76e12a1346bd555d4823c01239d21cc974d4"
   }
 }
