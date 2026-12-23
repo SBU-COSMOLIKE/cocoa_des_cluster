@@ -5,7 +5,10 @@
 # shared_test_units/) writes the label's case of accuracy_run.py as a
 # benchmark yaml, RUN/survey_fisher/<label>_benchmark.yaml; then
 # fisher_summary_lcdm_<label> computes its Fisher matrix into
-# RUN/survey_fisher/<label>/.
+# RUN/survey_fisher/<label>/fom_summary/.
+
+source "${CORE_DIR:?}/shared_test_units/archive_incomplete_step.sh" || return 1
+source "${CORE_DIR:?}/shared_test_units/fisher_resume.sh" || return 1
 
 if [ "${WITH_FISHER:?}" = 1 ]; then
   # the run folder as an absolute path, with symbolic links resolved
@@ -14,7 +17,7 @@ if [ "${WITH_FISHER:?}" = 1 ]; then
   RUN_ABS="$(cd "${RUN_DIR:?}" && pwd -P)" || return 1
   for LABEL in shear shear_tatt 3x2pt 3x2pt_tatt 4x2pt_N 6x2pt_N; do
     CONFIG="${RUN_ABS:?}/survey_fisher/${LABEL}_benchmark.yaml"
-    OUTPUT="${RUN_ABS:?}/survey_fisher/${LABEL}"
+    OUTPUT="${RUN_ABS:?}/survey_fisher/${LABEL}/fom_summary"
     run_step "fisher_prepare_${LABEL}" 1 \
       "${CORE_DIR:?}/shared_test_units/survey_reporting.py" fisher \
       --project "${PROJECT_DIR:?}" \
@@ -31,11 +34,11 @@ if [ "${WITH_FISHER:?}" = 1 ]; then
     else
       DRIVER="${TESTS_DIR:?}/check_fom_convergence.py"
     fi
-    run_step "fisher_summary_lcdm_${LABEL}" "${RANKS:?}" \
+    run_fisher_step "fisher_summary_lcdm_${LABEL}" "${OUTPUT}" contours "${RANKS:?}" \
       "${DRIVER}" --mpi --configuration "${CONFIG}" \
       --output "${OUTPUT}" \
       --save-fisher-contours \
-      || { error "STEP FAILED: fisher_summary_lcdm_${LABEL}"; return 1; }
+      || return 1
   done
 fi
 unset -v LABEL CONFIG OUTPUT DRIVER
