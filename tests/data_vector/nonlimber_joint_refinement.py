@@ -49,14 +49,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(TESTS_DIR), "interface"))
 import cocoa_test_utils as u
 
 from shared_test_units.baseline_yamls import yaml_path
-from shared_test_units.nonlimber_checks import JointRefinement, main
+from shared_test_units.nonlimber_checks import JointRefinement, main, selected_split
 from shared_test_units.survey_points_and_blocks import OPTICAL_BLOCKS
 
 
-# The N-models example (EXAMPLE_EVALUATE4.yaml) is the w0waCDM 3x2pt
-# likelihood. It computes galaxy clustering with FKEM below the cap and
-# galaxy-galaxy lensing with Limber at every multipole (adopt_limber_gs
-# 1). Every setting keeps that projection.
+# Stage 2 selects the galaxy-shear projection in the working YAML.
 study = JointRefinement(
     project="des_cluster",
     probe="3x2pt",
@@ -64,14 +61,14 @@ study = JointRefinement(
     sizes_getter="compute_data_vector_3x2pt_real_sizes",
     blocks=OPTICAL_BLOCKS,
     split=("gs", "gg"),
+    split_loader=selected_split,
+    adaptive_caps=True,
     projection={
         "nonlimber_lowrank_gg": 0,
         "adopt_limber_gg": 0,
-        "adopt_limber_gs": 1,
     },
     notes=(
-        "galaxy-galaxy lensing is Limber at every multipole (adopt_limber_gs 1): "
-        "the cap and the gs early exit do not apply to gamma_t",
+        "Only the selected non-Limber blocks respond to cap changes.",
     ),
 )
 

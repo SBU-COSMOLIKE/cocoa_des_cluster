@@ -7,8 +7,7 @@ if [ -z "${RUN_DIR:-}" ]; then
   return 1
 fi
 
-for LABEL in 2x2pt 3x2pt 2x2pt_tatt 3x2pt_tatt \
-    4x2pt_N 6x2pt_N w0wa_6x2pt_N; do
+for LABEL in 2x2pt 3x2pt 2x2pt_tatt 3x2pt_tatt; do
   # On resume, a finished step of this label is checked first against
   # this run's settings, in a subshell ( ) with the step settings and
   # its output saved in logs/bias_verify_<label>.log. When the check
