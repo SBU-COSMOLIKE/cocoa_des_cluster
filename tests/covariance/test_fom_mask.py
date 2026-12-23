@@ -26,6 +26,10 @@ sys.path.insert(0, str(PROJECT / "tests"))
 sys.path.insert(0, str(CORE))
 
 from shared_test_units.common import make_model
+from shared_test_units.covariance_suites import assembled
+import survey_inputs
+import des_cluster_covariance as survey
+import des_cluster_joint_covariance as cluster_survey
 from shared_test_units.covariance_fom_and_checks import _derivative_inputs, _layout, _resolve
 
 
@@ -103,3 +107,24 @@ def test_native_joint_mask_maps_to_the_covariance():
     np.testing.assert_array_equal(layout["native_rows"], selected)
     np.testing.assert_array_equal(layout["covariance_rows"], np.searchsorted(valid, selected))
     np.testing.assert_array_equal(layout["count_positions"], np.arange(1240, 1252))
+
+
+def test_assembled_survey_amplitudes(tmp_path):
+    assembled.check_assembled_survey_amplitudes(
+        survey_inputs.ci, tmp_path,
+        lens_stretch=survey_inputs.LENS_STRETCH,
+    )
+
+
+def test_project_fourier_forecast_area_and_signal():
+    assembled.check_project_fourier_forecast_area_and_signal(
+        survey_inputs.ci, survey,
+        expected_area_sr=4143.0*(np.pi/180.0)**2,
+    )
+
+
+def test_assembled_cluster_amplitudes():
+    assembled.check_assembled_cluster_amplitudes(
+        survey_inputs.ci, cluster_survey,
+        expected_area_sr=4143.0*(np.pi/180.0)**2,
+    )
