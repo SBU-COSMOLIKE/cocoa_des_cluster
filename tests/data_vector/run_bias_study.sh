@@ -1,6 +1,9 @@
 #!/bin/bash
-# Sourced in stage 2 after survey_draws. Joint cluster cases retain the
-# cluster blocks and their cross-covariance while only gg changes engine.
+# Sourced in stage 2 after survey_draws. The free-bias study runs on the
+# optical cases only: 2x2pt and 3x2pt, each with NLA and with TATT. The
+# cluster cases are out: their cluster-galaxy clustering (cg) takes the
+# linear bias b1 alone and stops on a nonzero quadratic bias b2, which
+# this study varies.
 
 if [ -z "${RUN_DIR:-}" ]; then
   pfail 'RUN_DIR'
