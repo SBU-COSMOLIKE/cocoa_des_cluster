@@ -290,6 +290,8 @@ FASTPT_HIGH_SETTINGS = {
 # modules import.
 # No project-wide nla_dataset: the galaxy-only entries name their own,
 # and the cluster entries must keep their shipped data_file.
+FASTPT_COMPARISON_POINTS = _cct.fastpt_comparison_points(prefix="DES")
+
 _H = _cct.CocoaTestHarness(
     worker_file=__file__,
     interface_module="cosmolike_des_cluster_interface",
@@ -299,7 +301,7 @@ _H = _cct.CocoaTestHarness(
     high_accuracy_likelihood=HIGH_ACCURACY_LIKELIHOOD,
     fastpt_low_settings=FASTPT_LOW_SETTINGS,
     fastpt_high_settings=FASTPT_HIGH_SETTINGS,
-    fastpt_points=_cct.fastpt_comparison_points(prefix="DES"),
+    fastpt_points=FASTPT_COMPARISON_POINTS,
 )
 
 # ---- module functions re-exported from the core (no project state) ----------
