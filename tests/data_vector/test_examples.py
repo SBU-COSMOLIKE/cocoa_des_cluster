@@ -10,6 +10,9 @@ per model:
   - race test: the fiducial evaluated fresh and as the 10th of 10
     cosmologies in one process must agree within RACE_TOLERANCE (1e-4).
 
+The 3x2pt class also checks two additional frozen points: the strong TATT
+point and the higher-order point (the comment above TestExample4ThreeXTwo).
+
 Why: the chi2 test catches a change of the code or of the inputs that
 moves the likelihood; the race test catches state that one evaluation
 leaves for the next, such as a cache that is not rebuilt or a race
@@ -366,6 +369,25 @@ TestExample3CosmicShear = u.example_suite(
 # term (BTA). The NLA point sets DES_A2_1 = DES_BTA_1 = 0, which switches
 # those terms off; the TATT tests write cocoa_test_utils.TATT_POINT over
 # the point instead.
+#
+# The class also checks two additional frozen points of example4, each in
+# a process of its own (cocoa_test_utils describes both points):
+#   - test_strong_tatt_frozen_point: TATT at the strong TATT point, the
+#     DES Y6 cosmic-shear MAP point (tests/frozen/strong_tatt_example4.json);
+#     the weak TATT_POINT of tests 11-12 checks the tidal second-order
+#     terms only weakly;
+#   - test_higher_order_frozen_point: NLA with nonzero b2, magnification
+#     in the non-Limber galaxy-shear and point masses
+#     (tests/frozen/higher_order_example4.json).
+# Each passes when two numbers stay below CHI2_TOLERANCE (0.2):
+#   - |chi2 - reference|, with the reference_chi2.json entry of the point;
+#   - (d - d_ref)^T C^-1 (d - d_ref), with d the full predicted data
+#     vector, d_ref its saved copy (frozen/data/<point>.modelvector) and
+#     C^-1 the masked inverse covariance.
+# The data sets were not generated at these points, so their chi2 is far
+# from zero and responds linearly to small changes. The vector distance
+# measures the change of the prediction itself: it is zero when the code
+# and inputs reproduce the saved vector.
 #
 # To run (from the Cocoa/ folder, cocoa environment active,
 # start_cocoa.sh sourced):

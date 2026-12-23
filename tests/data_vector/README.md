@@ -236,7 +236,10 @@ them into their own yamls, or ask an AI assistant to do the transfer.
 Each example gets a $\chi^2$ drift check and a race-condition check;
 the galaxy-only examples get both in the NLA and in the TATT
 intrinsic-alignment model. The TATT variants set the values of
-Table 3.
+Table 3, a weak TATT point: its tidal amplitudes $`A_2`$ and
+$`b_{\rm TA}`$ are 0.05, so they check the tidal second-order terms only
+weakly. The TATT cases of the accuracy checks start from that point
+too, so it stays unchanged.
 
 **Table 3.** The settings of the TATT variants.
 
@@ -246,6 +249,22 @@ Table 3.
 | `DES_A2_1` | 0.05 |
 | `DES_BTA_1` | 0.05 |
 | `DES_A2_2` | -1.51541 |
+
+The galaxy-only 3x2pt configuration also checks two additional points
+of the snapshot, each in a process of its own:
+
+- the strong TATT point ([record](../frozen/strong_tatt_example4.json)),
+  the maximum a posteriori point of a DES Y6 cosmic-shear TATT chain,
+  converted to the CosmoLike pivot redshift $`z = 0.62`$;
+- the higher-order point ([record](../frozen/higher_order_example4.json)),
+  with NLA, a nonzero quadratic bias $`b_2`$, magnification bias in the
+  non-Limber galaxy–galaxy lensing, and point masses.
+
+Each of the two checks passes when its $`\chi^2`$ stays within 0.2 of
+the saved value and the prediction distance $`\Delta\chi^2`$ of the
+full data vector from its saved copy is below 0.2. The comments of
+`tests/cocoa_test_utils.py` give the values of both points and the
+pivot conversion.
 
 The two checks and their pass limits are the shared frozen-reference
 and race-condition contract
@@ -285,6 +304,8 @@ checks.
 | 10 | `test_examples.py` | 3x2pt; IA modeling: NLA | race condition (OpenMP threading): fiducial alone vs after nine other cosmologies |
 | 11 | `test_examples.py` | 3x2pt; IA modeling: TATT | χ² score drift against the stored fiducial reference |
 | 12 | `test_examples.py` | 3x2pt; IA modeling: TATT | race condition (OpenMP threading): fiducial alone vs after nine other cosmologies |
+| - | `test_examples.py` | 3x2pt; IA modeling: TATT | strong TATT point: χ² score and full data vector against the stored references |
+| - | `test_examples.py` | 3x2pt; IA modeling: NLA | higher-order point: χ² score and full data vector against the stored references |
 | 13 | `test_examples.py` | 2x2pt (`des_cluster.combo_2x2pt`); IA modeling: NLA | χ² score drift against the stored fiducial reference |
 | 14 | `test_examples.py` | 2x2pt (`des_cluster.combo_2x2pt`); IA modeling: NLA | race condition (OpenMP threading): fiducial alone vs after nine other cosmologies |
 | 15 | `test_examples.py` | 2x2pt (`des_cluster.combo_2x2pt`); IA modeling: TATT | χ² score drift against the stored fiducial reference |
@@ -1704,6 +1725,8 @@ the shared list.
 |---|---|
 | `data/` | the tests' own copy of the two data sets. The synthetic DES Y6-like one: the dataset descriptors, the joint data vector, the covariance, the two masks, and the n(z) of the sources, the lenses, and the clusters. The DES Y3 placeholder: the dataset descriptor, the data vector, the covariance, the baseline mask, and the n(z) of the sources and the lenses. Plus the two data vectors generated for the galaxy-only examples, with their descriptors (next FAQ) |
 | `nmodels_example4.npz` | the stored points and high-accuracy vectors of the [N-random-models check](#nmodels_check) |
+| `strong_tatt_example4.json` | the record of the strong TATT point of the galaxy-only 3x2pt example; its saved vector is `data/strong_tatt_example4.modelvector` |
+| `higher_order_example4.json` | the record of the higher-order point of the galaxy-only 3x2pt example; its saved vector is `data/higher_order_example4.modelvector` |
 | `EXAMPLE_EVALUATE{1,2,3,4}.yaml` | snapshots kept only so a human can diff how the live examples drifted since the freeze |
 
 The files of the project's `data/` folder that no example reads stay out of the copy
@@ -1721,6 +1744,11 @@ references sit at $\chi^2 < 10^{-12}$, and the cluster ones
 (`example1`, `example2`) at $\chi^2=1.0718\times10^{-4}$ and
 $0.025698$, respectively, under the current MCMC settings
 ([saved scores](../frozen/reference_chi2.json)).
+
+The two additional galaxy-only 3x2pt points are the exception: they
+evaluate the generated vectors away from the point that made them, so
+their $`\chi^2`$ is far from zero. Their tests therefore also compare
+the full predicted data vector with its saved copy.
 
 The Cosmolike Core README, section "Frozen references and the race
 check", explains why a $`\chi^2`$ comparison needs such a vector.
@@ -1767,7 +1795,8 @@ runs every test file in one process.
 
 The frozen reference, race-condition and accuracy checks build their
 models in worker subprocesses. Each live projection accuracy test uses
-its own subprocess through `own_process`.
+its own subprocess through `own_process`, and so does each of the two
+additional galaxy-only 3x2pt points of `test_examples.py`.
 
 The two ladders, the two non-Limber
 checks, and the photo-z convention check read the full data vector
