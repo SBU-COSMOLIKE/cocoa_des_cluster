@@ -196,6 +196,7 @@ _CONFIG = {
     # Base early-exit tolerances; Fisher reads temporarily use zero.
     "nonlimber_tolerance_gg": 0.002,
     "nonlimber_tolerance_gs": 0.01,
+    "nonlimber_tolerance_ss": 0.0002,
     # FKEM multipole cap, separate from the low-rank engine cap.
     "lmax_nonlimber": 150,
     # Upper redshift, independent of sampling; matches this project YAML.
@@ -220,6 +221,7 @@ _CONFIG = {
     # C-FAST-PT internal (convolution) grid / output grid; 1.0 = equal
     "internal_accuracyboost": 1.0,
     "adopt_limber_gs": 1,
+    "adopt_limber_ss": 1,
     "adopt_limber_gg": 0,
     "include_HOD_GX": 0,
     "include_halo_IA": 0,
@@ -423,6 +425,7 @@ def init_cosmolike(
         gg_tol=float(_CONFIG["nonlimber_tolerance_gg"]),
         gs_tol=float(_CONFIG["nonlimber_tolerance_gs"]),
     )
+    ci.init_nonlimber_tolerance_ss(ss_tol=float(_CONFIG["nonlimber_tolerance_ss"]))
     ci.init_lmax_nonlimber(lmax=int(_CONFIG["lmax_nonlimber"]))
     ci.init_nonlimber_accuracy_boost(
         nonlimber_boost=float(_CONFIG["nonlimber_accuracyboost"]),
@@ -450,6 +453,7 @@ def init_cosmolike(
     )
     ci.init_fpt_internal_boost(internal_boost=float(_CONFIG["internal_accuracyboost"]))
     ci.init_adopt_limber_gs(adopt_limber_gs=int(_CONFIG["adopt_limber_gs"]))
+    ci.init_adopt_limber_ss(adopt_limber_ss=int(_CONFIG["adopt_limber_ss"]))
     ci.init_adopt_limber_gg(adopt_limber_gg=int(_CONFIG["adopt_limber_gg"]))
     ci.init_include_HOD_GX(include_HOD_GX=int(_CONFIG["include_HOD_GX"]))
     ci.init_include_halo_IA(include_halo_IA=int(_CONFIG["include_halo_IA"]))
@@ -1384,6 +1388,7 @@ def get_fisher_datavector(
         interface=ci,
         production_gg=_CONFIG["nonlimber_tolerance_gg"],
         production_gs=_CONFIG["nonlimber_tolerance_gs"],
+        production_ss=_CONFIG["nonlimber_tolerance_ss"],
     ):
         return get_datavector(
             As_1e9=float(param[0]),

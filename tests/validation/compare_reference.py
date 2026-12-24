@@ -293,6 +293,7 @@ def load_config(
         "cluster_hmf_alpha_mode",
     )
     lik = {k: y[k] for k in keys}
+    lik["adopt_limber_ss"] = y.get("adopt_limber_ss", 1)
     if hmf_alpha_mode is not None:
         lik["cluster_hmf_alpha_mode"] = int(hmf_alpha_mode)
     # the reference point's changes to Table I (reference_cluster.FIDUCIAL)
@@ -888,6 +889,8 @@ def init_c(
     )
     ci.init_fpt_internal_boost(internal_boost=float(lk["internal_accuracyboost"]))
     ci.init_adopt_limber_gs(adopt_limber_gs=int(lk["adopt_limber_gs"]))
+    if hasattr(ci, "init_adopt_limber_ss"):
+        ci.init_adopt_limber_ss(adopt_limber_ss=int(lk.get("adopt_limber_ss", 1)))
     ci.init_adopt_limber_gg(adopt_limber_gg=int(lk["adopt_limber_gg"]))
     ci.init_include_HOD_GX(include_HOD_GX=int(lk["include_HOD_GX"]))
     ci.init_include_halo_IA(include_halo_IA=int(lk["include_halo_IA"]))

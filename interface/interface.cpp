@@ -251,6 +251,13 @@ PYBIND11_MODULE(cosmolike_des_cluster_interface, m)
       (py::arg("adopt_limber_gs") = 1).none(false)
     );
 
+  m.def("init_adopt_limber_ss",
+      &cosmolike_interface::init_adopt_limber_ss,
+      "Cosmic shear: 1 = Limber at every multipole (default); "
+      "0 = FKEM below Ntable.LMAX_NOLIMBER",
+      (py::arg("adopt_limber_ss") = 1).none(false)
+    );
+
   m.def("init_adopt_limber_gg",
       &cosmolike_interface::init_adopt_limber_gg,
       "Galaxy clustering: 0 = non-Limber below Ntable.LMAX_NOLIMBER, "
@@ -283,6 +290,17 @@ PYBIND11_MODULE(cosmolike_des_cluster_interface, m)
       "now: the init_nonlimber_tolerance settings, divided by "
       "1 + 2 (accuracy boost - 1) above accuracy boost 1. w_cc and w_cg "
       "use the gg setting undivided"
+    );
+
+  m.def("init_nonlimber_tolerance_ss",
+      &cosmolike_interface::init_nonlimber_tolerance_ss,
+      "Real-space FKEM shear early-exit tolerance; 0 disables early exit",
+      (py::arg("ss_tol") = 0.0).none(false)
+    );
+
+  m.def("get_nonlimber_tolerance_ss",
+      &cosmolike_interface::get_nonlimber_tolerance_ss,
+      "Current boosted real-space FKEM shear early-exit tolerance"
     );
 
   m.def("init_include_HOD_GX",
@@ -828,6 +846,14 @@ PYBIND11_MODULE(cosmolike_des_cluster_interface, m)
       "Compute shear-shear (fourier - limber) data vector at all tomographic"
       " bins and many ell (vectorized). Returns (EE, BB); only the pairs "
       "ni <= nj are filled, the others are 0",
+      py::arg("l").none(false),
+      py::return_value_policy::move
+    );
+
+  m.def("C_ss_tomo",
+      &cosmolike_interface::C_ss_tomo_cpp,
+      "Compute FKEM cosmic-shear spectra at the requested multipoles. "
+      "Returns (EE, BB) with only ni <= nj filled",
       py::arg("l").none(false),
       py::return_value_policy::move
     );
