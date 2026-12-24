@@ -238,18 +238,35 @@ ACCURACY_DIAGNOSTIC_FINER_LOCAL_FACTOR = 5
 # The N-random-models check (test_accuracy.py) compares the default and
 # the high-accuracy settings at 50 points drawn from a prior.
 # NMODELS_CURRENT_PRIOR = True draws them from the sampled priors and the
-# joint prior cuts of the live NLA evaluation yaml of the example (the
-# "provenance" entry of EXAMPLES), with that yaml's own CAMB settings. The
-# check runs on the optical 3x2pt example only; the pair is (EXAMPLES key,
-# plot label).
+# joint prior cuts of the live NLA evaluation yaml of the example, with
+# that yaml's own CAMB settings.
+#
+# The "provenance" entry of EXAMPLES names that example; it does not by
+# itself say which copy of the yaml the check reads. example_yaml_path in
+# shared_test_units/baseline_yamls.py chooses the copy:
+#   - in a test run, COCOA_TEST_YAMLS names the folder of the run's working
+#     copies (tests/data_vector/run_end_to_end.sh exports it). An example
+#     with a committed baseline in tests/baseline_yamls/ and a working copy
+#     is read from the working copy, which can hold settings chosen earlier
+#     in this run. Any other example keeps the named path;
+#   - outside a run, the check reads the named path, here the example at
+#     the project root;
+#   - a caller that requires a baseline (require_baseline, as in
+#     nonlimber_joint_refinement.py) reads the committed baseline outside
+#     a run and requires the working copy in a run.
+#
+# The check runs on the optical 3x2pt example only; the pair is (EXAMPLES
+# key, plot label).
 NMODELS_CURRENT_PRIOR = True
 NMODELS_EXAMPLES = (("example4", "DES Cluster - 3×2pt"),)
 
 
 # The frozen configurations. "likelihood" is the cobaya component
 # name, needed to reach that block inside the loaded info dictionary;
-# "provenance" names the current evaluation YAML for the random-model
-# test. frozen/ retains a snapshot for reference.
+# "provenance" names the example's evaluation yaml, relative to the
+# project; the N-random-models comment above says which copy of it that
+# check reads. freeze_example (shared_test_units/freeze.py) writes the
+# "frozen_module" snapshot in frozen/ from this named path itself.
 # Examples 1-2 read the ONE joint data vector and covariance of the
 # synthetic DES Y6-like data set (ss, gs, gg, cg, N, cc, cs; 2812
 # entries); each combination's mask selects its blocks. Examples 3-4
