@@ -22,7 +22,7 @@ and example4 = 3x2pt with its 2x2pt reduction, on the DES Y3
 placeholder data set), the TATT point and the generated data vectors
 of the galaxy-only examples, the high-accuracy settings of the
 accuracy checks, and the process isolation of the galaxy tests that
-build their models in process. It binds all of it to ONE
+build their models in process. It binds all of it to one
 shared_test_units.CocoaTestHarness instance whose methods are re-exported
 here under the names the test modules use, so the test modules and
 generate_frozen_reference.py import everything from this module.
@@ -267,13 +267,13 @@ NMODELS_EXAMPLES = (("example4", "DES Cluster - 3×2pt"),)
 # project; the N-random-models comment above says which copy of it that
 # check reads. freeze_example (shared_test_units/freeze.py) writes the
 # "frozen_module" snapshot in frozen/ from this named path itself.
-# Examples 1-2 read the ONE joint data vector and covariance of the
+# Examples 1-2 read the one joint data vector and covariance of the
 # synthetic DES Y6-like data set (ss, gs, gg, cg, N, cc, cs; 2812
 # entries); each combination's mask selects its blocks. Examples 3-4
 # (and example4's 2x2pt reduction) read the DES-Y3 placeholder data
 # set (ss, gs, gg; 900 entries) through the generated vectors above:
 # "nla_dataset" and "tatt_dataset" name the descriptor each IA model
-# evaluates against. An entry WITHOUT "tatt_dataset" has no TATT
+# evaluates against. An entry without "tatt_dataset" has no TATT
 # variant (has_tatt below).
 EXAMPLES = {
     # CL+GC: cluster counts N, cluster lensing, cluster clustering,
@@ -363,7 +363,7 @@ FASTPT_HIGH_SETTINGS = {
 
 # ---- the harness -----------------------------------------------------------
 
-# ONE instance binds the shared machinery to this project's data;
+# One instance binds the shared machinery to this project's data;
 # everything below re-exports its functions under the names the test
 # modules import.
 # No project-wide nla_dataset: the galaxy-only entries name their own,
