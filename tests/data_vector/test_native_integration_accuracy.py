@@ -276,6 +276,7 @@ class TestFocusedNativeAccuracy(unittest.TestCase):
             zero_block = zero_info["likelihood"][like_name]
             zero_block["nonlimber_tolerance_gg"] = 0.0
             zero_block["nonlimber_tolerance_gs"] = 0.0
+            zero_block["nonlimber_tolerance_ss"] = 0.0
             no_early_exit, _, _ = projection_suites._native_trial(
                 setting=baseline, expected_precision=precision,
                 **dict(common, inputs=(zero_info, inputs[1])),
