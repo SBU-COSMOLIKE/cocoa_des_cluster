@@ -22,7 +22,7 @@ and example4 = 3x2pt with its 2x2pt reduction, on the DES Y3
 placeholder data set), the TATT point and the generated data vectors
 of the galaxy-only examples, the high-accuracy settings of the
 accuracy checks, and the process isolation of the galaxy tests that
-build their models in process. It binds all of it to one
+build their models in process. It binds all of it to ONE
 shared_test_units.CocoaTestHarness instance whose methods are re-exported
 here under the names the test modules use, so the test modules and
 generate_frozen_reference.py import everything from this module.
