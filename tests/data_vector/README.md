@@ -474,12 +474,37 @@ galaxy–shear block.
 
 #### Cosmologies and nuisance parameters <a name="native_integration_points"></a>
 
+The [focused sample](../fisher_reference/w0wa/focused_25.txt) has 25 rows
+of the 30 sampled coordinates of the 4×2pt+N CPL Fisher reference. It
+follows the joint Fisher rule with seed 10137; its
+[definition](../fisher_reference/w0wa/focused_definition.txt) and
+[selection record](../fisher_reference/w0wa/focused_selection.json) give
+the details.
+
+- 13 rows lie inside the joint 68% region, 12 lie between the 68% and
+  95% regions, and none lies outside 95%.
+- The regions use $`r^2`$, the squared Fisher distance of a row from the
+  center of the Fisher Gaussian in all 30 coordinates. A row's place
+  inside a two-parameter contour therefore does not determine its group.
+- Every row passes the cuts of the definition: the Fisher bounds, the
+  limits on $`\Omega_m`$, $`n_s`$, $`A_s`$ and $`\Omega_b h^2`$, the
+  benchmark priors and the EMUL2 support caps. No row is selected on its
+  emulator error.
+- CAMB $`\sigma_8`$ lies between 0.76202 and 0.90661 at every row
+  (column `CAMB_sigma8` of the
+  [focused emulator distances](figures/emulator_precision_w0wa_focused_distances.txt)).
+
 The [saved focused bank](../fisher_reference/w0wa/native_focused_25.npz)
 retains all 25 joint rows of the 4×2pt+N bounded CPL Fisher reference.
 It completes the 12 additional 6×2pt+N coordinates under the live
 prior, replacing an unsupported completion until that Fisher row has a
 valid full point. The [provenance](../fisher_reference/w0wa/native_focused_25_provenance.json)
-records the input hashes and how many proposals each row needed. Every
+records the input hashes and how many proposals each row needed.
+The completion draws the 12 coordinates with its own seed, 20261206,
+and every row accepted its first proposal. The 12 coordinates
+therefore do not depend on the Fisher rows. The sample, its definition,
+its selection record, the bank and its provenance are the five focused
+input records in the [CPL folder](../fisher_reference/w0wa/). Every
 one of the 25 rows must have $`\Delta\chi^2<0.2`$ against both the
 reference and the finer check. Their mutual distance must also be below
 0.2. Turning the non-Limber early exit off must move the ordinary
@@ -495,16 +520,19 @@ calculations agree, so a small MCMC distance cannot be credited to an
 unstable reference.
 
 **Table 8.** The focused native check: the largest Δχ² over the
-25 CPL rows of each cluster likelihood.
+25 CPL rows of each cluster likelihood, from the
+[4×2pt+N](figures/focused_cluster_4x2pt_N.txt) and
+[6×2pt+N](figures/focused_cluster_6x2pt_N.txt) pointwise scores.
 
 | Likelihood | MCMC vs reference, max Δχ² | MCMC vs finer, max Δχ² | Reference vs finer, max Δχ² | Early exit on vs off, max Δχ² |
 | --- | ---: | ---: | ---: | ---: |
-| 4×2pt+N, global level 1 | 3.0×10⁻⁴ | 3.0×10⁻⁴ | 5.4×10⁻¹⁵ | 0.080 |
-| 6×2pt+N, global level 2 | 0.094 | 0.094 | 5.1×10⁻⁹ | 0.080 |
+| 4×2pt+N, global level 1 | 3.3×10⁻³ | 3.3×10⁻³ | 5.5×10⁻¹⁵ | 0.060 |
+| 6×2pt+N, global level 2 | 0.14 | 0.14 | 4.4×10⁻¹¹ | 0.061 |
 
 The first three columns keep the early exit at its MCMC tolerance in
-both vectors, so they measure the integration error alone. The last
-column measures the early exit alone.
+both vectors, so they measure the integration error alone. Their limit
+is 0.2. The last column measures the early exit alone; its limit is 0.1.
+Every row passes all four limits.
 
 Figure 2 uses the same panel layout and point symbols as the LSST Y1
 N-random-models figure (`tests/data_vector/README.md` in the lsst_y1
@@ -521,13 +549,17 @@ points, with CAMB held fixed.
 Both subfigures use the same logarithmic $`\Delta\chi^2`$ bounds and color scale.
 
 Circles are the 25 eligible broad stress points and triangles are all 25
-joint CPL Fisher points. Solid and dashed curves show the 68% and 95%
-bounded, marginalized **4×2pt+N CPL Fisher** projection in
-$`(\Omega_m,10^9A_s)`$. The 6×2pt+N check uses the same 25 Fisher
-coordinates, completed with its additional parameters under the live
-prior; these curves are not a 6×2pt+N Fisher forecast. Selection in the
-full parameter space allows a focused point outside a two-dimensional
-95% contour. Color saturates at $`\Delta\chi^2=1`$, and the dashed
+joint CPL Fisher points of the focused sample. Solid and dashed curves
+show the 68% and 95% bounded, marginalized **4×2pt+N CPL Fisher**
+projection in $`(\Omega_m,10^9A_s)`$. The 6×2pt+N check uses the same
+25 Fisher coordinates, completed with its additional parameters under
+the live prior; these curves are not a 6×2pt+N Fisher forecast.
+
+The two focused groups (13 rows inside the joint 68% region, 12 between
+68% and 95%) are defined in all 30 coordinates. A triangle's place
+relative to these two-parameter contours therefore does not determine
+its group, and a focused point can lie outside the two-dimensional 95%
+contour. Color saturates at $`\Delta\chi^2=1`$, and the dashed
 horizontal line marks the 0.2 accuracy target.
 
 All 25 CPL focused points pass for both likelihoods. Among the 25 eligible
@@ -547,8 +579,8 @@ measurements and evaluates no model, so it needs no thread setup.
 python projects/des_cluster/tests/data_vector/plot_cluster_nmodels_layout.py
 ```
 
-The 6×2pt+N setting uses global level 2 because level 1 exceeded 0.2
-on two focused rows. The broad-prior study below has a separate
+The 6×2pt+N setting uses global level 2; the focused scores test that
+level at all 25 rows (Table 8). The broad-prior study below has a separate
 postprocessing decision. [4×2pt+N pointwise scores](figures/focused_cluster_4x2pt_N.txt) ·
 [6×2pt+N pointwise scores](figures/focused_cluster_6x2pt_N.txt)
 
@@ -1379,23 +1411,32 @@ remaining fixed nuisance coordinates use the benchmark fiducial.
 
 Figure 8 shows 50 broad draws as open symbols and 25 focused draws as filled
 symbols. Solid and dashed curves enclose 68% and 95% of the saved bounded,
-nuisance-marginalized Fisher distribution.
+nuisance-marginalized Fisher distribution. The focused groups (13 rows
+inside the joint 68% region, 12 between 68% and 95%) are defined in all
+30 coordinates, so a filled symbol's place inside these two-parameter
+contours does not determine its group.
 
-The converged-reference comparison scored all 75 points with finite
-distances. All 25 Fisher-focused points meet $`\Delta\chi^2<0.2`$
-(maximum 0.0741); 23 of 50 broad-prior points meet that threshold
-(maximum 1472.4). Broad failures therefore describe emulator behavior
-away from the focused region; they do not veto the focused MCMC setting.
-The measured [broad](figures/emulator_precision_w0wa_broad_distances.txt)
-and [focused](figures/emulator_precision_w0wa_focused_distances.txt)
-distance tables accompany Figure 8. The comparison uses the
-[converged CPL reference](../fisher_reference/w0wa/reference.json).
+Figure 8 combines two separate runs of the comparison. Both use the
+[converged CPL reference](../fisher_reference/w0wa/reference.json), and
+each gives a finite distance at every point.
+
+- Focused: all 25 points meet $`\Delta\chi^2<0.2`$, with maximum 0.135
+  and median 0.0257
+  ([focused distances](figures/emulator_precision_w0wa_focused_distances.txt)).
+- Broad: the figure shows the existing archived broad distances; 23 of
+  50 points meet $`\Delta\chi^2<0.2`$, with maximum 1472.4
+  ([broad distances](figures/emulator_precision_w0wa_broad_distances.txt)).
+  The run that scored the focused sample did not produce these broad
+  values.
+
+Broad failures therefore describe emulator behavior away from the
+focused region; they do not veto the focused MCMC setting.
 
 ![DES cluster EMUL2 versus CAMB distances on broad and Fisher-focused 4×2pt+N points](figures/emulator_precision_w0wa.png)
 
 **Figure 8.** EMUL2 against CAMB: the 4×2pt+N prediction distance at the
-50 broad and the 25 Fisher-focused points, with the 68% and 95% Fisher
-contours.
+50 archived broad points and the 25 Fisher-focused points, scored in
+separate runs, with the 68% and 95% Fisher contours.
 
 <!-- end hybrid-emulator figure -->
 
@@ -1457,7 +1498,8 @@ comparison measures no times.
       mpirun -n 2 --bind-to none python -m mpi4py \
         projects/des_cluster/tests/compare_emulator_camb.py --mpi --advisory
 
-Use `--plot-only /path/to/run` to redraw a completed result. The
+A new run scores the broad and focused samples together. Use
+`--plot-only /path/to/run` to redraw a completed result. The
 [archived ΛCDM figure](figures/emulator_precision.png) belongs to the
 ΛCDM version of this benchmark. It has no saved Fisher calibration
 record here, so it is not a source of new focused draws.
