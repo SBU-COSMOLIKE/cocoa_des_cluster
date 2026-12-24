@@ -308,7 +308,10 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       use_emulator is 1 (this project ships no data-vector emulator), when
       a cluster probe asks for a baryon PCA, and (from
       init_cluster_related) when the cluster entries of the .dataset file
-      are inconsistent.
+      are inconsistent. LoggedError also when the power-table upper
+      redshift is not a finite number in (0, 50], or when it lies below
+      nonlimber_zmax, the upper edge of the source or lens n(z), or (for
+      cluster probes) the cluster n(z) and redshift-bin support.
 
     Side effects:
       sets the global state of the compiled library (one per process) and
@@ -372,12 +375,26 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     self.len_z_interp_1D = len(self.z_interp_1D)
 
     # CosmoLike interpolates ln P linearly in z. Keep dz = 1/(35 m)
-    # through the galaxy kernels up to z = 5. The second block covers
-    # the high-redshift tail up to 49.99, inside the emulator range.
+    # through the galaxy kernels up to z = 5 (175 m intervals). A coarser
+    # tail runs from z = 5 to the table end z_t:
+    #   - use_emulator = 0 (CAMB): z_t = pk_zmax_camb, 15 by default;
+    #   - use_emulator = 2 (hybrid emulators): z_t = pk_zmax_emulator, 8;
+    #   - use_emulator = 1 reads no P(k, z) table (initialize refuses it
+    #     here); the grid then uses z_t = 8.
+    #
+    # The tail has n_tail m intervals. n_tail is the smallest count with
+    # intervals no wider than (49.99 - 5)/34, about 1.32 in z: 8 to
+    # z = 15 and 3 to z = 8. At unit refinement (m = 1) the table has
+    # 175 + n_tail + 1 nodes: 184 to z = 15 and 179 to z = 8.
     #
     # Each doubling of m retains every old node. The dyadic boost
     # (capped at 16) and pk_z_refinement multiply the interval counts
-    # in both blocks, giving 175 m + 34 m + 1 nodes in total.
+    # in both blocks, giving 175 m + n_tail m + 1 nodes in total.
+    # z_interp_2D_camb, the redshifts requested from CAMB (or the
+    # emulators), keeps the m = 1 nodes, so a larger m requests no extra
+    # redshifts. The distance grid z_interp_1D does not depend on z_t.
+    # A table end z_t <= 5 (a test case) gives one uniform block of
+    # max(4, ceil(35 z_t)) m intervals, 175 m at z_t = 5.
     zref = getattr(
         self,
         "pk_z_refinement",
@@ -1414,7 +1431,8 @@ class _cosmolike_prototype_base(DataSetLikelihood):
           0.05,
       ))
       G_growth = np.sqrt(PKL.P(z_growth,growth_k)/PKL.P(0,growth_k))*(1+z_growth)
-      # Every Cocoa project divides this table by G at the last z_2D node, a
+      # Every Cocoa project divides this table by G at z_norm, the last z_2D
+      # node (by default 15 with CAMB and 8 with the hybrid emulators), a
       # shared convention; cosmolike's growfac divides by G(z = 0) on its
       # side, so the growth factor it uses has D(z = 0) = 1 either way
       z_norm = self.z_interp_2D[-1]

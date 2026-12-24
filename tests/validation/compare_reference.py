@@ -49,8 +49,9 @@ What it does
                  |sigma - 1| <= 1e-3, so ln P_NL has ~1e-3 node-to-node
                  noise in z that any two z samplings resolve differently).
      production  The C side gets the tables on the likelihood grids
-                 (z_interp_2D, log10k_interp_2D, 210 x 1500 nodes at
-                 accuracyboost 1), the reference a cubic spline in z: the
+                 (z_interp_2D, log10k_interp_2D, 184 x 1500 nodes at
+                 accuracyboost 1 and pk_zmax_camb 15), the reference a
+                 cubic spline in z: the
                  whole-pipeline number (inputs included).
      diagnostic  = matched, but deliberately truncating the reference's
                  source n(z) at the unshifted file edge, an assumption the
@@ -379,9 +380,15 @@ def likelihood_grids(accuracyboost, pk_zmax_camb=15):
 
     Arguments:
       accuracyboost = the likelihood's accuracyboost.
+      pk_zmax_camb  = the upper redshift of the CAMB P(k, z) table, the
+                      likelihood default 15: 184 z_interp_2D nodes at
+                      accuracyboost 1.
 
     Returns:
       (z1, z2, log10k): numpy arrays of the three grids.
+
+    Raises:
+      ValueError when pk_zmax_camb is not a finite number in (0, 50].
     """
     # Distance and growth need a uniform grid through the galaxy kernels.
     # Scale the interval count with redshift to preserve the low-z spacing.
