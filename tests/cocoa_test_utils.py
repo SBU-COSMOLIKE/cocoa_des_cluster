@@ -195,6 +195,8 @@ TATT_POINT = {
 # HIGH_ACCURACY_CAMB_EXTRA_ARGS, is shared by every project and lives
 # in shared_test_units).
 HIGH_ACCURACY_LIKELIHOOD = {
+    "adopt_limber_ss": 0,
+    "nonlimber_tolerance_ss": 0.0,
     # boost 3, not higher: the examples warn that the integration
     # tables of the project this one was created from (desy1xplanck)
     # broke down above 3, and a breakdown would read as a huge

@@ -41,6 +41,7 @@ SEQUENCES = u.common_sequences(
     nlens=5,
     tatt=True,
     rebuild_example="example3",
+    nonlimber_shear=True,
 )
 
 # The cluster layout: a probe flag or the Y transform changed after
