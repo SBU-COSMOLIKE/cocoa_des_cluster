@@ -270,6 +270,7 @@ def load_config(
     )
     keys = (
         "accuracyboost",
+        "pk_zmax_camb",
         "internal_accuracyboost",
         "integration_accuracy",
         "photoz_interpolation_type",
@@ -370,7 +371,7 @@ def reference_settings(
     return s
 
 
-def likelihood_grids(accuracyboost):
+def likelihood_grids(accuracyboost, pk_zmax_camb=15):
     """z_interp_1D, z_interp_2D, log10k_interp_2D (1/Mpc) of the likelihood.
 
     The same formulas as _cosmolike_prototype_base.initialize (whose
@@ -411,22 +412,20 @@ def likelihood_grids(accuracyboost):
         axis=0,
     )
     m = int(min(2 ** np.ceil(np.log2(max(1.0, accuracyboost))), 16))
-    z2 = np.concatenate(
-        (
-            np.linspace(
-                0,
-                5.0,
-                175 * m,
-                endpoint=False,
-            ),
-            np.linspace(
-                5.0,
-                49.99,
-                34 * m + 1,
-            ),
-        ),
-        axis=0,
-    )
+    z_t = float(pk_zmax_camb)
+    if not np.isfinite(z_t) or not 0.0 < z_t <= 50.0:
+        raise ValueError("pk_zmax_camb must be finite and in (0, 50]")
+    if z_t < 5.0:
+        n_dense = max(4, int(np.ceil(35.0 * z_t - 1e-12)))
+        z2 = np.linspace(0.0, z_t, n_dense * m + 1)
+    elif z_t == 5.0:
+        z2 = np.linspace(0.0, 5.0, 175 * m + 1)
+    else:
+        n_tail = max(1, int(np.ceil((z_t - 5.0) / ((49.99 - 5.0) / 34.0) - 1e-12)))
+        z2 = np.concatenate((
+            np.linspace(0.0, 5.0, 175 * m, endpoint=False),
+            np.linspace(5.0, z_t, n_tail * m + 1),
+        ))
     lk = np.linspace(
         -4.99,
         2.0,
@@ -541,7 +540,7 @@ def cosmology_inputs(
         z1,
         z2,
         lk10,
-    ) = likelihood_grids(lk["accuracyboost"])
+    ) = likelihood_grids(lk["accuracyboost"], lk.get("pk_zmax_camb", 15))
     h = cosmo.h
     if "production" == variant:
         log10k_h = lk10 - np.log10(h)
@@ -2099,7 +2098,7 @@ def lighthouse_inputs(
         z1,
         z2,
         lk10,
-    ) = likelihood_grids(cfg["likelihood"]["accuracyboost"])
+    ) = likelihood_grids(cfg["likelihood"]["accuracyboost"], cfg["likelihood"].get("pk_zmax_camb", 15))
     # background without radiation (lighthouse hoverh0), exact quadrature
     zq = np.concatenate([np.linspace(
         0,
