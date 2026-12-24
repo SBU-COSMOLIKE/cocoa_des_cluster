@@ -896,7 +896,7 @@ Three more keys matter for the cluster combinations:
 
 - `integration_accuracy`: 1 for 4×2pt+N and 2 for 6×2pt+N. An earlier 4×2pt+N fiducial sweep in `tests/validation/knob_sweep.py` found that level 0 was too coarse for the Y6-like inputs: the MagLim lens redshift tails reach $z=2.99$. It measured $\Delta\chi^2=1.65$ against its high-accuracy setting at level 0 (galaxy–shear 0.92, galaxy clustering 0.47), and $\Delta\chi^2=0.048$ at level 1, for about 30% more CosmoLike time. The cluster blocks contributed $\Delta\chi^2=6\times10^{-3}$ either way.
 
-  The 25-point focused check of 6×2pt+N found two failures at level 1; at level 2 all 25 passed against both references, with maximum $\Delta\chi^2=0.094$. [Native integration results](tests/data_vector/README.md#native_integration_accuracy) give the pointwise check and postprocessing study.
+  For 6×2pt+N, global level 2 is tested at the 25 focused points: all 25 pass against both refined calculations, with maximum $\Delta\chi^2=0.139$, below 0.2. [Native integration results](tests/data_vector/README.md#native_integration_accuracy) give the pointwise check and postprocessing study.
 - `accuracyboost`. The MCMC examples use 1. The earlier fiducial sweep reached 2; the data-vector accuracy check raises it to 3, and the FoM convergence ladder tests 4 as a numerical reference. These higher settings do not change the MCMC examples.
 - `IA_model: 0`. The intrinsic-alignment model is NLA: the cluster lensing code has no TATT.
 
