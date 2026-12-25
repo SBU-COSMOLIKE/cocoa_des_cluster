@@ -900,7 +900,7 @@ Three more keys matter for the cluster combinations:
 - `accuracyboost`. The MCMC examples use 1. The earlier fiducial sweep reached 2; the data-vector accuracy check raises it to 3, and the FoM convergence ladder tests 4 as a numerical reference. These higher settings do not change the MCMC examples.
 - `IA_model: 0`. The intrinsic-alignment model is NLA: the cluster lensing code has no TATT.
 
-Galaxy clustering is non-Limber below $\ell = 150$ (`adopt_limber_gg: 0`), and galaxy-galaxy lensing is Limber (`adopt_limber_gs: 1`). The likelihoods refuse baryon PCAs with clusters.
+Galaxy clustering is non-Limber below $\ell = 150$ (`adopt_limber_gg: 0`). Galaxy-galaxy lensing and cosmic shear are Limber at every multipole (`adopt_limber_gs: 1`, `adopt_limber_ss: 1`) in every likelihood and example; the [cosmic-shear projection check](tests/data_vector/README.md#nonlimber_ss) gives the measurements behind the shear choice. The likelihoods refuse baryon PCAs with clusters.
 
 ## Nuisance parameters <a name="des_cluster_params"></a>
 

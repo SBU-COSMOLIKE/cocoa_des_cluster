@@ -76,10 +76,11 @@ defines the des_cluster bins, probes and likelihoods.
     6. [The photo-z convention checks](#photoz_conventions)
     7. [The non-Limber galaxy-galaxy lensing check](#nonlimber_ggl)
     8. [The non-Limber galaxy clustering check](#nonlimber_gg)
-    9. [The cold dark matter + baryon halo field](#neutrino_cb)
-    10. [The sector-ladder cache check](#cache_ladder)
-    11. [The TATT sector ladder](#cache_ladder_tatt)
-    12. [The non-Limber early-exit tolerance checks](#nonlimber_tolerance)
+    9. [The cosmic-shear projection](#nonlimber_ss)
+    10. [The cold dark matter + baryon halo field](#neutrino_cb)
+    11. [The sector-ladder cache check](#cache_ladder)
+    12. [The TATT sector ladder](#cache_ladder_tatt)
+    13. [The non-Limber early-exit tolerance checks](#nonlimber_tolerance)
 3. [Live radial projection accuracy](#radial_projection_accuracy)
 4. [Hybrid-emulator accuracy test](#hybrid-emulator-accuracy-test)
     1. [Analysis and emulator bounds](#emulator_training_range)
@@ -1115,6 +1116,47 @@ this project, in the cluster combinations too. The test runs on the
 frozen 3x2pt fiducial and prints the contribution of each lens bin;
 the measured value is pinned in the note above.
 
+### The cosmic-shear projection <a name="nonlimber_ss"></a>
+
+Mechanism: the CosmoLike core README, section "Non-Limber checks".
+Every likelihood yaml of this project sets `adopt_limber_ss: 1`, and
+no example changes it, so cosmic shear uses Limber at every multipole.
+The value `0` selects FKEM below `lmax_nonlimber`: the exact projection
+of the linear power spectrum, with the rest of the spectrum added in
+Limber.
+
+A comparison at 25 focused points supports Limber for the shipped
+cosmic-shear example, `EXAMPLE_EVALUATE3.yaml`, which uses NLA. It
+changes only the shear projection and compares Limber with a
+reference: FKEM shear at cap 400 with every early exit off. The points
+are the 25 focused cosmic-shear points of DES Y3, in their NLA and TATT
+versions: the optical likelihoods of this project read a copy of the
+DES Y3 data set. With NLA, every point stays below 0.2.
+
+A stress test sets TATT (`IA_model: 1`) in memory on the same yaml.
+One of its 25 points is at or above 0.2. Against the same reference,
+both Limber shear and FKEM shear at the shipped cap 150 stay at or above
+0.2 there, Limber the farther of the two. The shipped yaml
+uses NLA, so this point tests the radial grids, not the shipped
+example.
+
+Both values trace to the radial grids near the upper end of the source
+distribution. The last row of
+[des_y3_source.nz](../../data/des_y3_source.nz), at $`z = 2.99`$,
+holds a narrow peak in every source bin. At `integration_accuracy: 0`
+the Limber integral uses 96 Gauss–Legendre nodes, and FKEM projects the
+linear spectrum on 512 radial nodes (at `accuracyboost: 1` and
+`nonlimber_accuracyboost: 1`). The two rules sample the peak
+differently, so the exact and the Limber linear terms of FKEM do not
+cancel, in the shipped calculation and in the cap-400 reference alike.
+
+Comparisons of the same kind keep Limber shear for the 3×2pt and
+6×2pt+N likelihoods. With every other switch at its MCMC value, Limber
+galaxy–galaxy lensing (`adopt_limber_gs: 1`) included, every focused
+point stays below 0.2 against the reference. These comparisons decide
+the MCMC choice only; a complete postprocessing configuration can set
+stricter values for those switches.
+
 ### The cold dark matter + baryon halo field (`test_neutrino_cb.py`) <a name="neutrino_cb"></a>
 
 All halo statistics use the cold dark matter + baryon (cb) field. The
@@ -1292,8 +1334,9 @@ the MCMC early exit and with the exit off (tolerance 0), in √χ² units.
 
 These checks run the optical 3x2pt configuration. The cluster rows
 ($w_{cc}$, $`w_{cg}`$) follow the gg tolerance in the core, but this
-optical check does not measure their response. $\gamma_t$ is Limber
-here (`adopt_limber_gs: 1`), so only the clustering tolerance acts.
+optical check does not measure their response. $\gamma_t$ and cosmic
+shear are Limber here (`adopt_limber_gs: 1`, `adopt_limber_ss: 1`), so
+only the clustering tolerance acts.
 Turning the exit off moves the fiducial vector by
 $\delta^T C^{-1} \delta$ = 1.3939e-4 ($w(\theta)$ only; test 3 bound
 5e-4). The largest $|C_\ell^{\rm FKEM}/C_\ell^{\rm Limber} - 1|$ over
